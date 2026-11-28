@@ -1093,6 +1093,13 @@ impl Database {
         media::find_media_by_download_id(&self.conn, download_id)
     }
 
+    pub fn find_episodes_by_download_id(
+        &self,
+        download_id: &str,
+    ) -> Result<Vec<EpisodeItem>, CoreError> {
+        media::find_episodes_by_download_id(&self.conn, download_id)
+    }
+
     pub fn find_episode_by_download_id(
         &self,
         download_id: &str,

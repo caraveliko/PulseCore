@@ -14,6 +14,10 @@ use mule_core::model::{EpisodeItem, MediaItem};
 const MIN_STANDALONE_VIDEO_BYTES: u64 = 50 * 1024 * 1024;
 /// Tamaño máximo considerado como extracto «sample / trailer» (85 MiB).
 const MAX_SAMPLE_VIDEO_BYTES: u64 = 85 * 1024 * 1024;
+/// Porcentaje mínimo de superposición de tokens exigido para emparejar títulos de películas.
+const MIN_MOVIE_TITLE_OVERLAP_PCT: usize = 75;
+/// Profundidad máxima de subdirectorios explorados dentro de un torrent completado.
+const MAX_TORRENT_SCAN_DEPTH: usize = 2;
 
 /// Corrige el mojibake Latin-1 / UTF-8 en nombres de archivo (ej. "La cabaÃ±a" -> "La cabaña")
 pub fn fix_mojibake(s: &str) -> String {
@@ -74,24 +78,79 @@ pub fn clean_movie_title(name: &str) -> String {
         }
     }
     let sub = &title[..end];
-    let mut cleaned = sub
-        .replace(['.', '_', '-'], " ")
-        .trim()
-        .to_string();
+    let mut words: Vec<&str> = sub
+        .split(['.', '_', '-', ' '])
+        .filter(|w| !w.is_empty())
+        .collect();
 
     // Si el título termina con un año de 4 dígitos ej. "Oddity 2024", eliminar el año
-    let words: Vec<&str> = cleaned.split_whitespace().collect();
     if let Some(last) = words.last() {
         if last.len() == 4 {
             if let Ok(y) = last.parse::<u32>() {
                 if (1900..=2050).contains(&y) {
-                    cleaned = words[..words.len() - 1].join(" ");
+                    words.pop();
                 }
             }
         }
     }
 
-    cleaned.trim().to_string()
+    words.join(" ")
+}
+
+/// Comprueba si dos años opcionales son compatibles (tolerancia de ± 1 año cuando ambos existen).
+fn years_compatible(a: Option<u32>, b: Option<u32>) -> bool {
+    match (a, b) {
+        (Some(x), Some(y)) => (x as i64 - y as i64).abs() <= 1,
+        _ => true,
+    }
+}
+
+/// Comprueba si todos los tokens completos de `needle` aparecen en `haystack` (sin subcadenas parciales).
+fn tokens_contain_all(haystack: &[String], needle: &[String]) -> bool {
+    !needle.is_empty() && needle.iter().all(|t| haystack.contains(t))
+}
+
+/// Evalúa si el título analizado de un archivo coincide de forma estricta (por tokens completos)
+/// con el título principal o el título original de una película candidata.
+/// Rechaza títulos vacíos o no latinos sin tokens ASCII (p. ej. `"キュア"`) y subcadenas parciales.
+pub fn titles_match_strictly(
+    parsed_title: &str,
+    candidate_title: &str,
+    candidate_original: Option<&str>,
+) -> bool {
+    let parsed_tokens = crate::services::scorer::clean_title_tokens(parsed_title);
+    if parsed_tokens.is_empty() {
+        return false;
+    }
+
+    for ref_title in [Some(candidate_title), candidate_original]
+        .into_iter()
+        .flatten()
+    {
+        if ref_title.trim().is_empty() {
+            continue;
+        }
+        let ref_tokens = crate::services::scorer::clean_title_tokens(ref_title);
+        if ref_tokens.is_empty() {
+            continue;
+        }
+        if parsed_tokens == ref_tokens {
+            return true;
+        }
+        if tokens_contain_all(&parsed_tokens, &ref_tokens)
+            && ref_tokens.len() * 100 >= parsed_tokens.len() * MIN_MOVIE_TITLE_OVERLAP_PCT
+        {
+            return true;
+        }
+        if parsed_tokens.len() >= 2
+            && tokens_contain_all(&ref_tokens, &parsed_tokens)
+            && parsed_tokens.len() * 100 >= ref_tokens.len() * MIN_MOVIE_TITLE_OVERLAP_PCT
+        {
+            return true;
+        }
+    }
+
+    false
 }
 
 /// Sanea caracteres de nombre de archivo prohibidos en sistemas de archivos Linux / Unix o reproductores estándar
@@ -844,10 +903,55 @@ impl MediaOrganizer {
         let effective_dl_dir = state.effective_download_dir().await;
         let require_net = state.nas_require_network_mount().await;
 
-        // 1. Comprobar si la descarga corresponde a un episodio de TV
-        let ep_match = {
+        // 1. Comprobar si la descarga corresponde a uno o varios episodios de TV (packs de temporada)
+        let ep_matches = {
             let dl_svc = state.downloads.lock().await;
-            dl_svc.db().find_episode_by_download_id(download_id).ok().flatten()
+            dl_svc
+                .db()
+                .find_episodes_by_download_id(download_id)
+                .unwrap_or_default()
+        };
+
+        let ep_match = if ep_matches.len() <= 1 {
+            ep_matches.into_iter().next()
+        } else {
+            let folder_season = completed_file_path
+                .parent()
+                .and_then(|p| p.file_name())
+                .and_then(|n| n.to_str())
+                .and_then(crate::services::disk_scanner::extract_season_from_folder);
+            let clean_fname = fix_mojibake(raw_file_name);
+            let extracted =
+                crate::services::disk_scanner::extract_season_episode(folder_season, &clean_fname)
+                    .or_else(|| {
+                        crate::services::disk_scanner::extract_compact_season_episode(&clean_fname)
+                    });
+            match extracted {
+                Some((s_num, ep_num)) => {
+                    let found = ep_matches
+                        .into_iter()
+                        .find(|e| e.season_number == s_num && e.episode_number == ep_num);
+                    if found.is_none() {
+                        warn!(
+                            "[ORGANIZER] El archivo '{}' (S{:02}E{:02}) del pack '{}' no coincide con ningún episodio enlazado; se omite",
+                            completed_file_path.display(),
+                            s_num,
+                            ep_num,
+                            download_id
+                        );
+                        return Ok(None);
+                    }
+                    found
+                }
+                None => {
+                    warn!(
+                        "[ORGANIZER] No se pudo extraer temporada/episodio de '{}' dentro del pack '{}'; se omite",
+                        completed_file_path.display(),
+                        download_id
+                    );
+                    return Ok(None);
+                }
+            }
         };
 
         if let Some(ep) = ep_match {
@@ -1060,14 +1164,44 @@ impl MediaOrganizer {
         let clean_stem = fix_mojibake(file_stem);
 
         // A. ¿Es un episodio de una serie conocida?
-        if let Some((s_num, ep_num)) = crate::services::disk_scanner::extract_season_episode(None, &clean_filename) {
+        let parent_dir_name = completed_file_path
+            .parent()
+            .filter(|p| {
+                *p != effective_dl_dir.as_path()
+                    && *p != state.config.default_download_dir.as_path()
+                    && !state.config.extra_incoming_dirs.iter().any(|d| d.as_path() == *p)
+            })
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .map(fix_mojibake);
+        let folder_season = parent_dir_name
+            .as_deref()
+            .and_then(crate::services::disk_scanner::extract_season_from_folder);
+
+        if let Some((s_num, ep_num)) =
+            crate::services::disk_scanner::extract_season_episode(folder_season, &clean_filename)
+                .or_else(|| {
+                    crate::services::disk_scanner::extract_compact_season_episode(&clean_filename)
+                })
+        {
+            let file_tokens = crate::services::scorer::clean_title_tokens(&clean_stem);
+            let parent_tokens = parent_dir_name
+                .as_deref()
+                .map(crate::services::scorer::clean_title_tokens)
+                .unwrap_or_default();
             let dl_svc = state.downloads.lock().await;
             let db = dl_svc.db();
             if let Ok(shows) = db.list_media_items(Some("tv"), None) {
                 let matched_show = shows.into_iter().find(|s| {
-                    let st = s.title.to_lowercase();
-                    let cf = clean_filename.to_lowercase();
-                    cf.contains(&st) || (s.original_title.as_ref().map(|ot| cf.contains(&ot.to_lowercase())).unwrap_or(false))
+                    [Some(s.title.as_str()), s.original_title.as_deref()]
+                        .into_iter()
+                        .flatten()
+                        .any(|ref_title| {
+                            let show_tokens =
+                                crate::services::scorer::clean_title_tokens(ref_title);
+                            tokens_contain_all(&file_tokens, &show_tokens)
+                                || tokens_contain_all(&parent_tokens, &show_tokens)
+                        })
                 });
 
                 if let Some(series) = matched_show {
@@ -1188,6 +1322,14 @@ impl MediaOrganizer {
         }
 
         // B. ¿Es una película?
+        if crate::services::disk_scanner::looks_like_tv_episode_filename(&clean_filename) {
+            warn!(
+                "[ORGANIZER] Archivo '{}' descartado en respaldo de películas porque tiene patrón de episodio de TV",
+                completed_file_path.display()
+            );
+            return Ok(None);
+        }
+
         let parsed_year = extract_year(&clean_stem);
         let parsed_title = clean_movie_title(&clean_stem);
 
@@ -1197,27 +1339,19 @@ impl MediaOrganizer {
 
             let mut matched_movie = None;
             if let Ok(movies) = db.list_media_items(Some("movie"), None) {
-                let norm_pt = crate::services::scorer::normalize_accents_and_symbols(&parsed_title);
                 matched_movie = movies.into_iter().find(|m| {
-                    let mt = m.title.to_lowercase();
-                    let pt = parsed_title.to_lowercase();
-                    let norm_mt = crate::services::scorer::normalize_accents_and_symbols(&m.title);
-                    let norm_orig = m.original_title.as_ref().map(|o| crate::services::scorer::normalize_accents_and_symbols(o)).unwrap_or_default();
-                    (mt == pt || mt.contains(&pt) || pt.contains(&mt)
-                        || norm_mt == norm_pt || norm_mt.contains(&norm_pt) || norm_pt.contains(&norm_mt)
-                        || (!norm_orig.is_empty() && (norm_orig == norm_pt || norm_orig.contains(&norm_pt) || norm_pt.contains(&norm_orig))))
-                        && (parsed_year.is_none() || m.year == parsed_year || m.year.is_none())
+                    titles_match_strictly(&parsed_title, &m.title, m.original_title.as_deref())
+                        && years_compatible(parsed_year, m.year)
                 });
             }
             drop(dl_svc);
 
             if matched_movie.is_none() {
                 if let Ok(results) = state.media_metadata.search_movies(&parsed_title).await {
-                    let best = if let Some(y) = parsed_year {
-                        results.into_iter().find(|r| r.year == Some(y))
-                    } else {
-                        results.into_iter().next()
-                    };
+                    let best = results.into_iter().find(|r| {
+                        titles_match_strictly(&parsed_title, &r.title, r.original_title.as_deref())
+                            && years_compatible(parsed_year, r.year)
+                    });
 
                     let effective_movies_root = state.effective_movies_dir().await;
                     if let Some(meta) = best {
@@ -1262,6 +1396,14 @@ impl MediaOrganizer {
                         matched_movie = Some(item);
                     }
                 }
+            }
+
+            if matched_movie.is_none() && parsed_year.is_none() {
+                warn!(
+                    "[ORGANIZER] No se pudo identificar '{}' como película fiable (sin año ni coincidencia en TMDB); se conserva en incoming",
+                    completed_file_path.display()
+                );
+                return Ok(None);
             }
 
             let effective_movies_root = state.effective_movies_dir().await;
@@ -1420,53 +1562,74 @@ impl MediaOrganizer {
                     // Archivo individual o directorio
                     let candidate = out_dir.join(&tor.name);
                     let mut torrent_organized_any = false;
+                    let mut all_organized = true;
                     if candidate.is_file() {
-                        if let Ok(Some(dest)) = Self::organize_download(state, &tor.info_hash, &candidate).await {
-                            torrent_organized_any = true;
-                            organized_files.push(json!({
-                                "protocol": "torrent",
-                                "downloadId": tor.info_hash,
-                                "source": candidate.to_string_lossy(),
-                                "target": dest.to_string_lossy()
-                            }));
+                        match Self::organize_download(state, &tor.info_hash, &candidate).await {
+                            Ok(Some(dest)) => {
+                                torrent_organized_any = true;
+                                organized_files.push(json!({
+                                    "protocol": "torrent",
+                                    "downloadId": tor.info_hash,
+                                    "source": candidate.to_string_lossy(),
+                                    "target": dest.to_string_lossy()
+                                }));
+                            }
+                            _ => {
+                                all_organized = false;
+                            }
                         }
                     } else if candidate.is_dir() {
-                        // Escanear directorio en busca de archivos de vídeo sin bloquear el hilo de Tokio
+                        // Escanear directorio hasta MAX_TORRENT_SCAN_DEPTH en busca de archivos de vídeo sin bloquear Tokio
                         let cand_clone = candidate.clone();
                         let video_files = tokio::task::spawn_blocking(move || {
-                            let mut out = Vec::new();
-                            if let Ok(entries) = std::fs::read_dir(&cand_clone) {
-                                for entry in entries.flatten() {
-                                    let p = entry.path();
-                                    if p.is_file()
-                                        && p.file_name()
-                                            .and_then(|n| n.to_str())
-                                            .is_some_and(mule_network_policy::content_policy::is_allowed_video_filename)
-                                    {
-                                        out.push(p);
+                            fn collect_videos(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+                                if depth > MAX_TORRENT_SCAN_DEPTH {
+                                    return;
+                                }
+                                if let Ok(entries) = std::fs::read_dir(dir) {
+                                    for entry in entries.flatten() {
+                                        let p = entry.path();
+                                        if p.is_dir() {
+                                            collect_videos(&p, depth + 1, out);
+                                        } else if p.is_file()
+                                            && p.file_name()
+                                                .and_then(|n| n.to_str())
+                                                .is_some_and(mule_network_policy::content_policy::is_allowed_video_filename)
+                                        {
+                                            out.push(p);
+                                        }
                                     }
                                 }
                             }
+                            let mut out = Vec::new();
+                            collect_videos(&cand_clone, 0, &mut out);
                             out
                         })
                         .await
                         .unwrap_or_default();
                         for p in video_files {
-                            if let Ok(Some(dest)) = Self::organize_download(state, &tor.info_hash, &p).await {
-                                torrent_organized_any = true;
-                                organized_files.push(json!({
-                                    "protocol": "torrent",
-                                    "downloadId": tor.info_hash,
-                                    "source": p.to_string_lossy(),
-                                    "target": dest.to_string_lossy()
-                                }));
+                            match Self::organize_download(state, &tor.info_hash, &p).await {
+                                Ok(Some(dest)) => {
+                                    torrent_organized_any = true;
+                                    organized_files.push(json!({
+                                        "protocol": "torrent",
+                                        "downloadId": tor.info_hash,
+                                        "source": p.to_string_lossy(),
+                                        "target": dest.to_string_lossy()
+                                    }));
+                                }
+                                _ => {
+                                    all_organized = false;
+                                }
                             }
                         }
                     }
 
-                    // Una vez que todos los archivos de vídeo en el torrent completado han sido organizados (o el candidato ya no existe),
-                    // eliminar el torrent del motor y borrar cualquier archivo/carpeta restante en incoming.
-                    if torrent_organized_any || !tokio::fs::try_exists(&candidate).await.unwrap_or(false) {
+                    // Solo eliminar el torrent y sus residuos en incoming cuando todos sus vídeos se hayan organizado
+                    // (o si el candidato ya no existe en disco).
+                    if (torrent_organized_any && all_organized)
+                        || !tokio::fs::try_exists(&candidate).await.unwrap_or(false)
+                    {
                         let _ = torrent_engine.delete(tor.id, true).await;
                         if candidate.is_dir() {
                             let _ = tokio::fs::remove_dir_all(&candidate).await;
@@ -1747,5 +1910,145 @@ mod tests {
         assert!(xml.contains("<title>Tom &amp; Jerry &lt;Test&gt;</title>"));
         assert!(xml.contains("<plot>Sinopsis &quot;especial&quot;</plot>"));
         assert!(xml.contains("<uniqueid type=\"tmdb\" default=\"true\">603</uniqueid>"));
+    }
+
+    #[test]
+    fn test_titles_match_strictly_rejects_substrings_and_non_latin_empty() {
+        assert!(!titles_match_strictly(
+            "308 Dos hombres desnudos en una bañera caliente",
+            "Alien: El octavo pasajero",
+            Some("Alien")
+        ));
+        assert!(!titles_match_strictly(
+            "South Park 404 Timmy",
+            "Cure",
+            Some("キュア")
+        ));
+        assert!(!titles_match_strictly(
+            "301 Selva Puta Selva",
+            "Selma",
+            None
+        ));
+        assert!(titles_match_strictly(
+            "South Park Bigger, Longer & Uncut",
+            "South Park: Bigger, Longer & Uncut",
+            None
+        ));
+    }
+
+    #[tokio::test]
+    async fn test_organize_season_pack_matches_exact_episode_and_rejects_unmatched_episodes_as_movies() {
+        use tempfile::tempdir;
+        let data_dir = tempdir().unwrap();
+        let nas_dir = tempdir().unwrap();
+        let incoming_dir = tempdir().unwrap();
+        std::fs::create_dir(nas_dir.path().join("Peliculas")).unwrap();
+        std::fs::create_dir(nas_dir.path().join("Series")).unwrap();
+
+        let cfg = crate::config::DaemonConfig::new(data_dir.path().to_path_buf(), "tok");
+        let dl_svc =
+            crate::services::downloads::DownloadService::in_memory(data_dir.path().join("temp"))
+                .unwrap();
+        let state = AppState::new(cfg, dl_svc);
+
+        crate::rpc::handlers::settings::handle_settings_set(
+            &state,
+            Some(json!({
+                "nasRootDir": nas_dir.path().to_string_lossy(),
+                "nasRequireNfs": false,
+                "generateNfoAndArtwork": false,
+            })),
+        )
+        .await
+        .unwrap();
+
+        let show = MediaItem {
+            id: "show-sp".to_string(),
+            tmdb_id: Some(2190),
+            imdb_id: None,
+            tvdb_id: Some(75897),
+            media_type: "tv".to_string(),
+            title: "South Park".to_string(),
+            original_title: None,
+            year: Some(1997),
+            overview: None,
+            poster_path: None,
+            backdrop_path: None,
+            status: "downloading".to_string(),
+            monitored: true,
+            quality_profile: "1080p-es".to_string(),
+            root_folder: nas_dir.path().join("Series").to_string_lossy().to_string(),
+            file_path: None,
+            original_release_name: None,
+            release_date: None,
+            digital_release_date: None,
+            release_status: None,
+            download_id: None,
+            created_at: 1,
+            updated_at: 1,
+        };
+        let ep1 = EpisodeItem {
+            id: "ep-sp-301".to_string(),
+            media_id: "show-sp".to_string(),
+            season_number: 3,
+            episode_number: 1,
+            title: "Rainforest Shmainforest".to_string(),
+            air_date: None,
+            status: "downloading".to_string(),
+            monitored: true,
+            file_path: None,
+            original_release_name: None,
+            download_id: Some("pack-sp-t03".to_string()),
+            created_at: 1,
+            updated_at: 1,
+        };
+        let ep2 = EpisodeItem {
+            id: "ep-sp-302".to_string(),
+            media_id: "show-sp".to_string(),
+            season_number: 3,
+            episode_number: 2,
+            title: "Spontaneous Combustion".to_string(),
+            air_date: None,
+            status: "downloading".to_string(),
+            monitored: true,
+            file_path: None,
+            original_release_name: None,
+            download_id: Some("pack-sp-t03".to_string()),
+            created_at: 1,
+            updated_at: 1,
+        };
+        {
+            let dl_guard = state.downloads.lock().await;
+            dl_guard.db().insert_media_item(&show).unwrap();
+            dl_guard.db().insert_episode(&ep1).unwrap();
+            dl_guard.db().insert_episode(&ep2).unwrap();
+        }
+
+        let f_ep2 = incoming_dir.path().join("302 Combustion Espontanea [By Macleod].avi");
+        std::fs::write(&f_ep2, b"ep2").unwrap();
+        let res_ep2 = MediaOrganizer::organize_download(&state, "pack-sp-t03", &f_ep2)
+            .await
+            .unwrap();
+        assert!(res_ep2.is_some(), "El episodio 302 del pack debe organizarse en Series");
+        let dest_ep2 = res_ep2.unwrap();
+        assert!(
+            dest_ep2.to_string_lossy().contains("S03E02"),
+            "El archivo 302 debe ir a S03E02 y no a S03E01: {}",
+            dest_ep2.display()
+        );
+
+        let f_unmatched = incoming_dir.path().join("305 Jakovasaurio [By Macleod].avi");
+        std::fs::write(&f_unmatched, b"ep5").unwrap();
+        let res_unmatched = MediaOrganizer::organize_download(&state, "manual-305", &f_unmatched)
+            .await
+            .unwrap();
+        assert!(
+            res_unmatched.is_none(),
+            "Un archivo con patrón de episodio sin serie coincidente nunca debe clasificarse como película"
+        );
+        assert!(f_unmatched.exists(), "El archivo no clasificado debe permanecer en incoming");
+        let dl_guard = state.downloads.lock().await;
+        let movies = dl_guard.db().list_media_items(Some("movie"), None).unwrap();
+        assert!(movies.is_empty(), "No debe haberse creado ninguna película falsa");
     }
 }

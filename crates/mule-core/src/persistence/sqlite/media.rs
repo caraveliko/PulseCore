@@ -109,18 +109,19 @@ pub fn find_media_by_download_id(
     }
 }
 
-pub fn find_episode_by_download_id(
+/// Devuelve todos los episodios asociados a un mismo `download_id` (p. ej. packs de temporada).
+pub fn find_episodes_by_download_id(
     conn: &Connection,
     download_id: &str,
-) -> Result<Option<EpisodeItem>, CoreError> {
+) -> Result<Vec<EpisodeItem>, CoreError> {
     let mut stmt = conn.prepare(
         "SELECT id, media_id, season_number, episode_number, title, air_date,
                 status, monitored, file_path, original_release_name, download_id, created_at, updated_at
-         FROM media_episodes WHERE download_id = ?1",
+         FROM media_episodes WHERE download_id = ?1
+         ORDER BY season_number ASC, episode_number ASC",
     )?;
-    let mut rows = stmt.query(params![download_id])?;
-    if let Some(row) = rows.next()? {
-        Ok(Some(EpisodeItem {
+    let rows = stmt.query_map(params![download_id], |row| {
+        Ok(EpisodeItem {
             id: row.get(0)?,
             media_id: row.get(1)?,
             season_number: row.get(2)?,
@@ -134,10 +135,23 @@ pub fn find_episode_by_download_id(
             download_id: row.get(10)?,
             created_at: row.get(11)?,
             updated_at: row.get(12)?,
-        }))
-    } else {
-        Ok(None)
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
     }
+    Ok(out)
+}
+
+/// Devuelve el primer episodio asociado a `download_id`, si existe.
+pub fn find_episode_by_download_id(
+    conn: &Connection,
+    download_id: &str,
+) -> Result<Option<EpisodeItem>, CoreError> {
+    Ok(find_episodes_by_download_id(conn, download_id)?
+        .into_iter()
+        .next())
 }
 
 pub fn delete_media_item(conn: &Connection, id: &str) -> Result<bool, CoreError> {

@@ -13,6 +13,18 @@ use mule_core::model::{EpisodeItem, MediaItem};
 
 /// Pausa entre dos peticiones de enriquecimiento externo (en ms) para respetar los límites de tasa.
 const METADATA_ENRICH_THROTTLE_MS: u64 = 80;
+/// Temporada máxima aceptada en numeración compacta de 3 o 4 dígitos (p. ej. `301`, `1005`).
+const MAX_COMPACT_SEASON: u32 = 50;
+/// Episodio máximo aceptado en numeración compacta de 3 o 4 dígitos.
+const MAX_COMPACT_EPISODE: u32 = 50;
+/// Año mínimo considerado como año de lanzamiento para no confundirlo con numeración compacta.
+const MIN_YEAR_GUARD: u32 = 1900;
+/// Año máximo considerado como año de lanzamiento para no confundirlo con numeración compacta.
+const MAX_YEAR_GUARD: u32 = 2050;
+/// Resoluciones de vídeo habituales que no deben interpretarse como temporada/episodio compacto.
+const COMPACT_VIDEO_RESOLUTIONS: &[u32] = &[480, 576, 720, 1080, 2160];
+/// Códecs de vídeo numéricos que no deben interpretarse como temporada/episodio compacto.
+const COMPACT_VIDEO_CODECS: &[u32] = &[264, 265, 266];
 
 fn is_video_file(path: &Path) -> bool {
     path.file_name()
@@ -170,6 +182,100 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
     }
 
     None
+}
+
+/// Extrae `(temporada, episodio)` a partir de numeración compacta de 3 o 4 dígitos
+/// (p. ej. `301`, `404`, `1005`), descartando años, resoluciones y códecs.
+pub fn extract_compact_season_episode(filename: &str) -> Option<(u32, u32)> {
+    let stem = Path::new(filename)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(filename);
+    let chars: Vec<char> = stem.chars().collect();
+    let n = chars.len();
+    let mut i = 0;
+
+    while i < n {
+        if chars[i].is_ascii_digit() {
+            let start = i;
+            while i < n && chars[i].is_ascii_digit() {
+                i += 1;
+            }
+            let len = i - start;
+            let prev_ok = start == 0 || !chars[start - 1].is_alphanumeric();
+            let next_ok = i == n || !chars[i].is_alphanumeric();
+            if (3..=4).contains(&len) && prev_ok && next_ok {
+                let token: String = chars[start..i].iter().collect();
+                if let Ok(val) = token.parse::<u32>() {
+                    if (MIN_YEAR_GUARD..=MAX_YEAR_GUARD).contains(&val)
+                        || COMPACT_VIDEO_RESOLUTIONS.contains(&val)
+                        || COMPACT_VIDEO_CODECS.contains(&val)
+                    {
+                        continue;
+                    }
+                    let season = val / 100;
+                    let episode = val % 100;
+                    if (1..=MAX_COMPACT_SEASON).contains(&season)
+                        && (1..=MAX_COMPACT_EPISODE).contains(&episode)
+                    {
+                        return Some((season, episode));
+                    }
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+
+    None
+}
+
+/// Determina si un nombre de archivo tiene apariencia inequívoca de episodio de serie de TV
+/// para impedir que el respaldo manual de películas lo clasifique o cree como película.
+pub fn looks_like_tv_episode_filename(filename: &str) -> bool {
+    if extract_season_episode(None, filename).is_some() {
+        return true;
+    }
+
+    let stem = Path::new(filename)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(filename)
+        .trim();
+
+    // 1. Empieza por 3 dígitos válidos de temporada/episodio seguidos de separador y texto
+    // (p. ej. "301 Selva Puta Selva [By Macleod].avi").
+    let chars: Vec<char> = stem.chars().collect();
+    if chars.len() > 4
+        && chars[0..3].iter().all(|c| c.is_ascii_digit())
+        && matches!(chars[3], ' ' | '-' | '.' | '_')
+    {
+        let rest_has_text = chars[4..].iter().any(|c| c.is_alphabetic());
+        let prefix: String = chars[0..3].iter().collect();
+        if rest_has_text && extract_compact_season_episode(&prefix).is_some() {
+            return true;
+        }
+    }
+
+    // 2. Contiene marcadores explícitos de episodio o temporada delimitados por palabras.
+    let lower = stem.to_lowercase();
+    for marker in &["temporada", "season", "episodio", "episode", "capitulo", "cap"] {
+        if let Some(pos) = lower.find(marker) {
+            let before_ok = pos == 0
+                || !lower[..pos]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_alphanumeric());
+            let after_idx = pos + marker.len();
+            let after_char = lower[after_idx..].chars().next();
+            let after_ok = after_char.is_none_or(|c| !c.is_alphanumeric());
+            if before_ok && after_ok {
+                return true;
+            }
+        }
+    }
+
+    false
 }
 
 struct ScannedMovieFolder {
@@ -339,13 +445,32 @@ impl DiskScanner {
                 };
 
                 if existing.is_none() {
+                    let scan_parent = Path::new(&m_scan.file_path_str).parent();
+                    let scan_tokens =
+                        crate::services::scorer::clean_title_tokens(&m_scan.clean_title);
                     existing = all_movies
                         .iter()
                         .find(|m| {
-                            m.title.eq_ignore_ascii_case(&m_scan.clean_title)
-                                || (m_scan.folder_year.is_some()
-                                    && m.year == m_scan.folder_year
-                                    && m.title.to_lowercase().contains(&m_scan.clean_title.to_lowercase()))
+                            let same_folder = m
+                                .file_path
+                                .as_deref()
+                                .and_then(|fp| Path::new(fp).parent())
+                                .is_some_and(|p| Some(p) == scan_parent);
+                            if same_folder {
+                                return true;
+                            }
+                            let year_ok = m_scan.folder_year.is_none()
+                                || m.year.is_none()
+                                || m.year == m_scan.folder_year;
+                            if !year_ok {
+                                return false;
+                            }
+                            if m.title.eq_ignore_ascii_case(&m_scan.clean_title) {
+                                return true;
+                            }
+                            let item_tokens =
+                                crate::services::scorer::clean_title_tokens(&m.title);
+                            !scan_tokens.is_empty() && item_tokens == scan_tokens
                         })
                         .cloned();
                 }
@@ -893,5 +1018,31 @@ mod tests {
         );
         assert_eq!(extract_year("Oddity (2024)"), Some(2024));
         assert_eq!(extract_year("House of the Dragon ()"), None);
+    }
+
+    #[test]
+    fn test_extract_compact_season_episode() {
+        assert_eq!(extract_compact_season_episode("South.Park.401.avi"), Some((4, 1)));
+        assert_eq!(
+            extract_compact_season_episode("301 Selva Puta Selva [By Macleod].avi"),
+            Some((3, 1))
+        );
+        assert_eq!(
+            extract_compact_season_episode("South Park - 404 - Timmy.avi"),
+            Some((4, 4))
+        );
+        assert_eq!(extract_compact_season_episode("300 (2006) 1080p.mkv"), None);
+        assert_eq!(extract_compact_season_episode("Oddity (2024).mkv"), None);
+    }
+
+    #[test]
+    fn test_looks_like_tv_episode_filename() {
+        assert!(looks_like_tv_episode_filename(
+            "305 Jakovasaurio [By Macleod].avi"
+        ));
+        assert!(looks_like_tv_episode_filename("South.Park.S03E05.mkv"));
+        assert!(looks_like_tv_episode_filename("Serie.1x02.Episodio.avi"));
+        assert!(!looks_like_tv_episode_filename("300 (2006).mkv"));
+        assert!(!looks_like_tv_episode_filename("Oddity (2024).mkv"));
     }
 }
