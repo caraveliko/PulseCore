@@ -2,6 +2,57 @@
 // Extraído de web/index.html.
 
 // === GESTOR DE OPERACIONES VISUALES Y PROGRESO EN CINE & SERIES ===
+const MAX_AG_CAPTURES = 60;
+const MAX_AG_DIAGNOSTICS = 40;
+
+window.__agLiveState = {
+  sources: null,
+  captures: [],
+  diagnostics: [],
+  drawerTab: 'captured',
+  title: 'Auto-Grab',
+  summary: '',
+  finished: false,
+};
+
+function repairMojibakeText(raw) {
+  const s = String(raw || '');
+  if (!s || (!s.includes('Ã') && !s.includes('Â'))) return s;
+  try {
+    const bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      if (code > 255) return s;
+      bytes[i] = code;
+    }
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (_) {
+    return s;
+  }
+}
+
+function resetAutoGrabLiveState(title) {
+  window.__agLiveState = {
+    sources: null,
+    captures: [],
+    diagnostics: [],
+    drawerTab: window.__agLiveState?.drawerTab || 'captured',
+    title: repairMojibakeText(title || 'Auto-Grab'),
+    summary: '',
+    finished: false,
+  };
+  updateAutoGrabDetailsButton();
+}
+
+function updateAutoGrabDetailsButton() {
+  const btn = document.getElementById('btn-media-op-details');
+  if (!btn) return;
+  const st = window.__agLiveState;
+  const hasData = st.captures.length > 0 || st.diagnostics.length > 0 || Boolean(st.sources);
+  btn.style.display = hasData ? 'inline-flex' : 'none';
+  btn.textContent = st.captures.length > 0 ? `Ver detalles (${st.captures.length})` : 'Ver detalles';
+}
+
 function startMediaOperation(title, desc, icon) {
   const banner = document.getElementById('media-op-banner');
   const titleEl = document.getElementById('media-op-title');
@@ -9,40 +60,38 @@ function startMediaOperation(title, desc, icon) {
   const iconEl = document.getElementById('media-op-icon');
   const badgeEl = document.getElementById('media-op-badge');
   const bar = document.getElementById('media-op-progressbar');
-  const detailsEl = document.getElementById('media-op-details');
   const chipsEl = document.getElementById('media-op-sources-chips');
-  const logEl = document.getElementById('media-op-log');
 
   if (banner) {
     banner.style.display = 'block';
-    banner.style.borderColor = '#3b82f6';
+    banner.classList.remove('is-done', 'is-error');
+    banner.classList.add('is-running');
   }
-  if (titleEl) titleEl.textContent = title;
-  if (descEl) descEl.textContent = desc;
+  if (titleEl) titleEl.textContent = repairMojibakeText(title);
+  if (descEl) descEl.textContent = repairMojibakeText(desc);
   if (iconEl) iconEl.textContent = icon;
   if (badgeEl) {
     badgeEl.textContent = 'En curso';
     badgeEl.style.color = '#60a5fa';
     badgeEl.style.background = 'rgba(59, 130, 246, 0.2)';
-    badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.3)';
+    badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.35)';
   }
   if (bar) {
     bar.style.width = '20%';
     bar.style.background = 'linear-gradient(90deg, #3b82f6, #06b6d4)';
   }
-  if (detailsEl) detailsEl.style.display = 'none';
   if (chipsEl) chipsEl.innerHTML = '';
-  if (logEl) logEl.innerHTML = '';
+  resetAutoGrabLiveState(title);
 
   clearTimeout(window.__mediaOpTimer);
-  showToast(title, 'info', icon);
+  showToast(repairMojibakeText(title), 'info', icon);
 }
 
 function updateMediaOperation(percent, desc) {
   const descEl = document.getElementById('media-op-desc');
   const bar = document.getElementById('media-op-progressbar');
-  if (descEl && desc) descEl.textContent = desc;
-  if (bar) bar.style.width = `${percent}%`;
+  if (descEl && desc) descEl.textContent = repairMojibakeText(desc);
+  if (bar) bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
 }
 
 function finishMediaOperation(success, title, desc, icon) {
@@ -52,10 +101,12 @@ function finishMediaOperation(success, title, desc, icon) {
   const iconEl = document.getElementById('media-op-icon');
   const badgeEl = document.getElementById('media-op-badge');
   const bar = document.getElementById('media-op-progressbar');
-  const detailsEl = document.getElementById('media-op-details');
 
-  if (titleEl) titleEl.textContent = title;
-  if (descEl) descEl.textContent = desc;
+  const cleanTitle = repairMojibakeText(title);
+  const cleanDesc = repairMojibakeText(desc);
+
+  if (titleEl) titleEl.textContent = cleanTitle;
+  if (descEl) descEl.textContent = cleanDesc;
   if (iconEl) iconEl.textContent = icon;
 
   if (bar) {
@@ -63,80 +114,243 @@ function finishMediaOperation(success, title, desc, icon) {
     bar.style.background = success ? 'linear-gradient(90deg, #10b981, #22c55e)' : '#ef4444';
   }
   if (banner) {
-    banner.style.borderColor = success ? '#22c55e' : '#ef4444';
+    banner.classList.remove('is-running', 'is-done', 'is-error');
+    banner.classList.add(success ? 'is-done' : 'is-error');
   }
   if (badgeEl) {
-    badgeEl.textContent = success ? 'Completado' : 'Error';
+    badgeEl.textContent = success ? 'Finalizado' : 'Error';
     badgeEl.style.color = success ? '#22c55e' : '#ef4444';
     badgeEl.style.background = success ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
-    badgeEl.style.borderColor = success ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+    badgeEl.style.borderColor = success ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)';
   }
 
-  showToast(title, success ? 'success' : 'error', icon);
+  window.__agLiveState.finished = true;
+  window.__agLiveState.summary = cleanDesc;
+  renderAutoGrabDrawer();
+
+  showToast(cleanTitle, success ? 'success' : 'error', icon);
   clearTimeout(window.__mediaOpTimer);
-  const keepMs = detailsEl && detailsEl.style.display !== 'none' ? 12000 : 5500;
+  const hasDrawerData = window.__agLiveState.captures.length > 0 || window.__agLiveState.diagnostics.length > 0;
+  const keepMs = hasDrawerData ? 18000 : 6000;
   window.__mediaOpTimer = setTimeout(() => {
-    dismissMediaOpBanner();
+    const drawer = document.getElementById('ag-drawer');
+    if (!drawer || !drawer.classList.contains('open')) {
+      dismissMediaOpBanner();
+    }
   }, keepMs);
 }
 
+function parseAutoGrabCapture(title, detail, metrics) {
+  const cleanDetail = repairMojibakeText(detail);
+  const releaseMatch = cleanDetail.match(/Capturado\s+'([^']+)'/i);
+  const bracketMatch = cleanDetail.match(/\[([^\]]+)\]/);
+  const parts = bracketMatch ? bracketMatch[1].split('·').map((p) => p.trim()) : [];
+  return {
+    label: repairMojibakeText(title || 'Auto-Grab'),
+    release: repairMojibakeText(metrics.release || (releaseMatch ? releaseMatch[1] : cleanDetail)),
+    protocol: String(metrics.protocol || 'ed2k').toLowerCase(),
+    quality: metrics.quality || parts[0] || '',
+    language: metrics.language || parts[1] || '',
+    score: metrics.score != null ? String(metrics.score) : (parts[2] || '').replace(/\s*pts/i, ''),
+    sources: metrics.sourcesCount != null ? String(metrics.sourcesCount) : (parts[3] || ''),
+  };
+}
+
+function renderAutoGrabSourceChips() {
+  const chipsEl = document.getElementById('media-op-sources-chips');
+  const s = window.__agLiveState.sources;
+  if (!chipsEl || !s) return;
+  const defs = [
+    ['eD2k', s.ed2kServer],
+    ['Kad', s.ed2kKad],
+    ['BT', s.btPublic],
+    ['DHT', s.btDhtLocal],
+    ['Torznab', s.torznab],
+  ];
+  chipsEl.innerHTML = defs
+    .filter(([, val]) => Number(val || 0) > 0)
+    .map(([label, val]) => `<span class="ag-chip">${label} <strong>${Number(val)}</strong></span>`)
+    .join('');
+}
+
+function renderAutoGrabDrawer() {
+  const drawer = document.getElementById('ag-drawer');
+  const body = document.getElementById('ag-drawer-body');
+  if (!drawer || !body || !drawer.classList.contains('open')) return;
+
+  const st = window.__agLiveState;
+  const titleEl = document.getElementById('ag-drawer-title');
+  const subEl = document.getElementById('ag-drawer-subtitle');
+  if (titleEl) titleEl.textContent = `⚡ ${st.title || 'Auto-Grab'}`;
+  if (subEl) {
+    subEl.textContent = st.summary || `${st.captures.length} captura(s) · ${st.diagnostics.length} evento(s)`;
+  }
+
+  ['captured', 'engines', 'diag'].forEach((tab) => {
+    const btn = document.getElementById(`ag-tab-${tab}`);
+    if (btn) btn.classList.toggle('active', st.drawerTab === tab);
+  });
+
+  const capTab = document.getElementById('ag-tab-captured');
+  if (capTab) capTab.textContent = `Capturados (${st.captures.length})`;
+
+  if (st.drawerTab === 'captured') {
+    if (st.captures.length === 0) {
+      body.innerHTML = '<div class="ag-diag-item">Aún no hay capturas en esta pasada.</div>';
+      return;
+    }
+    body.innerHTML = st.captures
+      .map((c) => {
+        const isBt = c.protocol === 'torrent';
+        const protoBadge = isBt
+          ? '<span class="badge badge-torrent" style="font-size:0.68rem;padding:1px 6px;">Torrent</span>'
+          : '<span class="badge badge-ed2k" style="font-size:0.68rem;padding:1px 6px;">eD2k</span>';
+        const ptsText = c.score ? `<span style="color:#34d399;font-family:var(--font-mono);">${escapeHtml(c.score)} pts</span>` : '';
+        return `
+          <div class="ag-capture-card">
+            <div class="ag-capture-head">
+              <span>${escapeHtml(c.label)}</span>
+              ${ptsText}
+            </div>
+            <div style="font-size:0.74rem;color:#cbd5e1;word-break:break-word;">${escapeHtml(c.release)}</div>
+            <div class="ag-capture-meta">
+              ${protoBadge}
+              ${c.quality ? `<span class="ag-chip">${escapeHtml(c.quality)}</span>` : ''}
+              ${c.language ? `<span class="ag-chip">${escapeHtml(c.language)}</span>` : ''}
+              ${c.sources ? `<span>· ${escapeHtml(c.sources)}</span>` : ''}
+            </div>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (st.drawerTab === 'engines') {
+    const s = st.sources || {};
+    const engines = [
+      ['eD2k Servidor', Number(s.ed2kServer || 0)],
+      ['Kad DHT', Number(s.ed2kKad || 0)],
+      ['DHT Local', Number(s.btDhtLocal || 0)],
+      ['BitTorrent Público', Number(s.btPublic || 0)],
+      ['Indexadores Torznab', Number(s.torznab || 0)],
+    ];
+    const maxVal = Math.max(1, ...engines.map(([, v]) => v));
+    body.innerHTML = engines
+      .map(([name, val]) => {
+        const pct = Math.round((val / maxVal) * 100);
+        return `
+          <div class="ag-engine-row${val === 0 ? ' is-zero' : ''}">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+              <span>${escapeHtml(name)}</span>
+              <strong style="font-family:var(--font-mono);">${val}</strong>
+            </div>
+            <div class="ag-engine-track">
+              <div class="ag-engine-fill" style="width:${pct}%;"></div>
+            </div>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (st.diagnostics.length === 0) {
+    body.innerHTML = '<div class="ag-diag-item">Sin descartes ni avisos registrados todavía.</div>';
+    return;
+  }
+  body.innerHTML = st.diagnostics
+    .map(
+      (d) => `
+      <div class="ag-diag-item">
+        <div style="font-weight:600;color:#f8fafc;">${d.icon} ${escapeHtml(d.title)}</div>
+        <div style="color:#94a3b8;">${escapeHtml(d.detail)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+function openAutoGrabDrawer() {
+  const backdrop = document.getElementById('ag-drawer-backdrop');
+  const drawer = document.getElementById('ag-drawer');
+  if (backdrop) backdrop.classList.add('open');
+  if (drawer) drawer.classList.add('open');
+  renderAutoGrabDrawer();
+}
+
+function closeAutoGrabDrawer() {
+  const backdrop = document.getElementById('ag-drawer-backdrop');
+  const drawer = document.getElementById('ag-drawer');
+  if (backdrop) backdrop.classList.remove('open');
+  if (drawer) drawer.classList.remove('open');
+}
+
+function setAutoGrabDrawerTab(tab) {
+  window.__agLiveState.drawerTab = tab;
+  renderAutoGrabDrawer();
+}
+
+window.openAutoGrabDrawer = openAutoGrabDrawer;
+window.closeAutoGrabDrawer = closeAutoGrabDrawer;
+window.setAutoGrabDrawerTab = setAutoGrabDrawerTab;
+
 /**
- * Procesa eventos `autograb.progress` emitidos en directo por el daemon y actualiza el panel visual.
+ * Procesa eventos `autograb.progress` emitidos en directo por el daemon y actualiza la Live Pill + Drawer.
  */
 window.handleAutoGrabProgressEvent = (params) => {
   if (!params) return;
   const banner = document.getElementById('media-op-banner');
-  const detailsEl = document.getElementById('media-op-details');
-  const chipsEl = document.getElementById('media-op-sources-chips');
-  const logEl = document.getElementById('media-op-log');
-  if (!banner || !detailsEl || !logEl) return;
+  if (!banner) return;
 
-  if (banner.style.display === 'none') {
-    startMediaOperation(params.title || 'Auto-Grab en curso', params.detail || '', '⚡');
-  }
-  detailsEl.style.display = 'block';
-  if (typeof params.percent === 'number') {
-    updateMediaOperation(params.percent, params.detail || '');
-  }
-
-  const metrics = params.metrics || {};
-  if (chipsEl && metrics.sources) {
-    const s = metrics.sources;
-    const chip = (label, val, accent) =>
-      `<span class="badge" style="background: rgba(15,23,42,0.8); border: 1px solid ${accent}; color: #e2e8f0; font-size: 0.72rem; padding: 2px 8px;">${label}: <strong>${Number(val || 0)}</strong></span>`;
-    chipsEl.innerHTML = [
-      chip('eD2k Servidor', s.ed2kServer, 'rgba(56,189,248,0.4)'),
-      chip('Kad', s.ed2kKad, 'rgba(56,189,248,0.4)'),
-      chip('BT Público', s.btPublic, 'rgba(52,211,153,0.45)'),
-      chip('DHT Local', s.btDhtLocal, 'rgba(52,211,153,0.45)'),
-      chip('Torznab', s.torznab, 'rgba(192,132,252,0.45)'),
-    ].join('');
-  }
-
+  const cleanTitle = repairMojibakeText(params.title || 'Auto-Grab en curso');
+  const cleanDetail = repairMojibakeText(params.detail || '');
   const stage = (params.stage || '').toLowerCase();
-  const icon = stage === 'searching' ? '🔎'
-    : stage === 'evaluated' ? '📊'
-    : stage === 'grabbed' ? '✅'
-    : stage === 'no_match' ? '⚠️'
-    : stage === 'finished' ? '🏁'
-    : '⚡';
+  const metrics = params.metrics || {};
 
-  let protoBadge = '';
-  if (stage === 'grabbed' && metrics.protocol) {
-    const isBt = String(metrics.protocol).toLowerCase() === 'torrent';
-    protoBadge = isBt
-      ? ' <span class="badge badge-torrent" style="font-size: 0.68rem; padding: 1px 6px;">Torrent</span>'
-      : ' <span class="badge badge-ed2k" style="font-size: 0.68rem; padding: 1px 6px;">eD2k</span>';
+  if (banner.style.display === 'none' || window.__agLiveState.finished) {
+    if (stage !== 'finished') {
+      startMediaOperation(cleanTitle, cleanDetail, '⚡');
+    }
   }
 
-  const row = document.createElement('div');
-  row.style.cssText = 'padding: 2px 0; border-bottom: 1px dashed rgba(148,163,184,0.12);';
-  row.innerHTML = `${icon} <strong>${escapeHtml(params.title || 'Auto-Grab')}</strong>${protoBadge}: <span style="color: #94a3b8;">${escapeHtml(params.detail || '')}</span>`;
-  logEl.appendChild(row);
-  while (logEl.children.length > 12) {
-    logEl.removeChild(logEl.firstChild);
+  if (metrics.sources) {
+    window.__agLiveState.sources = metrics.sources;
+    renderAutoGrabSourceChips();
   }
-  logEl.scrollTop = logEl.scrollHeight;
+
+  if (stage === 'grabbed') {
+    const cap = parseAutoGrabCapture(cleanTitle, cleanDetail, metrics);
+    window.__agLiveState.captures.unshift(cap);
+    if (window.__agLiveState.captures.length > MAX_AG_CAPTURES) {
+      window.__agLiveState.captures.length = MAX_AG_CAPTURES;
+    }
+  } else if (stage === 'evaluated' || stage === 'no_match' || stage === 'searching') {
+    const icon = stage === 'searching' ? '🔎' : stage === 'no_match' ? '⚠️' : '📊';
+    window.__agLiveState.diagnostics.unshift({
+      icon,
+      title: cleanTitle,
+      detail: cleanDetail,
+    });
+    if (window.__agLiveState.diagnostics.length > MAX_AG_DIAGNOSTICS) {
+      window.__agLiveState.diagnostics.length = MAX_AG_DIAGNOSTICS;
+    }
+  }
+
+  if (stage === 'finished') {
+    const st = window.__agLiveState;
+    const summaryDesc = cleanDetail || `${st.captures.length} elemento(s) capturados`;
+    finishMediaOperation(true, cleanTitle, summaryDesc, '⚡');
+    updateAutoGrabDetailsButton();
+    return;
+  }
+
+  window.__agLiveState.title = cleanTitle;
+  window.__agLiveState.summary = cleanDetail;
+  if (typeof params.percent === 'number') {
+    updateMediaOperation(params.percent, cleanDetail || cleanTitle);
+  } else if (cleanDetail) {
+    updateMediaOperation(40, cleanDetail);
+  }
+  updateAutoGrabDetailsButton();
+  renderAutoGrabDrawer();
 };
 
 function dismissMediaOpBanner() {
