@@ -213,14 +213,28 @@ if (menuClearCompleted) {
 }
 
 // === NOTIFICACIÓN TOAST FLOTANTE ===
-function showToast(message, type = 'info', icon = 'ℹ️') {
+function buildToastIconSvg(type) {
+  switch (type) {
+    case 'success':
+      return '<svg class="pc-ico pc-ico--sm toast-svg toast-svg--success" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-status-done"></use></svg>';
+    case 'warning':
+      return '<svg class="pc-ico pc-ico--sm toast-svg toast-svg--warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+    case 'error':
+      return '<svg class="pc-ico pc-ico--sm toast-svg toast-svg--error" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-status-error"></use></svg>';
+    default:
+      return '<svg class="pc-ico pc-ico--sm toast-svg toast-svg--info" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bell"></use></svg>';
+  }
+}
+
+function showToast(message, type = 'info', _icon = '') {
   const toast = document.getElementById('toast-notify');
   const toastMsg = document.getElementById('toast-msg');
   const toastIcon = document.getElementById('toast-icon');
   if (!toast) return;
   toast.className = `toast-notification ${type} active`;
-  if (toastMsg) toastMsg.textContent = message;
-  if (toastIcon) toastIcon.textContent = icon;
+  const cleanMsg = String(message || '').replace(/^\s*(?:[✅⚠️❌ℹ️🔄📋🌐⚡🎉]|\uFE0F)+\s*/u, '');
+  if (toastMsg) toastMsg.textContent = cleanMsg;
+  if (toastIcon) toastIcon.innerHTML = buildToastIconSvg(type);
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => {
     toast.classList.remove('active');
@@ -373,33 +387,235 @@ document.getElementById('btn-insp-delete-files').onclick = async () => {
   }
 };
 
-// === MENÚ CONTEXTUAL FLOTANTE (CLIC DERECHO) ===
+// === BANNER EN VIVO DE OPERACIONES SOBRE DESCARGAS ===
+let dlOpBannerTimer = null;
+
+window.showDownloadOpBanner = function(title, desc, tone = 'info', autoHideMs = 0) {
+  const banner = document.getElementById('dl-op-live-banner');
+  const titleEl = document.getElementById('dl-op-title');
+  const descEl = document.getElementById('dl-op-desc');
+  const iconEl = document.getElementById('dl-op-icon');
+  if (!banner) return;
+
+  if (dlOpBannerTimer) {
+    clearTimeout(dlOpBannerTimer);
+    dlOpBannerTimer = null;
+  }
+
+  banner.className = 'dl-op-live-banner active';
+  if (tone === 'success' || tone === 'warn' || tone === 'error') {
+    banner.classList.add(`tone-${tone}`);
+  }
+  if (iconEl) {
+    const iconId = tone === 'success' ? 'pc-status-done' : (tone === 'warn' ? 'pc-status-wait' : (tone === 'error' ? 'pc-status-error' : 'pc-refresh'));
+    const animCls = tone === 'info' ? 'pc-anim-spin' : '';
+    iconEl.innerHTML = `<svg class="pc-ico ${animCls}" width="18" height="18" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${iconId}"></use></svg>`;
+  }
+  if (titleEl) titleEl.textContent = title || 'Operación en curso…';
+  if (descEl) descEl.textContent = desc || '';
+
+  if (autoHideMs > 0) {
+    dlOpBannerTimer = setTimeout(() => {
+      window.hideDownloadOpBanner();
+    }, autoHideMs);
+  }
+};
+
+window.hideDownloadOpBanner = function() {
+  if (dlOpBannerTimer) {
+    clearTimeout(dlOpBannerTimer);
+    dlOpBannerTimer = null;
+  }
+  document.getElementById('dl-op-live-banner')?.classList.remove('active');
+};
+
+/**
+ * Descarta la descarga actual y busca automáticamente la mejor alternativa en español de España por calidad.
+ */
+window.replaceDownloadWithCastilianAlternative = async function(id) {
+  if (!id) return;
+  const targetDl = cachedDownloads.find(d => ((d.snapshot || d).id || d.id) === id);
+  const snap = targetDl ? (targetDl.snapshot || targetDl) : {};
+  const rawName = snap.fileName || snap.file_name || 'Descarga';
+  const displayName = fixMojibake(rawName).replace(/^⚡ \[Torrent\]\s*/i, '');
+  const targetPath = (targetDl && (targetDl.targetPath || targetDl.target_path)) || snap.targetPath || '';
+
+  if (typeof mediaLibraryLoaded !== 'undefined' && !mediaLibraryLoaded && typeof loadMediaLibrary === 'function') {
+    try {
+      await loadMediaLibrary();
+    } catch (err) {
+      console.debug('No se pudo cargar la Filmoteca antes de buscar alternativa:', err);
+    }
+  }
+
+  const matched = typeof window.findMatchingMediaForDownload === 'function'
+    ? window.findMatchingMediaForDownload(displayName, targetPath)
+    : null;
+
+  if (!matched) {
+    showDownloadOpBanner(
+      'No se encontró ficha vinculada en la Filmoteca',
+      `«${displayName}» no está asociado a ninguna película o serie de tu Filmoteca. Añádelo desde «+ Añadir» para buscar alternativas en español de España.`,
+      'warn',
+      9000
+    );
+    showToast('⚠️ Sin ficha en Filmoteca para buscar alternativa', 'warning');
+    return;
+  }
+
+  const epInfo = typeof window.extractSeasonEpisodeInfo === 'function'
+    ? window.extractSeasonEpisodeInfo(displayName)
+    : { season: null, episode: null, label: '' };
+
+  let episodeId = null;
+  const seasonNumber = epInfo.season || null;
+  const label = epInfo.label ? `${matched.title} (${epInfo.label})` : (matched.title || displayName);
+
+  showDownloadOpBanner(
+    `Buscando alternativa en español de España para «${label}»…`,
+    'Descartando la descarga actual, añadiéndola a la lista negra y seleccionando la opción de mayor calidad.',
+    'info'
+  );
+  showToast(`🇪🇸 Descartando y buscando alternativa para ${label}…`);
+
+  try {
+    if (matched.mediaType === 'tv' && epInfo.season && epInfo.episode) {
+      const det = await client.call('media.get', { id: matched.id });
+      const eps = Array.isArray(det?.episodes) ? det.episodes : [];
+      const foundEp = eps.find(e => e.seasonNumber === epInfo.season && e.episodeNumber === epInfo.episode);
+      if (foundEp && foundEp.id) {
+        episodeId = foundEp.id;
+      }
+    }
+
+    const payload = {
+      mediaId: matched.id,
+      autoGrab: true,
+      cancelActiveDownload: true,
+    };
+    if (episodeId) payload.episodeId = episodeId;
+    if (seasonNumber !== null) payload.seasonNumber = seasonNumber;
+
+    const res = await client.call('media.replaceWrongLanguage', payload);
+    if (res && res.success) {
+      if (res.grabbed) {
+        const msg = `${res.grabbed.title} [${res.grabbed.quality} · ${res.grabbed.language} · ${res.grabbed.score} pts]`;
+        showDownloadOpBanner(
+          `Alternativa en español iniciada para «${label}»`,
+          msg,
+          'success',
+          9000
+        );
+        showToast(`✅ Alternativa iniciada: ${msg}`);
+      } else if (res.grabbedEpisodes && res.grabbedEpisodes.length > 0) {
+        const desc = `Sustitución iniciada para ${res.grabbedEpisodes.length} episodio(s) en español de España.`;
+        showDownloadOpBanner(`Alternativa iniciada para «${label}»`, desc, 'success', 9000);
+        showToast(`✅ ${desc}`);
+      } else {
+        showDownloadOpBanner(
+          `Sin reemplazo automático inmediato para «${label}»`,
+          res.message || 'Abriendo selector manual de lanzamientos en español de España…',
+          'warn',
+          9000
+        );
+        if (typeof window.openCastilianReplacementModal === 'function') {
+          window.openCastilianReplacementModal(
+            matched.id,
+            matched.title || label,
+            matched.mediaType !== 'tv',
+            episodeId,
+            seasonNumber,
+            epInfo.episode || null
+          );
+        }
+      }
+    } else {
+      showDownloadOpBanner(
+        `No se encontró alternativa automática para «${label}»`,
+        (res && res.message) || 'Abriendo selector manual para elegir otra versión en castellano…',
+        'warn',
+        9000
+      );
+      if (typeof window.openCastilianReplacementModal === 'function') {
+        window.openCastilianReplacementModal(
+          matched.id,
+          matched.title || label,
+          matched.mediaType !== 'tv',
+          episodeId,
+          seasonNumber,
+          epInfo.episode || null
+        );
+      }
+    }
+
+    if (selectedDownloadId === id) window.closeInspector();
+    refreshDownloads();
+  } catch (err) {
+    const errMsg = err?.message || String(err);
+    showDownloadOpBanner(`Error buscando alternativa para «${label}»`, errMsg, 'error', 9000);
+    showToast(`❌ Error: ${errMsg}`, 'error');
+  }
+};
+
+// === MENÚ CONTEXTUAL FLOTANTE / BOTTOM SHEET ===
 let contextMenuTargetId = null;
 const contextMenu = document.getElementById('context-menu');
 
+window.closeRowContextMenu = () => {
+  if (contextMenu) contextMenu.style.display = 'none';
+  document.getElementById('context-menu-backdrop')?.classList.remove('active');
+};
+
 window.handleRowContextMenu = (event, id) => {
-  event.preventDefault();
+  if (event) event.preventDefault();
+  if (!contextMenu) return;
   contextMenuTargetId = id;
   selectDownload(id);
 
-  // Posicionar menú
-  const x = Math.min(event.clientX, window.innerWidth - 240);
-  const y = Math.min(event.clientY, window.innerHeight - 320);
+  const targetDl = cachedDownloads.find(d => ((d.snapshot || d).id || d.id) === id);
+  const snap = targetDl ? (targetDl.snapshot || targetDl) : {};
+  const cleanName = fixMojibake(snap.fileName || snap.file_name || 'Acciones de descarga').replace(/^⚡ \[Torrent\]\s*/i, '');
+  const titleEl = document.getElementById('context-menu-title');
+  if (titleEl) titleEl.textContent = cleanName;
+
+  contextMenu.style.display = 'block';
+
+  if (window.innerWidth <= 768) {
+    document.getElementById('context-menu-backdrop')?.classList.add('active');
+    return;
+  }
+
+  const rect = contextMenu.getBoundingClientRect();
+  const clientX = event && Number.isFinite(event.clientX) ? event.clientX : window.innerWidth / 2;
+  const clientY = event && Number.isFinite(event.clientY) ? event.clientY : window.innerHeight / 2;
+  const x = Math.max(8, Math.min(clientX, window.innerWidth - rect.width - 8));
+  const y = Math.max(8, Math.min(clientY, window.innerHeight - rect.height - 8));
   contextMenu.style.left = `${x}px`;
   contextMenu.style.top = `${y}px`;
-  contextMenu.style.display = 'block';
 };
 
 document.addEventListener('click', (e) => {
-  if (!contextMenu.contains(e.target)) {
-    contextMenu.style.display = 'none';
+  if (contextMenu && contextMenu.style.display !== 'none' && !contextMenu.contains(e.target) && !e.target.closest('.dl-row-menu-btn')) {
+    window.closeRowContextMenu();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && contextMenu && contextMenu.style.display !== 'none') {
+    window.closeRowContextMenu();
+  }
+});
+
+document.getElementById('btn-insp-replace-castilian')?.addEventListener('click', () => {
+  if (selectedDownloadId) {
+    window.replaceDownloadWithCastilianAlternative(selectedDownloadId);
   }
 });
 
 document.querySelectorAll('#context-menu .context-item').forEach(item => {
   item.addEventListener('click', async (e) => {
     e.stopPropagation();
-    contextMenu.style.display = 'none';
+    window.closeRowContextMenu();
     const action = item.dataset.action;
     const id = contextMenuTargetId;
 
@@ -414,6 +630,9 @@ document.querySelectorAll('#context-menu .context-item').forEach(item => {
     const displayName = fixMojibake(snap.fileName || 'Archivo');
 
     switch (action) {
+      case 'replace-castilian':
+        await window.replaceDownloadWithCastilianAlternative(id);
+        break;
       case 'force-start':
         await client.call('downloads.setPriority', { id, priority: 'high' });
         await client.call('downloads.resume', { id });
@@ -431,11 +650,51 @@ document.querySelectorAll('#context-menu .context-item').forEach(item => {
         addLog('info', `Pausada descarga: ${displayName}`);
         refreshDownloads();
         break;
-      case 'restart':
-        await client.call('downloads.restart', { id });
-        addLog('info', `Reiniciada descarga: ${displayName}`);
-        refreshDownloads();
+      case 'restart': {
+        const shortName = displayName.replace(/^⚡ \[Torrent\]\s*/i, '');
+        const hash = snap.ed2kHash || snap.ed2k_hash || '';
+        const sourcesBefore = snap.sourceCount || snap.source_count || 0;
+        showDownloadOpBanner(
+          `Reiniciando y buscando fuentes para «${shortName}»…`,
+          `Solicitando nuevas fuentes en servidores eD2k, red Kademlia DHT y pares activos (actuales: ${sourcesBefore}).`,
+          'info'
+        );
+        showToast(`🔄 Reiniciando y buscando fuentes para ${shortName}…`);
+        try {
+          await client.call('downloads.restart', { id });
+          addLog('info', `Reiniciada y relanzada búsqueda de fuentes: ${displayName}`);
+          await new Promise(r => setTimeout(r, 900));
+          await refreshDownloads();
+          if (selectedDownloadId === id && typeof refreshInspector === 'function') {
+            refreshInspector(true);
+          }
+          let totalNow = sourcesBefore;
+          if (hash && hash.length === 32) {
+            try {
+              const sRes = await client.call('sources.list', { fileHash: hash });
+              const sList = Array.isArray(sRes) ? sRes : (sRes?.sources || []);
+              totalNow = sList.length;
+            } catch (err) {
+              console.debug('No se pudo consultar sources.list tras reiniciar:', err);
+            }
+          }
+          const updatedDl = cachedDownloads.find(d => ((d.snapshot || d).id || d.id) === id);
+          const updatedSnap = updatedDl ? (updatedDl.snapshot || updatedDl) : {};
+          const countAfter = Math.max(totalNow, updatedSnap.sourceCount || updatedSnap.source_count || 0);
+          showDownloadOpBanner(
+            `Búsqueda de fuentes relanzada para «${shortName}»`,
+            `Motor reiniciado correctamente. Fuentes conocidas en este momento: ${countAfter} (escaneo activo en servidores y Kad).`,
+            'success',
+            8000
+          );
+          showToast(`✅ Fuentes actualizadas (${countAfter} conocidas)`);
+        } catch (err) {
+          const errMsg = err?.message || String(err);
+          showDownloadOpBanner(`Error al reiniciar «${shortName}»`, errMsg, 'error', 9000);
+          showToast(`❌ Error al reiniciar: ${errMsg}`, 'error');
+        }
         break;
+      }
       case 'open-folder':
         if (typeof openDestinationFolder === 'function') {
           openDestinationFolder({ downloadId: id, title: displayName });
@@ -508,8 +767,8 @@ document.getElementById('btn-turtle-mode').onclick = toggleTurtleMode;
 document.getElementById('btn-toggle-autoscroll').onclick = () => {
   autoScrollLogs = !autoScrollLogs;
   const btn = document.getElementById('btn-toggle-autoscroll');
-  btn.textContent = autoScrollLogs ? 'Auto-scroll: ON' : 'Auto-scroll: OFF';
-  btn.className = autoScrollLogs ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+  btn.classList.toggle('active', autoScrollLogs);
+  btn.setAttribute('aria-pressed', autoScrollLogs ? 'true' : 'false');
 };
 
 const btnRefreshLogs = document.getElementById('btn-refresh-logs');

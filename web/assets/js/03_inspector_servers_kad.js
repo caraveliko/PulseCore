@@ -105,6 +105,170 @@ window.closeInspector = () => {
   document.querySelectorAll('#downloads-list tr').forEach(r => r.classList.remove('selected-row'));
 };
 
+/**
+ * Normaliza un texto para comparar títulos de descargas con la Filmoteca.
+ */
+function normalizeMediaMatchText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[._-]+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Busca el elemento de la Filmoteca que mejor coincide con el nombre o ruta de la descarga.
+ */
+function findMatchingMediaForDownload(rawName, targetPath) {
+  if (typeof mediaLibraryItems === 'undefined' || !Array.isArray(mediaLibraryItems) || mediaLibraryItems.length === 0) {
+    return null;
+  }
+  const haystack = normalizeMediaMatchText(`${rawName || ''} ${targetPath || ''}`);
+  if (!haystack) return null;
+
+  let bestItem = null;
+  let bestScore = 0;
+
+  mediaLibraryItems.forEach((item) => {
+    const candidates = [item.title, item.originalTitle].filter(Boolean);
+    candidates.forEach((cand) => {
+      const needle = normalizeMediaMatchText(cand);
+      if (needle.length < 3) return;
+      if (haystack.includes(needle) && needle.length > bestScore) {
+        bestScore = needle.length;
+        bestItem = item;
+      }
+    });
+  });
+
+  return bestItem;
+}
+window.findMatchingMediaForDownload = findMatchingMediaForDownload;
+
+const mediaSeasonPostersCache = new Map();
+const mediaSeasonPostersPending = new Set();
+
+/**
+ * Extrae temporada y episodio de un nombre de archivo (p. ej. S26E03 o 27X03).
+ */
+window.extractSeasonEpisodeInfo = function(rawName) {
+  const m = String(rawName || '').match(/\b(?:S(\d{1,2})E(\d{1,2})|(\d{1,2})x(\d{1,2}))\b/i);
+  if (!m) return { season: null, episode: null, label: '' };
+  const season = Number.parseInt(m[1] || m[3], 10);
+  const episode = Number.parseInt(m[2] || m[4], 10);
+  const label = (m[1] ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}` : `${season}X${String(episode).padStart(2, '0')}`);
+  return {
+    season: Number.isFinite(season) ? season : null,
+    episode: Number.isFinite(episode) ? episode : null,
+    label,
+  };
+};
+
+/**
+ * Devuelve la URL de portada adecuada (priorizando la temporada concreta en series)
+ * y precarga bajo demanda los pósters de temporada desde media.details.
+ */
+window.resolveDownloadPosterUrl = function(matchedMedia, seasonNumber) {
+  if (!matchedMedia) return '/assets/poster-fallback.svg';
+  const fallback = matchedMedia.posterPath || matchedMedia.posterUrl || '/assets/poster-fallback.svg';
+  if (matchedMedia.mediaType !== 'tv' || !seasonNumber || seasonNumber <= 0) {
+    return fallback;
+  }
+
+  const cachedMap = mediaSeasonPostersCache.get(matchedMedia.id);
+  const seasonKey = String(seasonNumber);
+  if (cachedMap) {
+    return cachedMap[seasonKey] || fallback;
+  }
+
+  if (!mediaSeasonPostersPending.has(matchedMedia.id) && typeof client !== 'undefined') {
+    mediaSeasonPostersPending.add(matchedMedia.id);
+    client.call('media.get', { id: matchedMedia.id }).then((res) => {
+      const map = (res && res.details && res.details.seasonPosters) ? res.details.seasonPosters : {};
+      mediaSeasonPostersCache.set(matchedMedia.id, map);
+      document.querySelectorAll(`img[data-media-id="${matchedMedia.id}"][data-season]`).forEach((imgEl) => {
+        const sKey = imgEl.getAttribute('data-season');
+        const nextUrl = (sKey && map[sKey]) ? map[sKey] : fallback;
+        if (nextUrl && imgEl.getAttribute('src') !== nextUrl) {
+          imgEl.setAttribute('src', nextUrl);
+        }
+      });
+    }).catch((err) => {
+      console.debug('No se pudieron cargar pósters de temporada:', err);
+    }).finally(() => {
+      mediaSeasonPostersPending.delete(matchedMedia.id);
+    });
+  }
+
+  return fallback;
+};
+
+/**
+ * Actualiza la tarjeta de portada multimedia dentro de la pestaña General del inspector.
+ */
+function updateInspectorMediaHero(rawName, targetPath, progressPct, isTorrent, targetId) {
+  const posterEl = document.getElementById('insp-media-poster');
+  const titleEl = document.getElementById('insp-media-title');
+  const metaEl = document.getElementById('insp-media-meta');
+  const progEl = document.getElementById('insp-media-progress-fill');
+  const openBtn = document.getElementById('btn-insp-open-media');
+  if (!posterEl || !titleEl || !metaEl) return;
+
+  if (typeof mediaLibraryLoaded !== 'undefined' && !mediaLibraryLoaded && typeof loadMediaLibrary === 'function') {
+    loadMediaLibrary().then(() => {
+      if (selectedDownloadId === targetId) refreshInspector(false);
+    }).catch((err) => console.debug('No se pudo precargar Filmoteca para portada:', err));
+  }
+
+  const matched = findMatchingMediaForDownload(rawName, targetPath);
+  const epInfo = window.extractSeasonEpisodeInfo(rawName);
+  const epLabel = epInfo.label;
+
+  if (progEl) {
+    const pctNum = Math.min(100, Math.max(0, Number.parseFloat(progressPct) || 0));
+    progEl.style.width = `${pctNum}%`;
+  }
+
+  if (matched) {
+    const posterUrl = window.resolveDownloadPosterUrl(matched, epInfo.season);
+    posterEl.setAttribute('data-media-id', matched.id || '');
+    posterEl.setAttribute('data-season', epInfo.season ? String(epInfo.season) : '');
+    if (posterEl.getAttribute('src') !== posterUrl) {
+      posterEl.setAttribute('src', posterUrl);
+    }
+    titleEl.textContent = matched.title || rawName;
+    const kindLabel = matched.mediaType === 'tv' ? 'Serie' : 'Película';
+    const partsMeta = [kindLabel];
+    if (matched.year) partsMeta.push(String(matched.year));
+    if (epLabel) partsMeta.push(epLabel);
+    partsMeta.push(`${progressPct}%`);
+    metaEl.textContent = partsMeta.join(' · ');
+
+    if (openBtn) {
+      openBtn.style.display = 'inline-flex';
+      openBtn.onclick = () => {
+        if (typeof window.openMediaDetail === 'function') {
+          window.openMediaDetail(matched.id);
+        }
+      };
+    }
+  } else {
+    posterEl.removeAttribute('data-media-id');
+    posterEl.removeAttribute('data-season');
+    posterEl.setAttribute('src', '/assets/poster-fallback.svg');
+    titleEl.textContent = String(rawName || 'Descarga').replace(/^⚡ \[Torrent\]\s*/i, '');
+    const protoLabel = isTorrent ? 'BitTorrent' : 'eD2k';
+    metaEl.textContent = epLabel ? `${protoLabel} · ${epLabel} · ${progressPct}%` : `${protoLabel} · ${progressPct}%`;
+    if (openBtn) {
+      openBtn.style.display = 'none';
+      openBtn.onclick = null;
+    }
+  }
+}
+
 async function refreshInspector(resetView = false) {
   if (!selectedDownloadId) return;
   const targetId = selectedDownloadId;
@@ -136,6 +300,7 @@ async function refreshInspector(resetView = false) {
     const total = snap.totalBytes || snap.total_bytes || 0;
     const progress = total > 0 ? ((transferred / total) * 100).toFixed(1) : '0.0';
     document.getElementById('insp-transfer').textContent = `${formatBytes(transferred)} de ${formatBytes(total)} (${progress}%)`;
+    updateInspectorMediaHero(name, detail.targetPath || detail.target_path || '', progress, isTorrent, targetId);
 
     const speed = snap.downloadRateBps || snap.download_rate_bps || 0;
     let etaText = 'Desconocido';
@@ -159,7 +324,9 @@ async function refreshInspector(resetView = false) {
       const isPaused = statusLower === 'paused';
       const isDone = statusLower === 'completed' || (total > 0 && transferred >= total);
       togglePauseBtn.style.display = isDone ? 'none' : '';
-      togglePauseBtn.textContent = isPaused ? '▶ Reanudar' : '⏸ Pausar';
+      togglePauseBtn.innerHTML = isPaused
+        ? `<svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg> Reanudar`
+        : `<svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-pause"></use></svg> Pausar`;
       togglePauseBtn.dataset.paused = isPaused ? '1' : '0';
     }
     const stageMeta = typeof getDownloadCompletionStageMeta === 'function' ? getDownloadCompletionStageMeta(snap) : { active: false };
@@ -391,12 +558,12 @@ function renderInspectorPeersTable(list) {
 
     html += `
       <tr>
-        <td><code>${addrText}</code></td>
-        <td>${swText}</td>
-        <td><span style="font-size: 0.8rem; color: var(--text-muted);">${origin}</span></td>
-        <td>${statusBadge}</td>
-        <td>${s.failCount || 0}</td>
-        <td>${s.cooldownUntilUnixMs ? Math.max(0, Math.ceil((s.cooldownUntilUnixMs - Date.now()) / 1000)) + ' s' : '-'}</td>
+        <td class="peer-cell-addr"><code>${addrText}</code></td>
+        <td class="peer-cell-sw">${swText}</td>
+        <td class="peer-cell-origin"><span style="font-size: 0.8rem; color: var(--text-muted);">${origin}</span></td>
+        <td class="peer-cell-status">${statusBadge}</td>
+        <td class="peer-cell-fails">${s.failCount || 0}</td>
+        <td class="peer-cell-cooldown">${s.cooldownUntilUnixMs ? Math.max(0, Math.ceil((s.cooldownUntilUnixMs - Date.now()) / 1000)) + ' s' : '-'}</td>
       </tr>
     `;
   });
@@ -1100,19 +1267,21 @@ function renderSharesTableRows(list) {
             <div style="min-width: 0; flex: 1;">
               <div class="share-file-title-row">
                 <span class="share-file-name">${escapeHtml(sf.fileName || '')}</span>
-                ${renderShareBadgesHtml(meta)}
               </div>
-              <div class="share-path-sub">${escapeHtml(meta.relFolder || sf.filePath || '')}</div>
+              <div class="share-file-meta-row">
+                ${renderShareBadgesHtml(meta)}
+                <span class="share-path-sub">${escapeHtml(meta.relFolder || sf.filePath || '')}</span>
+              </div>
             </div>
           </div>
         </td>
-        <td class="tabular-nums">${sizeStr}</td>
-        <td><span class="badge badge-sub" style="text-transform: capitalize;">${escapeHtml(priority)}</span></td>
-        <td class="tabular-nums">
+        <td class="tabular-nums shares-col-num">${sizeStr}</td>
+        <td class="shares-col-center"><span class="badge badge-sub" style="text-transform: capitalize;">${escapeHtml(priority)}</span></td>
+        <td class="tabular-nums shares-col-num">
           <div style="color: ${uploaded > 0 ? 'var(--text)' : 'var(--text-dim)'}; font-weight: ${uploaded > 0 ? '600' : '400'};">${upTotalStr}</div>
           ${uploaded > 0 ? `<div class="share-ratio-wrap"><div class="share-ratio-bar"><div class="share-ratio-fill" style="width: ${ratioWidth}%"></div></div>${ratioLabel ? `<span class="share-ratio-badge">${ratioLabel}</span>` : ''}</div>` : ''}
         </td>
-        <td class="tabular-nums">
+        <td class="tabular-nums shares-col-num">
           ${isUploading
             ? `<span class="share-live-rate"><span class="share-live-dot"></span>${rateStr}</span>`
             : `<span style="color: var(--text-dim);">-</span>`}

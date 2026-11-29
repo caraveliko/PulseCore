@@ -31,6 +31,7 @@
     'midnight',
     'emerald',
     'violet',
+    'daylight',
   ]);
 
   const THEME_COLORS = {
@@ -43,6 +44,7 @@
     midnight: '#0a1020',
     emerald: '#071412',
     violet: '#0f0d17',
+    daylight: '#f4f6fb',
   };
 
   let mediaBackdropTimer = null;

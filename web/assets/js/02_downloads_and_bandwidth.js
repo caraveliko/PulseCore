@@ -1001,20 +1001,19 @@ function getDownloadCompletionStageMeta(dl) {
 
 function renderDownloadStagePipeline(stageMeta) {
   if (!stageMeta || !stageMeta.active) return '';
-  const steps = [
-    { idx: 1, label: '1. Verificar' },
-    { idx: 2, label: '2. Reconstruir' },
-    { idx: 3, label: '3. Copiar' },
-    { idx: 4, label: '4. Organizar' }
-  ];
-  const pills = steps.map(s => {
-    const cls = s.idx < stageMeta.stepIndex ? 'is-done' : (s.idx === stageMeta.stepIndex ? 'is-current' : '');
-    return `<span class="dl-stage-pill ${cls}">${s.label}</span>`;
+  const stepNames = ['Verificar', 'Reconstruir', 'Copiar al NAS', 'Organizar'];
+  const currentIdx = Math.min(4, Math.max(1, Number(stageMeta.stepIndex) || 1));
+  const segs = stepNames.map((name, i) => {
+    const idx = i + 1;
+    const cls = idx < currentIdx ? 'is-done' : (idx === currentIdx ? 'is-current' : '');
+    return `<span class="dl-stage-seg ${cls}" title="${idx}. ${name}"></span>`;
   }).join('');
+  const activeLabel = stepNames[currentIdx - 1] || 'Finalizando';
   return `
-    <div class="dl-stage-pipeline">
-      <div class="dl-stage-steps">${pills}</div>
-      <div class="dl-stage-desc">${escapeHtml(stageMeta.pipelineSub)}</div>
+    <div class="dl-stage-pipeline dl-stage-mini" title="${escapeHtml(stageMeta.pipelineSub || activeLabel)}">
+      <div class="dl-stage-segs">${segs}</div>
+      <span class="dl-stage-mini-label">${activeLabel}…</span>
+      <span class="dl-stage-mini-step">${currentIdx}/4</span>
     </div>
   `;
 }
@@ -1041,6 +1040,34 @@ function getDownloadStatusBadge(statusLower, isComplete, isTransferringToNas, st
     return '<span class="badge badge-error">Error</span>';
   }
   return '<span class="badge badge-wait">En cola</span>';
+}
+
+/**
+ * Devuelve un icono circular compacto para mostrar el estado sobre la portada de la descarga.
+ */
+function renderDownloadPosterStatusIcon(statusLower, isComplete, isTransferringToNas, stageMeta) {
+  const ico = (id, cls = '') =>
+    `<svg class="pc-ico ${cls}" width="12" height="12" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${id}"></use></svg>`;
+
+  if (stageMeta && stageMeta.active) {
+    return `<span class="dl-poster-status-badge is-post" title="${escapeHtml(stageMeta.pipelineTitle || 'Finalizando')}">${ico('pc-status-post', 'pc-anim-spin')}</span>`;
+  }
+  if (isTransferringToNas || statusLower === 'verifying') {
+    return `<span class="dl-poster-status-badge is-post" title="Finalizando o verificando">${ico('pc-refresh', 'pc-anim-spin')}</span>`;
+  }
+  if (statusLower === 'completed' || isComplete) {
+    return `<span class="dl-poster-status-badge is-done" title="Completado">${ico('pc-status-done')}</span>`;
+  }
+  if (statusLower === 'downloading') {
+    return `<span class="dl-poster-status-badge is-dl" title="Descargando">${ico('pc-status-dl', 'pc-anim-pulse-down')}</span>`;
+  }
+  if (statusLower === 'paused') {
+    return `<span class="dl-poster-status-badge is-paused" title="En pausa">${ico('pc-status-paused')}</span>`;
+  }
+  if (statusLower === 'error') {
+    return `<span class="dl-poster-status-badge is-error" title="Error">${ico('pc-status-error')}</span>`;
+  }
+  return `<span class="dl-poster-status-badge is-wait" title="En cola / Buscando fuentes">${ico('pc-status-wait')}</span>`;
 }
 
 let lastRenderedDownloadIds = '';
@@ -1130,7 +1157,8 @@ function renderDownloadsTable() {
 
   if (filtered.length === 0) {
     lastRenderedDownloadIds = '';
-    tbody.innerHTML = `<tr><td colspan="8" style="padding: 20px;"><div class="empty-state-box"><img src="/assets/empty-downloads.svg?v=1" alt="" class="empty-state-img"><div class="empty-state-title">Sin transferencias visibles</div><div class="empty-state-sub">No hay descargas que coincidan con los filtros aplicados. Añade un enlace eD2k/Magnet o ajusta los filtros superiores.</div></div></td></tr>`;
+    if (typeof hideSmartTooltip === 'function') hideSmartTooltip();
+    tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px;"><div class="empty-state-box"><img src="/assets/empty-downloads.svg?v=1" alt="" class="empty-state-img"><div class="empty-state-title">Sin transferencias visibles</div><div class="empty-state-sub">No hay descargas que coincidan con los filtros aplicados. Añade un enlace eD2k/Magnet o ajusta los filtros superiores.</div></div></td></tr>`;
     return;
   }
 
@@ -1250,10 +1278,16 @@ function renderDownloadsTable() {
         if (prioSpan) prioSpan.textContent = dl.priority || 'Auto';
       }
 
-      // Celda 7: Badge de estado
-      if (row.children[7]) {
-        const statusBadge = getDownloadStatusBadge(statusLower, isComplete, isTransferringToNas, stageMeta);
-        row.children[7].innerHTML = statusBadge;
+      // Celda 1 (portada): Actualizar icono de estado superpuesto
+      if (nameCell) {
+        const posterWrap = nameCell.querySelector('.dl-poster-wrap');
+        if (posterWrap) {
+          const nextIconHtml = renderDownloadPosterStatusIcon(statusLower, isComplete, isTransferringToNas, stageMeta);
+          const curBadge = posterWrap.querySelector('.dl-poster-status-badge');
+          if (curBadge && curBadge.outerHTML !== nextIconHtml) {
+            curBadge.outerHTML = nextIconHtml;
+          }
+        }
       }
     });
     return;
@@ -1282,8 +1316,8 @@ function renderDownloadsTable() {
 
     // Micro-insignia vectorial de protocolo
     const protocolIcon = isTorrent
-      ? `<span class="proto-icon torrent" title="BitTorrent"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>`
-      : `<span class="proto-icon ed2k" title="eDonkey / Kad"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="9"/><line x1="4.2" y1="16.5" x2="9.4" y2="13.5"/><line x1="19.8" y1="16.5" x2="14.6" y2="13.5"/></svg></span>`;
+      ? `<span class="proto-icon torrent" title="BitTorrent"><svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-proto-bt"></use></svg></span>`
+      : `<span class="proto-icon ed2k" title="eDonkey / Kad"><svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-proto-ed2k"></use></svg></span>`;
 
     // Categoría con estilo outline sutil
     const category = dl.categoryId || dl.category_id || item.categoryId;
@@ -1291,7 +1325,7 @@ function renderDownloadsTable() {
 
     const statusLower = (dl.status || '').toLowerCase();
     const isTransferringToNas = statusLower === 'completing' || isPostProcessing;
-    const statusBadge = getDownloadStatusBadge(statusLower, isComplete, isTransferringToNas, stageMeta);
+    const posterStatusIcon = renderDownloadPosterStatusIcon(statusLower, isComplete, isTransferringToNas, stageMeta);
 
     // Cinta continua de partes (o barra clásica si aún no hay mapa de partes); se oculta al 100% definitivo
     let progressBarHtml = '';
@@ -1318,6 +1352,20 @@ function renderDownloadsTable() {
     const isSelected = selectedDownloadId === id;
     const isChecked = selectedIds.has(id);
 
+    const matchedMedia = typeof window.findMatchingMediaForDownload === 'function'
+      ? window.findMatchingMediaForDownload(rawClean, dl.targetPath || dl.target_path || '')
+      : null;
+    const epInfo = typeof window.extractSeasonEpisodeInfo === 'function'
+      ? window.extractSeasonEpisodeInfo(rawClean)
+      : { season: null, episode: null, label: '' };
+    const epTag = epInfo.label ? ` · ${epInfo.label}` : '';
+    const humanTitle = matchedMedia ? `${matchedMedia.title || displayName}${epTag}` : displayName;
+    const posterSrc = typeof window.resolveDownloadPosterUrl === 'function'
+      ? window.resolveDownloadPosterUrl(matchedMedia, epInfo.season)
+      : (matchedMedia ? (matchedMedia.posterPath || matchedMedia.posterUrl || '/assets/poster-fallback.svg') : '/assets/poster-fallback.svg');
+    const mediaIdAttr = matchedMedia && matchedMedia.id ? `data-media-id="${matchedMedia.id}"` : '';
+    const seasonAttr = epInfo.season ? `data-season="${epInfo.season}"` : '';
+
     // Mini mapa de bloques de partes (visible en modo detallado o en la fila seleccionada)
     let partMapHtml = '';
     if ((!isCompactMode || isSelected) && dl.parts && dl.parts.length > 0 && !isComplete) {
@@ -1330,35 +1378,46 @@ function renderDownloadsTable() {
 
     html += `
       <tr data-id="${id}" class="clickable-row ${isSelected ? 'selected-row' : ''}" onclick="selectDownload('${id}')" oncontextmenu="handleRowContextMenu(event, '${id}')">
-        <td style="text-align: center;" onclick="event.stopPropagation();">
+        <td class="dl-cell-select" style="text-align: center;" onclick="event.stopPropagation();">
           <input type="checkbox" class="row-checkbox" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection('${id}', this.checked)">
         </td>
-        <td class="hover-tip-cell" data-tip-type="name" data-id="${id}">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px; flex-wrap: nowrap; min-width: 0;">
-            ${protocolIcon}
-            ${categoryBadge}
-            <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${displayName}</div>
+        <td class="dl-cell-name hover-tip-cell" data-tip-type="name" data-id="${id}" data-label="Archivo">
+          <div class="dl-row-main-wrap">
+            <div class="dl-poster-wrap">
+              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
+              ${posterStatusIcon}
+            </div>
+            <div class="dl-row-copy">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0;">
+                ${protocolIcon}
+                ${categoryBadge}
+                <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${humanTitle}</div>
+              </div>
+              ${matchedMedia ? `<div class="dl-row-subtitle">${displayName}</div>` : ''}
+              <div class="dl-hash-muted" style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${hash}</div>
+              ${progressBarHtml}
+              ${partMapHtml}
+            </div>
           </div>
-          <div class="dl-hash-muted" style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${hash}</div>
-          ${progressBarHtml}
-          ${partMapHtml}
         </td>
-        <td class="hover-tip-cell tabular-nums" data-tip-type="progress" data-id="${id}">
+        <td class="dl-cell-size hover-tip-cell tabular-nums" data-tip-type="progress" data-id="${id}" data-label="Tamaño">
           <div><strong>${formatBytes(transferred)}</strong></div>
           <div style="font-size: 0.75rem; color: var(--text-muted);">${formatBytes(total)}</div>
         </td>
-        <td class="hover-tip-cell tabular-nums" data-tip-type="progress" data-id="${id}">
+        <td class="dl-cell-progress hover-tip-cell tabular-nums" data-tip-type="progress" data-id="${id}" data-label="Progreso">
           <strong style="color: ${isComplete ? '#34d399' : '#fff'};">${progress}%</strong>
         </td>
-        <td class="speed-down hover-tip-cell tabular-nums" data-tip-type="speed" data-id="${id}">${speed > 0 ? formatSpeed(speed) : '-'}</td>
-        <td class="hover-tip-cell tabular-nums" data-tip-type="sources" data-id="${id}">${sourceCount}</td>
-        <td class="hover-tip-cell" data-tip-type="priority" data-id="${id}"><span style="font-size: 0.8rem; text-transform: capitalize;">${dl.priority || 'Auto'}</span></td>
-        <td class="hover-tip-cell" data-tip-type="status" data-id="${id}">${statusBadge}</td>
+        <td class="dl-cell-speed speed-down hover-tip-cell tabular-nums" data-tip-type="speed" data-id="${id}" data-label="Velocidad">${speed > 0 ? formatSpeed(speed) : '-'}</td>
+        <td class="dl-cell-sources hover-tip-cell tabular-nums" data-tip-type="sources" data-id="${id}" data-label="Fuentes">${sourceCount}</td>
+        <td class="dl-cell-priority hover-tip-cell" data-tip-type="priority" data-id="${id}" data-label="Prioridad"><span style="font-size: 0.8rem; text-transform: capitalize;">${dl.priority || 'Auto'}</span></td>
       </tr>
     `;
   });
 
   tbody.innerHTML = html;
+  if (activeTooltipTarget && !activeTooltipTarget.isConnected) {
+    hideSmartTooltip();
+  }
 }
 
 // === SISTEMA DE TOOLTIPS INTELIGENTES (HOVER CARDS) ===
@@ -1381,8 +1440,11 @@ function formatEtaDetail(seconds, speed, remaining) {
   return 'Calculando...';
 }
 
+let activeTooltipTarget = null;
+
 function showSmartTooltip(targetEl, type, id) {
-  if (!tooltipCard) return;
+  if (!tooltipCard || !targetEl || !targetEl.isConnected) return;
+  activeTooltipTarget = targetEl;
 
   let html = '';
 
@@ -1573,19 +1635,72 @@ function showSmartTooltip(targetEl, type, id) {
       }
       break;
 
-    case 'name':
+    case 'name': {
+      const matched = typeof window.findMatchingMediaForDownload === 'function'
+        ? window.findMatchingMediaForDownload(displayName, dl.targetPath || dl.target_path || '')
+        : null;
+      const epInfo = typeof window.extractSeasonEpisodeInfo === 'function'
+        ? window.extractSeasonEpisodeInfo(displayName)
+        : { season: null, episode: null, label: '' };
+      const posterUrl = typeof window.resolveDownloadPosterUrl === 'function'
+        ? window.resolveDownloadPosterUrl(matched, epInfo.season)
+        : (matched ? (matched.posterPath || matched.posterUrl || '/assets/poster-fallback.svg') : '/assets/poster-fallback.svg');
+      const cardTitle = matched
+        ? `${matched.title || displayName}${epInfo.label ? ` · ${epInfo.label}` : ''}`
+        : displayName;
+
+      const pills = [`<span class="pc-chip pc-chip--proto">${isTorrent ? 'BitTorrent' : 'eD2k'}</span>`];
+      const qualMatch = displayName.match(/\b(2160p|4K|1080p|720p)\b/i);
+      if (qualMatch) {
+        const q = qualMatch[1].toUpperCase();
+        const qCls = (q === '2160P' || q === '4K') ? 'pc-chip--4k' : 'pc-chip--hd';
+        pills.push(`<span class="pc-chip ${qCls}">${q}</span>`);
+      }
+      const codecMatch = displayName.match(/\b(H\.?265|HEVC|x265|H\.?264|x264|AV1)\b/i);
+      if (codecMatch) pills.push(`<span class="pc-chip">${codecMatch[1].toUpperCase()}</span>`);
+      if (/\b(castellano|spa|esp|es)\b/i.test(displayName)) pills.push('<span class="pc-chip pc-chip--es">ES</span>');
+
+      const shortHash = hash ? (hash.length > 16 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash) : '—';
+      const pctNum = Math.min(100, Math.max(0, Number.parseFloat(progress) || 0));
+
       html = `
-        <div class="stt-header">📄 ${displayName}</div>
-        <div class="stt-desc">Metadatos del archivo en la red ${isTorrent ? 'BitTorrent' : 'eDonkey2000'}</div>
-        <div class="stt-grid">
-          <span class="stt-lbl">Protocolo:</span><span class="stt-val">${isTorrent ? 'BitTorrent' : 'eDonkey2000 (eD2K)'}</span>
-          <span class="stt-lbl">Hash eD2K:</span><span class="stt-val">${hash || 'No disponible'}</span>
-          <span class="stt-lbl">Tamaño total:</span><span class="stt-val">${total.toLocaleString()} bytes (${formatBytes(total)})</span>
-          <span class="stt-lbl">Categoría:</span><span class="stt-val">${category}</span>
-          <span class="stt-lbl">Descargado:</span><span class="stt-val">${formatBytes(transferred)} (${progress}%)</span>
+        <div class="stt-media-head">
+          <img class="stt-media-poster" src="${posterUrl}" alt="">
+          <div class="stt-media-info">
+            <div class="stt-media-title">${escapeHtml(cardTitle)}</div>
+            <div class="stt-pills-row">${pills.join('')}</div>
+          </div>
+        </div>
+        <div class="stt-progress-box">
+          <div class="stt-progress-meta">
+            <span class="stt-progress-pct">${progress}%</span>
+            <span class="stt-progress-bytes">${formatBytes(transferred)} / ${formatBytes(total)}</span>
+          </div>
+          <div class="stt-progress-track">
+            <div class="stt-progress-fill" style="width: ${pctNum}%;"></div>
+          </div>
+        </div>
+        <div class="stt-kpi-row">
+          <div class="stt-kpi">
+            <span class="stt-kpi-lbl">Velocidad</span>
+            <span class="stt-kpi-val" style="color: var(--download-color);">${speed > 0 ? formatSpeed(speed) : '—'}</span>
+          </div>
+          <div class="stt-kpi">
+            <span class="stt-kpi-lbl">Restante</span>
+            <span class="stt-kpi-val">${formatEtaDetail(dl.etaSeconds, speed, remaining)}</span>
+          </div>
+          <div class="stt-kpi">
+            <span class="stt-kpi-lbl">Fuentes</span>
+            <span class="stt-kpi-val">${sourceCount}</span>
+          </div>
+        </div>
+        <div class="stt-file-foot">
+          <span class="stt-file-foot-name" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
+          <span>${shortHash}</span>
         </div>
       `;
       break;
+    }
 
     case 'progress':
       const parts = dl.parts || [];
@@ -1673,6 +1788,8 @@ function showSmartTooltip(targetEl, type, id) {
 }
 
 function hideSmartTooltip() {
+  clearTimeout(hoverTipTimer);
+  activeTooltipTarget = null;
   if (!tooltipCard) return;
   tooltipCard.style.opacity = '0';
   setTimeout(() => {
@@ -1681,11 +1798,15 @@ function hideSmartTooltip() {
     }
   }, 120);
 }
+window.hideSmartTooltip = hideSmartTooltip;
 
 // Delegación global de eventos hover para header, tabla y componentes
 document.addEventListener('mouseover', (e) => {
-  const cell = e.target.closest('.hover-tip-cell');
-  if (!cell) return;
+  const cell = e.target && e.target.closest ? e.target.closest('.hover-tip-cell') : null;
+  if (!cell) {
+    if (activeTooltipTarget) hideSmartTooltip();
+    return;
+  }
   const type = cell.dataset.tipType;
   const id = cell.dataset.id;
   if (!type) return;
@@ -1697,10 +1818,18 @@ document.addEventListener('mouseover', (e) => {
 });
 
 document.addEventListener('mouseout', (e) => {
-  const cell = e.target.closest('.hover-tip-cell');
+  const cell = e.target && e.target.closest ? e.target.closest('.hover-tip-cell') : null;
   if (cell) {
     clearTimeout(hoverTipTimer);
     hideSmartTooltip();
   }
 });
+
+// Cerrar siempre al hacer clic, desplazarse, pulsar Escape o cambiar de pestaña
+document.addEventListener('pointerdown', hideSmartTooltip, true);
+document.addEventListener('scroll', hideSmartTooltip, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') hideSmartTooltip();
+});
+window.addEventListener('blur', hideSmartTooltip);
 

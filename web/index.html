@@ -13,11 +13,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <script>try{var _a=localStorage.getItem('pulsecore_atmosphere');if(_a)document.documentElement.dataset.atmosphere=_a;var _fx=localStorage.getItem('pulsecore_dynamic_fx');document.documentElement.dataset.dynamicFx=(_fx==='off')?'off':'on';}catch(_){}</script>
+  <script>try{var _a=localStorage.getItem('pulsecore_atmosphere');if(_a)document.documentElement.dataset.atmosphere=_a;var _fx=localStorage.getItem('pulsecore_dynamic_fx');document.documentElement.dataset.dynamicFx=(_fx==='off')?'off':'on';var _um=localStorage.getItem('pulsecore_ui_mode');document.documentElement.dataset.uiMode=(_um==='advanced')?'advanced':'simple';}catch(_){document.documentElement.dataset.uiMode='simple';}</script>
 
   <script src="/session-config.js"></script>
   <link rel="stylesheet" href="/assets/base.css?v=2">
-  <link rel="stylesheet" href="/assets/theme.css?v=21">
+  <link rel="stylesheet" href="/assets/theme.css?v=22">
+  <link rel="stylesheet" href="/assets/responsive_shell.css?v=1">
+  <link rel="stylesheet" href="/assets/pulse-icons.css?v=1">
 </head>
 <body>
   <!-- Escena atmosférica fija detrás de las superficies translúcidas -->
@@ -71,334 +73,350 @@
     <div id="ambient-grain" class="ambient-grain"></div>
   </div>
 
-  <header>
-    <!-- Izquierda: Marca y Navegación Principal Unificada -->
-    <div class="header-left-cluster" style="display: flex; align-items: center; gap: 18px; height: 100%;">
-      <!-- Marca -->
-      <div class="brand-section" style="min-width: auto;">
-        <div class="brand-mark-wrap">
-          <img src="/assets/pulse-core-mark.svg?v=2" alt="Pulse Core" class="brand-mark-img">
-        </div>
-        <div class="brand-wordmark">
-          <div class="brand-name-line">
-            <span class="brand-name-pulse">Pulse</span><span class="brand-name-core">Core</span>
+  <div class="app-shell">
+    <!-- BARRA LATERAL ADAPTATIVA (ESCRITORIO Y TABLET) -->
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Navegación principal">
+      <div class="sidebar-brand-row">
+        <div class="brand-section">
+          <div class="brand-mark-wrap">
+            <img src="/assets/pulse-core-mark.svg?v=2" alt="Pulse Core" class="brand-mark-img">
           </div>
-          <div class="brand-meta-line">
-            <button type="button" class="brand-core-pill" id="brand-version-pill" onclick="openUpdateModal()" title="Versión del daemon en ejecución (clic para abrir Centro de actualizaciones)">Core</button>
+          <div class="brand-wordmark">
+            <div class="brand-name-line">
+              <span class="brand-name-pulse">Pulse</span><span class="brand-name-core">Core</span>
+            </div>
+            <div class="brand-meta-line">
+              <button type="button" class="brand-core-pill" id="brand-version-pill" onclick="openUpdateModal()" title="Versión del daemon en ejecución (clic para abrir Centro de actualizaciones)">Core</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Navegación por Pestañas Integrada Horizontalmente (4 pestañas principales) -->
-      <nav class="nav-tabs-cluster">
-        <button class="nav-btn active" data-tab="tab-media">
-          <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg></span>
-          <span>Filmoteca</span>
-          <span id="nav-media-active-badge" class="nav-live-pill" style="display: none;">0</span>
-        </button>
-        <button class="nav-btn" data-tab="tab-servers">
-          <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
-          <span>Red P2P</span>
-        </button>
-        <button class="nav-btn" data-tab="tab-shares">
-          <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
-          <span>Compartidos</span>
-        </button>
-        <button class="nav-btn" data-tab="tab-settings">
-          <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
-          <span>Opciones</span>
-        </button>
+      <nav class="sidebar-nav-scroll">
+        <div class="sidebar-group">
+          <div class="sidebar-group-label">Principal</div>
+          <button type="button" class="sidebar-nav-btn active" data-shell-nav="media-library" onclick="navigateShell('media-library')" title="Filmoteca">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
+            <span class="nav-label">Filmoteca</span>
+          </button>
+          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-queue" onclick="navigateShell('media-queue')" title="Descargas">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg></span>
+            <span class="nav-label">Descargas</span>
+            <span id="nav-media-active-badge" class="nav-live-pill" style="display: none;">0</span>
+          </button>
+          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-calendar" onclick="navigateShell('media-calendar')" title="Calendario de estrenos">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-calendar"></use></svg></span>
+            <span class="nav-label">Calendario</span>
+          </button>
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-settings" title="Opciones">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-settings"></use></svg></span>
+            <span class="nav-label">Opciones</span>
+          </button>
+          <!-- Botón oculto de compatibilidad para selectores directos de tab-media -->
+          <button type="button" class="nav-btn active" data-tab="tab-media" style="display: none;" aria-hidden="true"></button>
+        </div>
+
+        <div class="sidebar-group sidebar-advanced-group">
+          <div class="sidebar-group-label">Sistema y Red</div>
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-servers" title="Red P2P (eD2k, Kad e Híbrido)">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg></span>
+            <span class="nav-label">Red P2P</span>
+          </button>
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-shares" title="Archivos compartidos">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg></span>
+            <span class="nav-label">Compartidos</span>
+          </button>
+          <button type="button" class="sidebar-nav-btn nav-btn" id="btn-header-logs" data-tab="tab-logs" title="Registro del daemon y consola en vivo">
+            <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-terminal"></use></svg></span>
+            <span class="nav-label">Registro</span>
+          </button>
+        </div>
       </nav>
-    </div>
 
-    <!-- Derecha: Acciones Rápidas (Registro + Temas + Notificaciones + Actualizaciones + Tortuga + Spotlight + Guía local) -->
-    <div class="header-right-cluster" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-      <button class="btn btn-sm header-icon-btn nav-btn" id="btn-header-logs" data-tab="tab-logs" title="Registro del daemon y consola en vivo">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-      </button>
-      <!-- Selector de Temas -->
-      <div style="position: relative; display: inline-flex;" id="atmosphere-header-container">
-        <button class="btn btn-sm header-icon-btn" id="btn-header-atmosphere" onclick="toggleAtmospherePopover(event)" aria-label="Temas" aria-expanded="false" title="Temas">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
-            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
-            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
-          </svg>
+      <div class="sidebar-footer">
+        <!-- Píldora única de estado y velocidad (abre panel de telemetría) -->
+        <button type="button" class="smart-status-pill" id="smart-status-pill" onclick="toggleTelemetrySheet()" title="Estado del servidor, redes P2P y discos">
+          <span class="smart-status-head">
+            <span id="smart-status-dot" class="smart-status-dot"></span>
+            <span id="smart-status-text" class="smart-status-text">Conectando...</span>
+          </span>
+          <span class="smart-status-speeds">
+            <span id="smart-status-down" class="smart-status-down">↓ 0 B/s</span>
+            <span id="smart-status-up" class="smart-status-up">↑ 0 B/s</span>
+          </span>
         </button>
-        <div id="atmosphere-popover" class="atmosphere-popover" onclick="event.stopPropagation()">
-          <div class="atmosphere-popover-head">
-            <div>
-              <div class="atmosphere-popover-title">Temas</div>
-              <div class="atmosphere-popover-sub">Elige un fondo atmosférico o un color liso</div>
-            </div>
+
+        <label class="sidebar-mode-card" for="sidebar-advanced-toggle" title="Muestra u oculta las secciones técnicas de red y consola">
+          <span class="sidebar-mode-rail-icon" aria-hidden="true">
+            <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-sliders"></use></svg>
+          </span>
+          <div class="sidebar-mode-copy">
+            <span class="sidebar-mode-title">Modo avanzado</span>
+            <span class="sidebar-mode-sub">Red P2P, logs y extras</span>
           </div>
-          <div class="atmosphere-section-label">Atmósferas</div>
-          <div class="atmosphere-grid">
-            <button type="button" class="atmosphere-card active" data-atmosphere-choice="aurora" onclick="setAtmosphere('aurora')">
-              <div class="atmosphere-swatch swatch-aurora"></div>
-              <div class="atmosphere-card-label">
-                <span>Pulse Aurora</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="cinema" onclick="setAtmosphere('cinema')">
-              <div class="atmosphere-swatch swatch-cinema"></div>
-              <div class="atmosphere-card-label">
-                <span>Cine Ámbar</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="silk" onclick="setAtmosphere('silk')">
-              <div class="atmosphere-swatch swatch-silk"></div>
-              <div class="atmosphere-card-label">
-                <span>Seda Nocturna</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="obsidian" onclick="setAtmosphere('obsidian')">
-              <div class="atmosphere-swatch swatch-obsidian"></div>
-              <div class="atmosphere-card-label">
-                <span>Obsidiana Pura</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-          </div>
-          <div class="atmosphere-section-label">Colores lisos</div>
-          <div class="atmosphere-grid">
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="black" onclick="setAtmosphere('black')">
-              <div class="atmosphere-swatch swatch-black"></div>
-              <div class="atmosphere-card-label">
-                <span>Negro Puro</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="graphite" onclick="setAtmosphere('graphite')">
-              <div class="atmosphere-swatch swatch-graphite"></div>
-              <div class="atmosphere-card-label">
-                <span>Grafito</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="midnight" onclick="setAtmosphere('midnight')">
-              <div class="atmosphere-swatch swatch-midnight"></div>
-              <div class="atmosphere-card-label">
-                <span>Azul Noche</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card" data-atmosphere-choice="emerald" onclick="setAtmosphere('emerald')">
-              <div class="atmosphere-swatch swatch-emerald"></div>
-              <div class="atmosphere-card-label">
-                <span>Esmeralda Oscuro</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-            <button type="button" class="atmosphere-card atmosphere-card--wide" data-atmosphere-choice="violet" onclick="setAtmosphere('violet')">
-              <div class="atmosphere-swatch swatch-violet"></div>
-              <div class="atmosphere-card-label">
-                <span>Violeta Obsidiana</span>
-                <span class="atmosphere-check">✓</span>
-              </div>
-            </button>
-          </div>
-          <div class="atmosphere-slider-box">
-            <div class="atmosphere-slider-row">
-              <span>Intensidad del fondo</span>
-              <strong id="atmosphere-intensity-val" style="font-family: var(--font-mono); color: var(--text);">85%</strong>
-            </div>
-            <input type="range" id="atmosphere-intensity-range" class="atmosphere-range" min="0" max="100" step="5" value="85" oninput="setAtmosphereIntensity(this.value)">
-          </div>
-          <div class="atmosphere-toggle-row">
-            <label for="atmosphere-dynamic-toggle" class="atmosphere-toggle-label">
-              <span>Efectos dinámicos y pulso P2P</span>
-              <small>Nebulosa viva, reflejo en tarjetas y flujo en barras</small>
-            </label>
-            <input type="checkbox" id="atmosphere-dynamic-toggle" class="opt-switch" checked onchange="setAtmosphereDynamicFx(this.checked)">
-          </div>
+          <input type="checkbox" id="sidebar-advanced-toggle" class="opt-switch" onchange="setUiMode(this.checked ? 'advanced' : 'simple')">
+        </label>
+
+        <div class="sidebar-footer-actions">
+          <button type="button" class="btn btn-sm" id="btn-toggle-assistant" onclick="toggleAssistantDrawer()" aria-label="Ayuda y guía local" title="Guía local y ayuda interactiva">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-help"></use></svg>
+            <span class="sidebar-btn-text">Ayuda</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-collapse-sidebar" onclick="toggleSidebarCollapsed()" title="Contraer o expandir barra lateral">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-sidebar"></use></svg>
+          </button>
         </div>
       </div>
+    </aside>
 
-      <!-- Centro de Notificaciones -->
-      <div style="position: relative; display: inline-flex;" id="notif-header-container">
-        <button class="btn btn-sm notif-bell-btn" id="btn-header-notifications" onclick="toggleNotificationsPopover(event)" aria-label="Centro de notificaciones" title="Centro de notificaciones">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
-          </svg>
-          <span class="notif-badge" id="header-notif-badge" style="display: none;">0</span>
-        </button>
-        <div id="notifications-popover" class="notif-popover" onclick="event.stopPropagation()">
-          <div class="notif-popover-header">
-            <div style="display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.85rem; color: #fff;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-              <span>Notificaciones</span>
-              <span id="popover-unread-label" class="badge" style="font-size: 0.65rem; background: rgba(var(--primary-rgb), 0.2); color: var(--primary);">0 nuevas</span>
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="app-main-col">
+      <!-- CABECERA MINIMALISTA -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <div class="topbar-mobile-brand">
+            <img src="/assets/pulse-core-mark.svg?v=2" alt="Pulse Core">
+          </div>
+          <div class="topbar-view-meta">
+            <div id="topbar-view-title" class="topbar-view-title">Filmoteca</div>
+            <div id="topbar-view-sub" class="topbar-view-sub">Películas, series y cartelera personal</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Botón de estado compacto solo visible en móvil -->
+          <button type="button" class="btn btn-sm header-icon-btn mobile-status-btn" id="mobile-status-btn" onclick="toggleTelemetrySheet()" aria-label="Estado del servidor y redes" title="Estado del servidor y redes">
+            <span id="mobile-status-dot" class="smart-status-dot"></span>
+          </button>
+
+          <!-- Selector de Temas -->
+          <div style="position: relative; display: inline-flex;" id="atmosphere-header-container">
+            <button type="button" class="btn btn-sm header-icon-btn" id="btn-header-atmosphere" onclick="toggleAtmospherePopover(event)" aria-label="Temas" aria-expanded="false" title="Temas visuales">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </button>
+            <div id="atmosphere-popover" class="atmosphere-popover" onclick="event.stopPropagation()">
+              <div class="atmosphere-popover-head">
+                <div>
+                  <div class="atmosphere-popover-title">Temas</div>
+                  <div class="atmosphere-popover-sub">Elige un fondo atmosférico o un tema liso</div>
+                </div>
+              </div>
+              <div class="atmosphere-section-label">Atmósferas</div>
+              <div class="atmosphere-grid">
+                <button type="button" class="atmosphere-card active" data-atmosphere-choice="aurora" onclick="setAtmosphere('aurora')">
+                  <div class="atmosphere-swatch swatch-aurora"></div>
+                  <div class="atmosphere-card-label"><span>Pulse Aurora</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="cinema" onclick="setAtmosphere('cinema')">
+                  <div class="atmosphere-swatch swatch-cinema"></div>
+                  <div class="atmosphere-card-label"><span>Cine Ámbar</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="silk" onclick="setAtmosphere('silk')">
+                  <div class="atmosphere-swatch swatch-silk"></div>
+                  <div class="atmosphere-card-label"><span>Seda Nocturna</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="obsidian" onclick="setAtmosphere('obsidian')">
+                  <div class="atmosphere-swatch swatch-obsidian"></div>
+                  <div class="atmosphere-card-label"><span>Obsidiana Pura</span><span class="atmosphere-check">✓</span></div>
+                </button>
+              </div>
+              <div class="atmosphere-section-label">Colores lisos y claro</div>
+              <div class="atmosphere-grid">
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="daylight" onclick="setAtmosphere('daylight')">
+                  <div class="atmosphere-swatch swatch-daylight"></div>
+                  <div class="atmosphere-card-label"><span>Luz de Día</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="black" onclick="setAtmosphere('black')">
+                  <div class="atmosphere-swatch swatch-black"></div>
+                  <div class="atmosphere-card-label"><span>Negro Puro</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="graphite" onclick="setAtmosphere('graphite')">
+                  <div class="atmosphere-swatch swatch-graphite"></div>
+                  <div class="atmosphere-card-label"><span>Grafito</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="midnight" onclick="setAtmosphere('midnight')">
+                  <div class="atmosphere-swatch swatch-midnight"></div>
+                  <div class="atmosphere-card-label"><span>Azul Noche</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="emerald" onclick="setAtmosphere('emerald')">
+                  <div class="atmosphere-swatch swatch-emerald"></div>
+                  <div class="atmosphere-card-label"><span>Esmeralda Oscuro</span><span class="atmosphere-check">✓</span></div>
+                </button>
+                <button type="button" class="atmosphere-card" data-atmosphere-choice="violet" onclick="setAtmosphere('violet')">
+                  <div class="atmosphere-swatch swatch-violet"></div>
+                  <div class="atmosphere-card-label"><span>Violeta Obsidiana</span><span class="atmosphere-check">✓</span></div>
+                </button>
+              </div>
+              <div class="atmosphere-slider-box">
+                <div class="atmosphere-slider-row">
+                  <span>Intensidad del fondo</span>
+                  <strong id="atmosphere-intensity-val" style="font-family: var(--font-mono); color: var(--text);">85%</strong>
+                </div>
+                <input type="range" id="atmosphere-intensity-range" class="atmosphere-range" min="0" max="100" step="5" value="85" oninput="setAtmosphereIntensity(this.value)">
+              </div>
+              <div class="atmosphere-toggle-row">
+                <label for="atmosphere-dynamic-toggle" class="atmosphere-toggle-label">
+                  <span>Efectos dinámicos y pulso P2P</span>
+                  <small>Nebulosa viva, reflejo en tarjetas y flujo en barras</small>
+                </label>
+                <input type="checkbox" id="atmosphere-dynamic-toggle" class="opt-switch" checked onchange="setAtmosphereDynamicFx(this.checked)">
+              </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 5px;">
-              <button type="button" class="btn btn-sm" onclick="markAllNotificationsRead()" title="Marcar todas como leídas" style="padding: 3px 7px; font-size: 0.7rem;">✓ Leídas</button>
-              <button type="button" class="btn btn-sm" onclick="clearNotificationsHistory()" title="Limpiar historial" style="padding: 4px 6px; display: inline-flex; align-items: center;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </div>
+
+          <!-- Centro de Notificaciones -->
+          <div style="position: relative; display: inline-flex;" id="notif-header-container">
+            <button type="button" class="btn btn-sm notif-bell-btn" id="btn-header-notifications" onclick="toggleNotificationsPopover(event)" aria-label="Centro de notificaciones" title="Centro de notificaciones">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="notif-badge" id="header-notif-badge" style="display: none;">0</span>
+            </button>
+            <div id="notifications-popover" class="notif-popover" onclick="event.stopPropagation()">
+              <div class="notif-popover-header">
+                <div style="display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 0.85rem; color: var(--text);">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                  <span>Notificaciones</span>
+                  <span id="popover-unread-label" class="badge" style="font-size: 0.65rem; background: rgba(var(--primary-rgb), 0.2); color: var(--primary);">0 nuevas</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                  <button type="button" class="btn btn-sm" onclick="markAllNotificationsRead()" title="Marcar todas como leídas" style="padding: 3px 7px; font-size: 0.7rem;">✓ Leídas</button>
+                  <button type="button" class="btn btn-sm" onclick="clearNotificationsHistory()" title="Limpiar historial" style="padding: 4px 6px; display: inline-flex; align-items: center;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                  <button type="button" class="btn btn-sm" onclick="openNotificationSettingsTab()" title="Configurar notificaciones y canales push" style="padding: 4px 6px; display: inline-flex; align-items: center;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="notif-popover-filters" id="notif-popover-filters">
+                <button type="button" class="notif-filter-chip active" data-notif-filter="all" onclick="setNotificationFilter('all')">Todas</button>
+                <button type="button" class="notif-filter-chip" data-notif-filter="unread" onclick="setNotificationFilter('unread')">No leídas</button>
+                <button type="button" class="notif-filter-chip" data-notif-filter="downloads" onclick="setNotificationFilter('downloads')">Descargas</button>
+                <button type="button" class="notif-filter-chip" data-notif-filter="media" onclick="setNotificationFilter('media')">Biblioteca</button>
+                <button type="button" class="notif-filter-chip" data-notif-filter="system" onclick="setNotificationFilter('system')">Sistema</button>
+              </div>
+              <div class="notif-popover-list" id="notifications-popover-list">
+                <div style="padding: 20px 14px; text-align: center; color: var(--text-muted); font-size: 0.78rem;">
+                  <img src="/assets/empty-notifications.svg?v=1" alt="" class="pc-empty-mini-img">
+                  <div>Sin notificaciones registradas todavía.</div>
+                </div>
+              </div>
+              <div class="notif-popover-footer">
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                  <input type="checkbox" id="notif-quick-browser" onchange="toggleQuickBrowserNotifications(this.checked)">
+                  <span>Avisos navegador</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                  <input type="checkbox" id="notif-quick-sound" onchange="toggleQuickSoundNotifications(this.checked)">
+                  <span>Sonido discreto</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Indicador Inteligente de Actualizaciones -->
+          <div style="position: relative; display: inline-flex;" id="update-header-container">
+            <button type="button" class="btn btn-sm update-pill update-idle" id="btn-header-update" onclick="openUpdateModal()" aria-label="Centro de actualizaciones">
+              <svg class="update-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M12 8v5"/><path d="M9.5 11.5 12 14l2.5-2.5"/></svg>
+              <span class="update-dot" id="header-update-dot"></span>
+              <span class="update-pill-label" id="header-update-label"></span>
+            </button>
+            <div id="update-tooltip" class="update-hover-card">
+              <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 0.82rem; margin-bottom: 4px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>Actualizaciones</span>
+                <span id="header-update-tt-badge" class="badge" style="margin-left: auto; font-size: 0.65rem; background: rgba(255,255,255,0.08); color: var(--text-muted);">En espera</span>
+              </div>
+              <div id="header-update-tt-desc" style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.35;">Gestiona versiones oficiales o sube un binario compilado en Linux.</div>
+              <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.7rem; color: #94a3b8; display: flex; flex-direction: column; gap: 3px;">
+                <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Versión:</span><span id="header-update-tt-ver" style="color: #e2e8f0; font-family: var(--font-mono);">—</span></div>
+                <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Plataforma:</span><span id="header-update-tt-arch" style="color: #a5b4fc; font-family: var(--font-mono);">—</span></div>
+                <div style="display: flex; justify-content: space-between; gap: 8px;"><span>Entorno:</span><span id="header-update-tt-mode" style="color: #cbd5e1;">—</span></div>
+              </div>
+              <div style="margin-top: 6px; font-size: 0.7rem; color: var(--primary-hover); text-align: right;">Clic para gestionar o subir binario →</div>
+            </div>
+          </div>
+
+          <div class="topbar-cta-divider" aria-hidden="true"></div>
+
+          <!-- Split Button Hero «+ Añadir» alineado a la derecha -->
+          <div class="topbar-add-split" id="topbar-add-split">
+            <button type="button" class="topbar-add-main" id="btn-topbar-quick-add" onclick="openMediaSearchModal()" title="Buscar y añadir película o serie (TMDB)">
+              <svg class="pc-ico pc-ico--sm topbar-add-plus" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-plus"></use></svg>
+              <span>Añadir</span>
+            </button>
+            <button type="button" class="topbar-add-caret" id="btn-topbar-add-menu" onclick="toggleTopbarAddMenu(event)" aria-label="Más formas de añadir" aria-expanded="false" title="Más opciones para añadir">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="topbar-add-menu" id="topbar-add-menu" role="menu">
+              <button type="button" class="topbar-add-menu-item" onclick="closeTopbarAddMenu(); openMediaSearchModal()">
+                <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
+                <span class="topbar-add-menu-copy">
+                  <strong>Buscar película o serie</strong>
+                  <small>Añadir desde Filmoteca / TMDB</small>
+                </span>
               </button>
-              <button type="button" class="btn btn-sm" onclick="openNotificationSettingsTab()" title="Configurar notificaciones y canales push" style="padding: 4px 6px; display: inline-flex; align-items: center;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <button type="button" class="topbar-add-menu-item" onclick="closeTopbarAddMenu(); document.getElementById('add-modal').classList.add('active')">
+                <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-link"></use></svg></span>
+                <span class="topbar-add-menu-copy">
+                  <strong>Pegar enlace eD2k / Magnet</strong>
+                  <small>Descarga directa manual</small>
+                </span>
+              </button>
+              <button type="button" class="topbar-add-menu-item" onclick="closeTopbarAddMenu(); if(typeof triggerScanDisk==='function') triggerScanDisk();">
+                <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg></span>
+                <span class="topbar-add-menu-copy">
+                  <strong>Escanear disco</strong>
+                  <small>Detectar vídeos en /Peliculas y /Series</small>
+                </span>
               </button>
             </div>
           </div>
-          <div class="notif-popover-filters" id="notif-popover-filters">
-            <button type="button" class="notif-filter-chip active" data-notif-filter="all" onclick="setNotificationFilter('all')">Todas</button>
-            <button type="button" class="notif-filter-chip" data-notif-filter="unread" onclick="setNotificationFilter('unread')">No leídas</button>
-            <button type="button" class="notif-filter-chip" data-notif-filter="downloads" onclick="setNotificationFilter('downloads')">Descargas</button>
-            <button type="button" class="notif-filter-chip" data-notif-filter="media" onclick="setNotificationFilter('media')">Biblioteca</button>
-            <button type="button" class="notif-filter-chip" data-notif-filter="system" onclick="setNotificationFilter('system')">Sistema</button>
-          </div>
-          <div class="notif-popover-list" id="notifications-popover-list">
-            <div style="padding: 24px 14px; text-align: center; color: var(--text-muted); font-size: 0.78rem;">
-              Sin notificaciones registradas todavía.
-            </div>
-          </div>
-          <div class="notif-popover-footer">
-            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-              <input type="checkbox" id="notif-quick-browser" onchange="toggleQuickBrowserNotifications(this.checked)">
-              <span>Avisos navegador</span>
-            </label>
-            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-              <input type="checkbox" id="notif-quick-sound" onchange="toggleQuickSoundNotifications(this.checked)">
-              <span>Sonido discreto</span>
-            </label>
-          </div>
         </div>
-      </div>
+      </header>
 
-      <!-- Indicador Inteligente de Actualizaciones -->
-      <div style="position: relative; display: inline-flex;" id="update-header-container">
-        <button class="btn btn-sm update-pill update-idle" id="btn-header-update" onclick="openUpdateModal()" aria-label="Centro de actualizaciones">
-          <svg class="update-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-            <path d="M21 3v5h-5"></path>
-            <path d="M12 8v5"></path>
-            <path d="M9.5 11.5 12 14l2.5-2.5"></path>
-          </svg>
-          <span class="update-dot" id="header-update-dot"></span>
-          <span class="update-pill-label" id="header-update-label"></span>
-        </button>
-        <div id="update-tooltip" class="update-hover-card">
-          <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 0.82rem; margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
-            <span>Actualizaciones</span>
-            <span id="header-update-tt-badge" class="badge" style="margin-left: auto; font-size: 0.65rem; background: rgba(255,255,255,0.08); color: var(--text-muted);">En espera</span>
-          </div>
-          <div id="header-update-tt-desc" style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.35;">
-            Gestiona versiones oficiales o sube un binario compilado en Linux.
-          </div>
-          <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.7rem; color: #94a3b8; display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; justify-content: space-between; gap: 8px;">
-              <span>Versión:</span>
-              <span id="header-update-tt-ver" style="color: #e2e8f0; font-family: var(--font-mono);">—</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; gap: 8px;">
-              <span>Plataforma:</span>
-              <span id="header-update-tt-arch" style="color: #a5b4fc; font-family: var(--font-mono);">—</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; gap: 8px;">
-              <span>Entorno:</span>
-              <span id="header-update-tt-mode" style="color: #cbd5e1;">—</span>
-            </div>
-          </div>
-          <div style="margin-top: 6px; font-size: 0.7rem; color: var(--primary-hover); text-align: right;">
-            Clic para gestionar o subir binario →
-          </div>
-        </div>
-      </div>
-
-      <!-- Modo Tortuga -->
-      <div style="position: relative; display: inline-flex;" id="turtle-container">
-        <button class="btn btn-sm" id="btn-turtle-mode" aria-label="Modo Tortuga" title="Modo Tortuga: Limita temporalmente el ancho de banda a 500 kB/s bajada y 100 kB/s subida" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.2s ease;">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-            <path d="M3 13.5C3 8.8 6.8 5 11.5 5c3.6 0 6.7 2.2 7.9 5.5"/>
-            <path d="M17 12c.9-.7 2-.9 3-.4 1.2.6 1.9 1.8 1.7 3.1-.2 1.2-1.2 2-2.4 2H4a2 2 0 0 1-2-2c0-.6.3-1.2.8-1.6L3 13.5z"/>
-            <path d="M7 17.5v2"/>
-            <path d="M14 17.5v2"/>
-            <path d="M7.5 9.5a5.5 5.5 0 0 1 6 4"/>
-            <circle cx="19.5" cy="13.5" r="0.5" fill="currentColor" stroke="none"/>
-          </svg>
-        </button>
-        <!-- Tarjeta emergente explicativa en hover -->
-        <div id="turtle-tooltip" class="turtle-hover-card">
-          <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 0.82rem; margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5C3 8.8 6.8 5 11.5 5c3.6 0 6.7 2.2 7.9 5.5"/><path d="M17 12c.9-.7 2-.9 3-.4 1.2.6 1.9 1.8 1.7 3.1-.2 1.2-1.2 2-2.4 2H4a2 2 0 0 1-2-2c0-.6.3-1.2.8-1.6L3 13.5z"/></svg>
-            <span>Modo Tortuga</span>
-            <span id="turtle-tt-badge" class="badge" style="margin-left: auto; font-size: 0.65rem; background: rgba(255,255,255,0.08); color: var(--text-muted);">Inactivo</span>
-          </div>
-          <div id="turtle-tt-desc" style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.35;">
-            Limita temporalmente la velocidad para no saturar tu conexión ni el NAS.
-          </div>
-          <div style="margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.7rem; color: #94a3b8; display: flex; justify-content: space-between;">
-            <span>Límites: <b>500 kB/s ↓</b> | <b>100 kB/s ↑</b></span>
-            <span style="color: var(--primary-hover);">Clic para alternar</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Buscador Global Rápido Spotlight (Ctrl+K) -->
-      <button class="btn btn-sm btn-spotlight-trigger" id="btn-spotlight-trigger" onclick="openSpotlight()" title="Buscador global rápido en todo el sistema (Ctrl + K)" style="padding: 4px 10px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); cursor: pointer;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <span style="font-size: 0.78rem;">Buscar</span>
-        <kbd style="font-size: 0.65rem; background: transparent; padding: 0; border-radius: 0; border: none; color: #94a3b8; opacity: 0.65; font-family: var(--font-mono);">Ctrl K</kbd>
-      </button>
-
-      <!-- Botón Ayuda / Guía local -->
-      <button class="btn btn-sm header-icon-btn" id="btn-toggle-assistant" onclick="toggleAssistantDrawer()" aria-label="Ayuda y guía local" title="Guía local y ayuda interactiva">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-        </svg>
-      </button>
-    </div>
-  </header>
-
-    <div class="app-body">
-  <main>
+      <main class="app-content">
     <!-- VISTA: FILMOTECA Y DESCARGAS UNIFICADAS -->
     <section id="tab-media" class="view-panel active">
       <!-- BANNER DE ADVERTENCIA LOWID / FIREWALLED -->
-      <div id="lowid-warning-banner" style="display: none; margin-bottom: 12px; background: linear-gradient(90deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.05)); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 10px 14px; align-items: center; justify-content: space-between; gap: 12px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 1.3rem;">⚠️</span>
+      <div id="lowid-warning-banner" class="lowid-banner">
+        <div class="lowid-banner-info">
+          <svg class="lowid-banner-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
           <div>
             <div style="font-weight: 600; color: #fbbf24; font-size: 0.85rem;" id="lowid-banner-title">Estado de Red Limitado: LowID / Firewalled detectado</div>
             <div style="font-size: 0.76rem; color: var(--text-muted);" id="lowid-banner-desc">Tus puertos TCP/UDP están bloqueados por el router o cortafuegos. Esto reduce drásticamente las fuentes y la velocidad.</div>
           </div>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
-          <button class="btn btn-sm btn-primary" onclick="openPortTutorialModal()" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600; padding: 4px 10px;">
-            <span>📖 Abrir Puertos en el Router</span>
+        <div class="lowid-banner-actions">
+          <button type="button" class="btn btn-sm btn-primary" onclick="openPortTutorialModal()" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600; padding: 4px 10px;">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-link"></use></svg>
+            <span>Abrir Puertos</span>
           </button>
-          <button class="btn btn-sm" onclick="tryUpnpQuickFix(this)" style="padding: 4px 8px;" title="Intentar mapear puertos mediante UPnP">
-            <span>🔄 Probar UPnP</span>
+          <button type="button" class="btn btn-sm lowid-upnp-btn" onclick="tryUpnpQuickFix(this)" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;" title="Intentar mapear puertos mediante UPnP">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
+            <span>Probar UPnP</span>
           </button>
-          <button class="btn btn-sm" onclick="dismissLowIdBanner()" style="padding: 4px 8px;" title="Descartar aviso temporalmente">✕</button>
+          <button type="button" class="btn btn-sm" onclick="dismissLowIdBanner()" style="padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center;" aria-label="Descartar aviso" title="Descartar aviso temporalmente">
+            <svg class="pc-ico pc-ico--xs" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-close"></use></svg>
+          </button>
         </div>
       </div>
 
       <!-- FILA 1: CABECERA UNIFICADA (TÍTULO + SUB-VISTAS + ACCIONES) -->
-      <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div class="view-header-card">
         <!-- Izquierda: Título y Pestañas Integradas -->
-        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: rgba(56, 189, 248, 0.12); color: var(--primary);">
+        <div class="view-header-main">
+          <div class="view-header-title-wrap">
+            <div class="view-header-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
             </div>
             <div>
-              <h2 style="margin: 0; font-size: 1.12rem; font-weight: 700; color: var(--text);">Filmoteca</h2>
-              <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.1;">Cine, series y motor de descargas eD2k / BitTorrent</div>
+              <h2 class="view-header-h2">Filmoteca</h2>
+              <div class="view-header-sub">Cine, series y motor de descargas eD2k / BitTorrent</div>
             </div>
           </div>
 
           <!-- Selector de Sub-Vista integrado en la misma línea -->
-          <div class="filter-group pill-dock pill-dock--labeled" id="media-subview-group" style="margin-left: 4px;">
+          <div class="filter-group pill-dock pill-dock--labeled" id="media-subview-group">
             <button class="filter-btn active" id="btn-subview-library" onclick="switchMediaSubView('library')" style="display: inline-flex; align-items: center; gap: 6px;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
               <span>Cartelera</span>
@@ -416,7 +434,7 @@
         </div>
 
         <!-- Derecha: Botón Primario + Enlace manual + Desplegable Herramientas -->
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <div class="view-header-actions">
           <button class="btn media-add-hero-btn" id="btn-media-add" onclick="openMediaSearchModal()" title="Buscar y añadir películas o series desde TMDB">
             <span class="media-add-icon-badge" aria-hidden="true">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -431,46 +449,6 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span>+ Enlace</span>
           </button>
-
-          <!-- Menú desplegable compacto de Herramientas -->
-          <div class="dropdown" style="position: relative;" id="media-tools-dropdown-container">
-            <button class="btn" id="btn-media-tools-toggle" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; font-size: 0.8rem;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-              <span>Herramientas</span>
-              <span style="font-size: 0.65rem; opacity: 0.7;">▼</span>
-            </button>
-            <div id="media-tools-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); right: 0; min-width: 230px; background: var(--bg-surface-2); border: 1px solid var(--border-active); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 50; padding: 4px 0;">
-              <button class="dropdown-item" id="btn-media-scan" onclick="triggerScanDisk()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                <span>Escanear Disco (/Peliculas, /Series)</span>
-              </button>
-              <button class="dropdown-item" id="btn-media-metadata" onclick="triggerRefreshMetadata()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                <span>Actualizar Metadatos (TMDB/TV)</span>
-              </button>
-              <button class="dropdown-item" id="btn-media-organize" onclick="triggerOrganize()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-                <span>Organizar Biblioteca</span>
-              </button>
-              <button class="dropdown-item" id="btn-media-clean" onclick="triggerCleanLibrary()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: #ef4444; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                <span>Limpiar Duplicados y Basura</span>
-              </button>
-              <div style="height: 1px; background: var(--border); margin: 4px 0;"></div>
-              <button class="dropdown-item" id="btn-media-autograb" onclick="triggerAutoGrab()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                <span>Ejecutar Auto-Grab (Kad+Trackers)</span>
-              </button>
-              <button class="dropdown-item" id="btn-media-autosubs" onclick="triggerAutoSubtitles()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                <span>Auto-Subtítulos</span>
-              </button>
-              <button class="dropdown-item" id="btn-media-indexers" onclick="openIndexersModal()" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                <span>Indexadores Torznab...</span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -575,24 +553,70 @@
             <!-- Divisor sutil -->
             <div style="width: 1px; height: 18px; background: var(--border);"></div>
 
-            <!-- Estado: Píldoras -->
-            <div class="filter-group" id="media-status-filters">
-              <button class="filter-btn active" data-mstatus="all" onclick="filterMediaByStatus('all')">Todos</button>
-              <button class="filter-btn" data-mstatus="completed" onclick="filterMediaByStatus('completed')">En biblioteca <span id="count-media-completed">(0)</span></button>
-              <button class="filter-btn" data-mstatus="downloading" onclick="filterMediaByStatus('downloading')">Descargando <span id="count-media-downloading">(0)</span></button>
-              <button class="filter-btn" data-mstatus="wanted" onclick="filterMediaByStatus('wanted')">Buscadas <span id="count-media-wanted">(0)</span></button>
-              <button class="filter-btn" data-mstatus="unreleased" onclick="filterMediaByStatus('unreleased')">Por estrenar <span id="count-media-unreleased">(0)</span></button>
+            <!-- Selector desplegable único de estado -->
+            <div class="dl-status-dropdown" id="media-status-dropdown">
+              <button type="button" class="dl-status-trigger" id="media-status-trigger" onclick="toggleMediaStatusDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+                <span class="dl-status-dot" id="media-status-dot"></span>
+                <span class="dl-status-label" id="media-status-label">Todos</span>
+                <span class="dl-status-count" id="media-status-count">0</span>
+                <svg class="dl-status-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="filter-group dl-status-menu" id="media-status-filters" role="listbox">
+                <button type="button" class="filter-btn active" data-mstatus="all" onclick="filterMediaByStatus('all')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: var(--primary);"></span>Todos</span></button>
+                <button type="button" class="filter-btn" data-mstatus="completed" onclick="filterMediaByStatus('completed')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #34d399;"></span>En biblioteca</span> <span id="count-media-completed">(0)</span></button>
+                <button type="button" class="filter-btn" data-mstatus="downloading" onclick="filterMediaByStatus('downloading')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #38bdf8;"></span>Descargando</span> <span id="count-media-downloading">(0)</span></button>
+                <button type="button" class="filter-btn" data-mstatus="wanted" onclick="filterMediaByStatus('wanted')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #fbbf24;"></span>Buscadas</span> <span id="count-media-wanted">(0)</span></button>
+                <button type="button" class="filter-btn" data-mstatus="unreleased" onclick="filterMediaByStatus('unreleased')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #a78bfa;"></span>Por estrenar</span> <span id="count-media-unreleased">(0)</span></button>
+              </div>
             </div>
           </div>
 
-          <!-- Buscador en Vivo con Icono SVG -->
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="position: relative; min-width: 220px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="media-search-filter" class="form-control" placeholder="Buscar título o género..." style="padding: 6px 12px 6px 32px; font-size: 0.82rem; width: 100%;" oninput="filterMediaCards()">
+          <!-- Buscador en Vivo + Botón Engranaje de Herramientas a la derecha -->
+          <div class="media-toolbar-right">
+            <div class="media-search-wrap">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+              <input type="text" id="media-search-filter" class="form-control" placeholder="Buscar título o género..." oninput="filterMediaCards()">
             </div>
             <div style="font-size: 0.78rem; color: var(--text-muted); display: none;" id="media-disk-space-indicator">
               <span id="media-disk-space-text"></span>
+            </div>
+
+            <!-- Menú desplegable compacto de Herramientas (solo icono engranaje) -->
+            <div class="dropdown" style="position: relative;" id="media-tools-dropdown-container">
+              <button type="button" class="btn media-tools-icon-btn" id="btn-media-tools-toggle" aria-label="Herramientas de Filmoteca" title="Herramientas de Filmoteca">
+                <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-settings"></use></svg>
+              </button>
+              <div id="media-tools-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 6px); right: 0; min-width: 240px; background: var(--glass-elevated); backdrop-filter: blur(22px); border: 1px solid var(--border-specular); border-radius: 12px; box-shadow: 0 16px 36px rgba(0,0,0,0.55); z-index: 55; padding: 6px;">
+                <button class="dropdown-item" id="btn-media-scan" onclick="triggerScanDisk()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+                  <span>Escanear Disco (/Peliculas, /Series)</span>
+                </button>
+                <button class="dropdown-item" id="btn-media-metadata" onclick="triggerRefreshMetadata()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
+                  <span>Actualizar Metadatos (TMDB/TV)</span>
+                </button>
+                <button class="dropdown-item" id="btn-media-organize" onclick="triggerOrganize()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg>
+                  <span>Organizar Biblioteca</span>
+                </button>
+                <button class="dropdown-item" id="btn-media-clean" onclick="triggerCleanLibrary()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: #ef4444; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+                  <span>Limpiar Duplicados y Basura</span>
+                </button>
+                <div style="height: 1px; background: var(--border); margin: 4px 0;"></div>
+                <button class="dropdown-item" id="btn-media-autograb" onclick="triggerAutoGrab()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
+                  <span>Ejecutar Auto-Grab (Kad+Trackers)</span>
+                </button>
+                <button class="dropdown-item" id="btn-media-autosubs" onclick="triggerAutoSubtitles()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
+                  <span>Auto-Subtítulos</span>
+                </button>
+                <button class="dropdown-item" id="btn-media-indexers" onclick="openIndexersModal()" style="width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 8px;">
+                  <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg>
+                  <span>Indexadores Torznab...</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -612,89 +636,85 @@
 
       <!-- SUB-VISTA: COLA DE DESCARGAS (TABLA TÉCNICA + INSPECTOR) -->
       <div id="tab-downloads" class="media-queue-subview" style="display: none;">
-      <!-- BARRA DE HERRAMIENTAS UNIFICADA Y COMPACTA -->
-      <div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
-        <!-- Izquierda: Botón Añadir Principal + Acciones Compactas Contextuales -->
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <button class="btn btn-primary" id="btn-open-add-modal" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 6px 14px;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Añadir eD2k / Magnet</span>
-          </button>
+      <!-- BARRA DE COMANDO ÚNICA EN UNA SOLA LÍNEA -->
+      <div class="dl-unified-toolbar">
+        <div class="dl-toolbar-left">
+          <!-- Selector desplegable único de estado -->
+          <div class="dl-status-dropdown" id="dl-status-dropdown">
+            <button type="button" class="dl-status-trigger" id="dl-status-trigger" onclick="toggleDownloadStatusDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+              <span class="dl-status-dot" id="dl-status-dot"></span>
+              <span class="dl-status-label" id="dl-status-label">Todas</span>
+              <span class="dl-status-count" id="dl-status-count">0</span>
+              <svg class="dl-status-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="filter-group dl-status-menu" id="filter-status-group" role="listbox">
+              <button type="button" class="filter-btn active" data-filter="all"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: var(--primary);"></span>Todas</span> <span id="cnt-all">(0)</span></button>
+              <button type="button" class="filter-btn" data-filter="downloading"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #38bdf8;"></span>Descargando</span> <span id="cnt-downloading">(0)</span></button>
+              <button type="button" class="filter-btn" data-filter="queued"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #94a3b8;"></span>En cola</span> <span id="cnt-queued">(0)</span></button>
+              <button type="button" class="filter-btn" data-filter="completing"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #fbbf24;"></span>Finalizando</span> <span id="cnt-completing">(0)</span></button>
+              <button type="button" class="filter-btn" data-filter="completed"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #34d399;"></span>Completadas</span> <span id="cnt-completed">(0)</span></button>
+              <button type="button" class="filter-btn" data-filter="paused"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #64748b;"></span>En pausa</span> <span id="cnt-paused">(0)</span></button>
+            </div>
+          </div>
 
-          <div style="width: 1px; height: 22px; background: var(--border-active); margin: 0 4px;"></div>
+          <div class="dl-summary-inline" id="downloads-summary">0 descargas activas</div>
+        </div>
 
-          <!-- Grupo de Iconos Compactos con Tooltips Dinámicos -->
-          <div class="btn-group" id="dl-action-group">
-            <button class="btn" id="btn-action-resume" title="Reanudar todas las descargas" style="padding: 7px 11px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        <div class="dl-toolbar-right">
+          <button class="btn btn-primary" id="btn-open-add-modal" style="display: none;" aria-hidden="true"></button>
+
+          <span id="batch-selection-pill" style="display: none; font-size: 0.75rem; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 999px; padding: 3px 9px; font-weight: 600;">
+            <span id="batch-selection-count">0</span> sel.
+          </span>
+
+          <!-- Dock segmentado de acciones rápidas -->
+          <div class="dl-action-dock" id="dl-action-group">
+            <button type="button" class="btn dl-dock-btn" id="btn-action-resume" title="Reanudar todas las descargas">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
             </button>
-            <button class="btn" id="btn-action-pause" title="Pausar todas las descargas" style="padding: 7px 11px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            <button type="button" class="btn dl-dock-btn" id="btn-action-pause" title="Pausar todas las descargas">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-pause"></use></svg>
             </button>
-            <button class="btn" id="btn-action-restart" title="Reiniciar todas las descargas" style="padding: 7px 11px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            <button type="button" class="btn dl-dock-btn" id="btn-action-restart" title="Reiniciar todas las descargas">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
             </button>
-            <button class="btn btn-danger" id="btn-action-delete" title="Eliminar seleccionadas" style="display: none; padding: 7px 11px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <button type="button" class="btn btn-danger dl-dock-btn" id="btn-action-delete" title="Eliminar seleccionadas" style="display: none;">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
             </button>
           </div>
 
-          <!-- Indicador Contextual de Selección -->
-          <span id="batch-selection-pill" style="display: none; font-size: 0.76rem; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 4px; padding: 3px 8px; font-weight: 600;">
-            <span id="batch-selection-count">0</span> seleccionadas
-          </span>
-
-          <div style="width: 1px; height: 22px; background: var(--border-active); margin: 0 4px;"></div>
-
           <!-- Menú Compacto Limpiar -->
-          <div class="dropdown" style="position: relative; display: inline-block;">
-            <button class="btn" id="btn-dropdown-clean" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; font-size: 0.8rem;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 8.5-8.5"/><path d="m11 11.5 1.5-1.5 5 5-1.5 1.5z"/><path d="m14 8 2.5-2.5a2.121 2.121 0 0 1 3 3L17 11"/><path d="m17 14 3-3"/></svg>
-              <span>Limpiar</span>
-              <span style="font-size: 0.65rem; opacity: 0.7;">▼</span>
+          <div class="dropdown" style="position: relative; display: inline-flex;">
+            <button type="button" class="btn dl-clean-btn" id="btn-dropdown-clean" title="Limpiar u ocultar completadas">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-clean"></use></svg>
+              <span class="dl-clean-label">Limpiar</span>
+              <span style="font-size: 0.62rem; opacity: 0.7;">▾</span>
             </button>
-            <div id="clean-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; min-width: 215px; background: var(--bg-surface-2); border: 1px solid var(--border-active); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 50; padding: 4px 0;">
-              <button class="dropdown-item" id="menu-clear-completed" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <div id="clean-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 6px); right: 0; min-width: 215px; background: var(--glass-elevated); backdrop-filter: blur(20px); border: 1px solid var(--border-specular); border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.5); z-index: 55; padding: 4px;">
+              <button class="dropdown-item" id="menu-clear-completed" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 8px; border-radius: 6px;">
                 Quitar completadas de la lista
               </button>
-              <button class="dropdown-item" id="menu-toggle-completed" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between;">
+              <button class="dropdown-item" id="menu-toggle-completed" style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: var(--text); font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; border-radius: 6px;">
                 <span>Ocultar completadas</span>
                 <span id="hide-completed-check" style="color: var(--primary); font-weight: bold; display: none;">✓</span>
               </button>
             </div>
           </div>
-        </div>
 
-        <!-- Derecha: Búsqueda y Contador -->
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <div style="position: relative; display: flex; align-items: center;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 10px; color: var(--text-dim); pointer-events: none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="filter-dl-search" class="form-control" placeholder="Filtrar descargas por nombre..." style="width: 220px; padding: 6px 10px 6px 30px; font-size: 0.8rem;">
-          </div>
-          <div style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono);" id="downloads-summary">
-            0 descargas activas
-          </div>
+          <button class="btn btn-sm ui-advanced-only" id="btn-toggle-compact-mode" title="Alternar entre modo compacto y detallado">Compacto</button>
         </div>
       </div>
 
-      <!-- FILTROS DE ESTADO Y PROTOCOLO (SEGMENTED CONTROL) SOBRE LA TABLA -->
-      <div class="downloads-filter-strip" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-        <div class="filter-group" id="filter-status-group">
-          <button class="filter-btn active" data-filter="all">Todas <span id="cnt-all">(0)</span></button>
-          <button class="filter-btn" data-filter="downloading">Descargando <span id="cnt-downloading">(0)</span></button>
-          <button class="filter-btn" data-filter="queued">En cola <span id="cnt-queued">(0)</span></button>
-          <button class="filter-btn" data-filter="completing" style="color: #fbbf24;">Finalizando <span id="cnt-completing">(0)</span></button>
-          <button class="filter-btn" data-filter="completed">Completadas <span id="cnt-completed">(0)</span></button>
-          <button class="filter-btn" data-filter="paused">En pausa <span id="cnt-paused">(0)</span></button>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <div class="filter-group pill-dock pill-dock--labeled" id="filter-proto-group">
-            <button class="filter-btn active" data-proto="all">Todos los protocolos</button>
-            <button class="filter-btn" data-proto="ed2k">eD2k</button>
-            <button class="filter-btn" data-proto="torrent">Torrent</button>
+      <!-- BANNER EN VIVO DE OPERACIÓN SOBRE DESCARGA -->
+      <div id="dl-op-live-banner" class="dl-op-live-banner" role="status" aria-live="polite">
+        <div class="dl-op-live-main">
+          <span class="dl-op-live-icon" id="dl-op-icon">🔄</span>
+          <div class="dl-op-live-copy">
+            <div class="dl-op-live-title" id="dl-op-title">Operación en curso…</div>
+            <div class="dl-op-live-desc" id="dl-op-desc">Comunicando con el motor P2P…</div>
           </div>
-          <button class="btn btn-sm" id="btn-toggle-compact-mode" title="Alternar entre modo compacto y detallado">Modo Compacto</button>
         </div>
+        <button type="button" class="btn btn-sm" onclick="hideDownloadOpBanner()" title="Cerrar aviso" aria-label="Cerrar aviso">✕</button>
       </div>
 
       <div class="table-container">
@@ -708,12 +728,11 @@
               <th class="sortable tabular-nums" data-sort="speed">Velocidad <span class="sort-icon" id="sort-icon-speed"></span></th>
               <th class="sortable tabular-nums" data-sort="sources">Fuentes <span class="sort-icon" id="sort-icon-sources"></span></th>
               <th class="sortable" data-sort="priority">Prioridad <span class="sort-icon" id="sort-icon-priority"></span></th>
-              <th class="sortable" data-sort="status">Estado <span class="sort-icon" id="sort-icon-status"></span></th>
             </tr>
           </thead>
           <tbody id="downloads-list">
             <tr>
-              <td colspan="8" style="padding: 20px;">
+              <td colspan="7" style="padding: 20px;">
                 <div class="empty-state-box">
                   <img src="/assets/empty-downloads.svg?v=1" alt="" class="empty-state-img">
                   <div class="empty-state-title">Conectando con Pulse Core</div>
@@ -751,17 +770,33 @@
               <span>Tráfico</span>
             </button>
           </div>
-          <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
-            <button class="btn btn-sm" id="btn-insp-toggle-pause" title="Pausar o reanudar descarga">⏸ Pausar</button>
-            <button class="btn btn-sm" id="btn-insp-remove-list" title="Quitar de la lista de descargas (mantiene el archivo en el disco)">🗑 Quitar</button>
-            <button class="btn btn-sm btn-danger" id="btn-insp-delete-files" title="Eliminar descarga y borrar definitivamente los datos del disco">💥 Borrar</button>
-            <button class="btn btn-sm" id="btn-close-inspector" title="Cerrar panel de detalles (Esc)">✕</button>
+          <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
+            <button class="btn btn-sm" id="btn-insp-replace-castilian" title="Descartar esta descarga y buscar otra versión en español de España"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg> Otra versión <span class="pc-chip pc-chip--es">ES</span></button>
+            <button class="btn btn-sm" id="btn-insp-toggle-pause" title="Pausar o reanudar descarga"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-pause"></use></svg> Pausar</button>
+            <button class="btn btn-sm" id="btn-insp-remove-list" title="Quitar de la lista de descargas (mantiene el archivo en el disco)"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg> Quitar</button>
+            <button class="btn btn-sm btn-danger" id="btn-insp-delete-files" title="Eliminar descarga y borrar definitivamente los datos del disco"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-flame-trash"></use></svg> Borrar</button>
+            <button class="btn btn-sm" id="btn-close-inspector" title="Cerrar panel de detalles (Esc)"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-close"></use></svg></button>
           </div>
         </div>
         <div class="inspector-content">
           <!-- SUB-TAB GENERAL -->
           <div id="insp-general" class="insp-view-panel" style="display: block;">
             <div class="insp-prop-layout">
+              <!-- Tarjeta de portada multimedia vinculada a la Filmoteca -->
+              <div class="insp-media-hero" id="insp-media-hero">
+                <img id="insp-media-poster" class="insp-media-poster" src="/assets/poster-fallback.svg" alt="Portada" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
+                <div class="insp-media-hero-body">
+                  <div class="insp-media-hero-title" id="insp-media-title">—</div>
+                  <div class="insp-media-hero-meta" id="insp-media-meta">Sin ficha vinculada</div>
+                  <div class="progress-bar-bg" style="margin-top: 2px;">
+                    <div class="progress-bar-fill" id="insp-media-progress-fill" style="width: 0%;"></div>
+                  </div>
+                  <div class="insp-media-hero-actions">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-insp-open-media" style="display: none;">Ver ficha</button>
+                  </div>
+                </div>
+              </div>
+
               <!-- Banner superior de estado y prioridad en una sola fila minimalista -->
               <div class="insp-status-banner" id="insp-stage-box">
                 <div class="insp-status-indicator">
@@ -908,15 +943,15 @@
       <!-- SUB-VISTA: CALENDARIO DE SERIES (EMISIONES Y AUTO-GRAB) -->
       <div id="media-calendar-view-wrap" style="display: none; padding-bottom: 40px;">
         <!-- Controles de Navegación de Mes -->
-        <div style="display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-          <button class="btn btn-sm" onclick="changeCalendarMonth(-1)">◀ Mes Anterior</button>
-          <div style="text-align: center;">
-            <h3 id="calendar-current-month-label" style="margin: 0; font-size: 1.1rem; color: #fff;">Noviembre 2026</h3>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">Fechas de estreno y descargas automáticas programadas</span>
+        <div class="calendar-nav-bar">
+          <button type="button" class="btn btn-sm calendar-nav-btn" onclick="changeCalendarMonth(-1)" aria-label="Mes anterior" title="Mes anterior">◀<span class="calendar-nav-label"> Mes anterior</span></button>
+          <div class="calendar-nav-title">
+            <h3 id="calendar-current-month-label">Noviembre 2026</h3>
+            <span class="calendar-nav-sub">Fechas de estreno y descargas automáticas programadas</span>
           </div>
-          <div style="display: flex; gap: 6px;">
-            <button class="btn btn-sm" onclick="resetCalendarToCurrentMonth()">Hoy</button>
-            <button class="btn btn-sm" onclick="changeCalendarMonth(1)">Mes Siguiente ▶</button>
+          <div class="calendar-nav-actions">
+            <button type="button" class="btn btn-sm" onclick="resetCalendarToCurrentMonth()">Hoy</button>
+            <button type="button" class="btn btn-sm calendar-nav-btn" onclick="changeCalendarMonth(1)" aria-label="Mes siguiente" title="Mes siguiente"><span class="calendar-nav-label">Mes siguiente </span>▶</button>
           </div>
         </div>
 
@@ -940,9 +975,8 @@
         <div class="net-subview-tabs">
           <button type="button" class="net-subview-btn active" onclick="switchNetworkView('servers')">Servidores eD2k</button>
           <button type="button" class="net-subview-btn" onclick="switchNetworkView('kad')">Red Kademlia DHT</button>
-          <button type="button" class="net-subview-btn" onclick="switchNetworkView('hybrid')">⚡ Motor Híbrido DHT</button>
+          <button type="button" class="net-subview-btn" onclick="switchNetworkView('hybrid')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg> Motor Híbrido DHT</button>
         </div>
-        <span class="net-subview-hint">Topología P2P unificada</span>
       </div>
       <!-- Banner Servidor Conectado (Hero KPI) -->
       <div id="connected-server-card" class="srv-hero-card" style="display: none;">
@@ -952,7 +986,7 @@
               <span class="srv-live-dot"></span>
               <span class="badge badge-completed" style="font-size: 0.76rem;">Conectado</span>
               <h3 id="cs-name" class="srv-hero-name">Servidor</h3>
-              <span id="cs-highid-badge" class="badge badge-completed">HighID ✔</span>
+              <span id="cs-highid-badge" class="badge badge-completed">HighID</span>
             </div>
             <div class="srv-hero-sub" id="cs-desc">Dirección: 0.0.0.0:0</div>
           </div>
@@ -961,38 +995,63 @@
               <span class="srv-kpi-lbl">Usuarios / Archivos</span>
               <strong id="cs-stats" class="srv-kpi-val">- / -</strong>
             </div>
-            <button class="btn btn-danger btn-sm" id="btn-disconnect-server">🔌 Desconectar</button>
+            <button class="btn btn-danger btn-sm" id="btn-disconnect-server"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-close"></use></svg> Desconectar</button>
           </div>
         </div>
       </div>
 
-      <div class="srv-toolbar">
-        <div class="srv-toolbar-actions">
-          <button class="btn btn-primary" id="btn-connect-fastest">⚡ Conectar al más rápido</button>
-          <button class="btn" id="btn-update-servers-url">🔄 Actualizar server.met desde URL</button>
-          <button class="btn" id="btn-import-amule-servers">📥 Importar server.met de aMule</button>
-          <button class="btn btn-sm" id="btn-clear-servers" onclick="clearAllServers()" title="Vaciar lista de servidores" style="color: #fca5a5;">🗑 Limpiar</button>
-        </div>
-        <div class="srv-toolbar-meta">
-          <span id="servers-summary" class="srv-summary-pill">0 servidores disponibles</span>
-        </div>
-      </div>
+      <!-- Barra unificada minimalista de Servidores eD2k -->
+      <div class="srv-unified-toolbar">
+        <div class="srv-toolbar-left">
+          <div class="dl-status-dropdown" id="srv-status-dropdown">
+            <button type="button" class="dl-status-trigger" id="srv-status-trigger" onclick="toggleSrvStatusDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+              <span class="dl-status-dot" id="srv-status-dot"></span>
+              <span class="dl-status-label" id="srv-status-label">Todos</span>
+              <span class="dl-status-count" id="srv-status-count">0</span>
+              <svg class="dl-status-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="filter-group dl-status-menu" id="servers-filter-pills" role="listbox">
+              <button type="button" class="filter-btn active" data-sfilter="all" onclick="setServersFilter('all')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: var(--primary);"></span>Todos</span> <span id="cnt-srv-all">(0)</span></button>
+              <button type="button" class="filter-btn" data-sfilter="ping" onclick="setServersFilter('ping')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #38bdf8;"></span>Con ping</span> <span id="cnt-srv-ping">(0)</span></button>
+              <button type="button" class="filter-btn" data-sfilter="enabled" onclick="setServersFilter('enabled')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #34d399;"></span>Habilitados</span> <span id="cnt-srv-enabled">(0)</span></button>
+              <button type="button" class="filter-btn" data-sfilter="disabled" onclick="setServersFilter('disabled')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #64748b;"></span>Deshabilitados</span> <span id="cnt-srv-disabled">(0)</span></button>
+            </div>
+          </div>
 
-      <div class="srv-filter-bar">
-        <div class="filter-group" id="servers-filter-pills">
-          <button type="button" class="filter-btn active" data-sfilter="all" onclick="setServersFilter('all')">Todos <span id="cnt-srv-all">(0)</span></button>
-          <button type="button" class="filter-btn" data-sfilter="ping" onclick="setServersFilter('ping')">Con ping <span id="cnt-srv-ping">(0)</span></button>
-          <button type="button" class="filter-btn" data-sfilter="enabled" onclick="setServersFilter('enabled')">Habilitados <span id="cnt-srv-enabled">(0)</span></button>
-          <button type="button" class="filter-btn" data-sfilter="disabled" onclick="setServersFilter('disabled')">Deshabilitados <span id="cnt-srv-disabled">(0)</span></button>
-        </div>
-        <div class="srv-filter-right">
           <div class="srv-search-wrap">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="srv-search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="servers-search-input" class="form-control srv-search-input" placeholder="Filtrar servidor, IP o descripción..." oninput="renderServersView()">
+            <svg class="pc-ico pc-ico--sm srv-search-icon" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <input type="text" id="servers-search-input" class="form-control srv-search-input" placeholder="Filtrar servidor o IP…" oninput="renderServersView()">
           </div>
-          <div class="filter-group" id="servers-view-toggle">
-            <button type="button" class="filter-btn active" data-sview="table" onclick="setServersViewMode('table')" title="Vista tabla">☰ Tabla</button>
-            <button type="button" class="filter-btn" data-sview="cards" onclick="setServersViewMode('cards')" title="Vista tarjetas">▦ Tarjetas</button>
+          <span id="servers-summary" class="srv-summary-pill" style="display: none;">0 servidores disponibles</span>
+        </div>
+
+        <div class="srv-toolbar-right">
+          <button class="btn btn-primary btn-sm" id="btn-connect-fastest"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg> Conectar rápido</button>
+
+          <div class="filter-group pill-dock pill-dock--labeled" id="servers-view-toggle">
+            <button type="button" class="filter-btn active" data-sview="table" onclick="setServersViewMode('table')" title="Vista tabla">Tabla</button>
+            <button type="button" class="filter-btn" data-sview="cards" onclick="setServersViewMode('cards')" title="Vista tarjetas">Tarjetas</button>
+          </div>
+
+          <div class="dropdown" id="srv-tools-dropdown" style="position: relative;">
+            <button type="button" class="btn media-tools-icon-btn" id="btn-srv-tools-toggle" onclick="toggleSrvToolsDropdown(event)" aria-label="Herramientas de servidores" aria-expanded="false" title="Herramientas de servidores">
+              <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-settings"></use></svg>
+            </button>
+            <div class="srv-tools-menu" id="srv-tools-menu">
+              <button type="button" class="dropdown-item" id="btn-update-servers-url">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
+                <span>Actualizar server.met desde URL</span>
+              </button>
+              <button type="button" class="dropdown-item" id="btn-import-amule-servers">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+                <span>Importar server.met de aMule</span>
+              </button>
+              <div style="height: 1px; background: var(--border); margin: 4px 0;"></div>
+              <button type="button" class="dropdown-item" id="btn-clear-servers" onclick="clearAllServers()" style="color: #fb7185;">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+                <span>Vaciar lista de servidores</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1023,7 +1082,7 @@
         <div class="net-subview-tabs">
           <button type="button" class="net-subview-btn" onclick="switchNetworkView('servers')">Servidores eD2k</button>
           <button type="button" class="net-subview-btn active" onclick="switchNetworkView('kad')">Red Kademlia DHT</button>
-          <button type="button" class="net-subview-btn" onclick="switchNetworkView('hybrid')">⚡ Motor Híbrido DHT</button>
+          <button type="button" class="net-subview-btn" onclick="switchNetworkView('hybrid')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg> Motor Híbrido DHT</button>
         </div>
         <span class="net-subview-hint">Topología P2P unificada</span>
       </div>
@@ -1080,7 +1139,7 @@
         <div class="net-subview-tabs">
           <button type="button" class="net-subview-btn" onclick="switchNetworkView('servers')">Servidores eD2k</button>
           <button type="button" class="net-subview-btn" onclick="switchNetworkView('kad')">Red Kademlia DHT</button>
-          <button type="button" class="net-subview-btn active" onclick="switchNetworkView('hybrid')">⚡ Motor Híbrido DHT</button>
+          <button type="button" class="net-subview-btn active" onclick="switchNetworkView('hybrid')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg> Motor Híbrido DHT</button>
         </div>
         <span class="net-subview-hint">Descubrimiento BitTorrent sin indexadores + fusión MD4 en vivo</span>
       </div>
@@ -1190,63 +1249,55 @@
 
     <!-- VISTA: COMPARTIDOS -->
     <section id="tab-shares" class="view-panel">
-      <div class="shares-header">
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <h2 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #fff;">Compartidos</h2>
-              <span id="shares-count-badge" class="badge badge-dl" style="font-size: 0.76rem;">0 archivos</span>
-            </div>
-            <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.2;">Biblioteca publicada en la red eD2k y Kademlia DHT</div>
+      <!-- Franja compacta de métricas y acciones -->
+      <div class="shares-metrics-strip">
+        <div class="shares-metrics-items">
+          <div class="shares-metric-item">
+            <span class="shares-metric-label">Biblioteca</span>
+            <span class="shares-metric-value" id="shares-kpi-files">0 archivos</span>
+            <span class="shares-metric-sub" id="shares-kpi-size">0 B en disco</span>
+          </div>
+          <div class="shares-metric-item">
+            <span class="shares-metric-label">Subido</span>
+            <span class="shares-metric-value" id="shares-kpi-uploaded">0 B</span>
+            <span class="shares-metric-sub" id="shares-kpi-with-uploads">0 archivos con subidas</span>
+          </div>
+          <div class="shares-metric-item">
+            <span class="shares-metric-label">Ratio</span>
+            <span class="shares-metric-value" id="shares-kpi-ratio">0.00×</span>
+            <span class="shares-metric-sub">Subido / tamaño</span>
+          </div>
+          <div class="shares-metric-item" id="shares-kpi-live-card">
+            <span class="shares-metric-label">En vivo</span>
+            <span class="shares-metric-value" id="shares-kpi-live">-</span>
+            <span class="shares-metric-sub" id="shares-kpi-live-sub">Sin envíos activos</span>
           </div>
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="refreshShares()" style="display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-            <span>Actualizar</span>
-          </button>
-          <button class="btn btn-secondary btn-sm" onclick="importNasShares()" title="Importa sin lectura de disco los hashes de known.met del NAS Synology" style="display: inline-flex; align-items: center; gap: 6px;">
+
+        <div class="shares-metrics-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="importNasShares()" title="Importa sin lectura de disco los hashes de known.met del NAS Synology" style="display: inline-flex; align-items: center; gap: 6px;">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span>Sincronizar NAS</span>
           </button>
+          <button type="button" class="btn btn-secondary btn-sm shares-icon-btn" onclick="refreshShares()" aria-label="Actualizar compartidos" title="Actualizar compartidos">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- KPIs en vivo -->
-      <div class="shares-kpi-grid">
-        <div class="shares-kpi-card">
-          <div class="shares-kpi-label">Biblioteca compartida</div>
-          <div class="shares-kpi-value" id="shares-kpi-files">0 archivos</div>
-          <div class="shares-kpi-sub" id="shares-kpi-size">0 B en disco</div>
-        </div>
-        <div class="shares-kpi-card">
-          <div class="shares-kpi-label">Subido histórico</div>
-          <div class="shares-kpi-value" id="shares-kpi-uploaded">0 B</div>
-          <div class="shares-kpi-sub" id="shares-kpi-with-uploads">0 archivos con subidas</div>
-        </div>
-        <div class="shares-kpi-card">
-          <div class="shares-kpi-label">Ratio global</div>
-          <div class="shares-kpi-value" id="shares-kpi-ratio">0.00×</div>
-          <div class="shares-kpi-sub">Relación subido / tamaño</div>
-        </div>
-        <div class="shares-kpi-card" id="shares-kpi-live-card">
-          <div class="shares-kpi-label">Subiendo ahora</div>
-          <div class="shares-kpi-value" id="shares-kpi-live">-</div>
-          <div class="shares-kpi-sub" id="shares-kpi-live-sub">Sin envíos activos</div>
-        </div>
-      </div>
-
-      <!-- Barra de filtros, búsqueda y conmutador de vista -->
-      <div class="shares-toolbar">
-        <div class="filter-group" id="shares-filter-group">
-          <button type="button" class="filter-btn active" data-shares-filter="all" onclick="setSharesFilter('all')">Todos <span id="shares-cnt-all">(0)</span></button>
-          <button type="button" class="filter-btn" data-shares-filter="uploading" onclick="setSharesFilter('uploading')">Subiendo <span id="shares-cnt-uploading">(0)</span></button>
-          <button type="button" class="filter-btn" data-shares-filter="movies" onclick="setSharesFilter('movies')">Películas <span id="shares-cnt-movies">(0)</span></button>
-          <button type="button" class="filter-btn" data-shares-filter="series" onclick="setSharesFilter('series')">Series <span id="shares-cnt-series">(0)</span></button>
-          <button type="button" class="filter-btn" data-shares-filter="uploaded" onclick="setSharesFilter('uploaded')">Con subidas <span id="shares-cnt-uploaded">(0)</span></button>
+      <!-- Barra unificada de filtros, búsqueda y conmutador de vista -->
+      <div class="shares-unified-toolbar">
+        <div class="shares-toolbar-left">
+          <div class="filter-group" id="shares-filter-group">
+            <button type="button" class="filter-btn active" data-shares-filter="all" onclick="setSharesFilter('all')">Todos <span id="shares-cnt-all">(0)</span></button>
+            <button type="button" class="filter-btn" data-shares-filter="uploading" onclick="setSharesFilter('uploading')">Subiendo <span id="shares-cnt-uploading">(0)</span></button>
+            <button type="button" class="filter-btn" data-shares-filter="movies" onclick="setSharesFilter('movies')">Películas <span id="shares-cnt-movies">(0)</span></button>
+            <button type="button" class="filter-btn" data-shares-filter="series" onclick="setSharesFilter('series')">Series <span id="shares-cnt-series">(0)</span></button>
+            <button type="button" class="filter-btn" data-shares-filter="uploaded" onclick="setSharesFilter('uploaded')">Con subidas <span id="shares-cnt-uploaded">(0)</span></button>
+          </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div class="shares-toolbar-right">
           <div class="shares-search-wrap">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <input type="text" id="shares-search-input" class="form-control" placeholder="Filtrar por título o carpeta..." oninput="setSharesSearch(this.value)">
@@ -1260,14 +1311,14 @@
       </div>
 
       <div id="shares-table-wrap" class="table-container">
-        <table>
+        <table class="shares-table">
           <thead>
             <tr>
               <th class="sortable" onclick="sortSharesBy('name')">Nombre del archivo <span class="sort-icon" id="shares-sort-name">▲</span></th>
-              <th class="sortable tabular-nums" style="width: 105px;" onclick="sortSharesBy('size')">Tamaño <span class="sort-icon" id="shares-sort-size"></span></th>
-              <th class="sortable" style="width: 92px;" onclick="sortSharesBy('priority')">Prioridad <span class="sort-icon" id="shares-sort-priority"></span></th>
-              <th class="sortable tabular-nums" style="width: 145px;" onclick="sortSharesBy('uploaded')">Subido total <span class="sort-icon" id="shares-sort-uploaded"></span></th>
-              <th class="sortable tabular-nums" style="width: 112px; white-space: nowrap;" onclick="sortSharesBy('rate')">Velocidad <span class="sort-icon" id="shares-sort-rate"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 105px;" onclick="sortSharesBy('size')">Tamaño <span class="sort-icon" id="shares-sort-size"></span></th>
+              <th class="sortable shares-col-center" style="width: 96px;" onclick="sortSharesBy('priority')">Prioridad <span class="sort-icon" id="shares-sort-priority"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 148px;" onclick="sortSharesBy('uploaded')">Subido total <span class="sort-icon" id="shares-sort-uploaded"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 112px; white-space: nowrap;" onclick="sortSharesBy('rate')">Velocidad <span class="sort-icon" id="shares-sort-rate"></span></th>
             </tr>
           </thead>
           <tbody id="shares-list">
@@ -1314,8 +1365,15 @@
       </div>
 
       <!-- Selector Global de Modo de Uso Dinámico -->
-      <div class="usage-mode-banner" id="usage-mode-banner">
+      <div class="usage-mode-banner is-collapsed-mobile" id="usage-mode-banner">
         <input type="hidden" id="pref-usage-mode" value="mediaserver">
+        <div class="usage-mode-mobile-bar">
+          <div class="usage-mode-mobile-copy">
+            <span class="usage-mode-eyebrow">PERFIL ACTIVO</span>
+            <strong id="usage-mode-active-label">Servidor Jellyfin</strong>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-usage-mode" onclick="toggleUsageModeBanner()">Cambiar</button>
+        </div>
         <div class="usage-mode-head">
           <div>
             <div class="usage-mode-eyebrow">PERFIL DE USO DINÁMICO</div>
@@ -1323,35 +1381,35 @@
           </div>
           <div class="usage-player-pills" id="usage-player-pills">
             <span class="usage-player-label">Reproductor libre:</span>
-            <button type="button" class="usage-player-pill active" id="usage-player-jellyfin" onclick="selectPlayerProfile('jellyfin', true)">🟣 Jellyfin</button>
-            <button type="button" class="usage-player-pill" id="usage-player-kodi" onclick="selectPlayerProfile('kodi', true)">🔵 Kodi</button>
-            <button type="button" class="usage-player-pill" id="usage-player-local" onclick="selectPlayerProfile('local', true)">📂 Local / DLNA</button>
+            <button type="button" class="usage-player-pill active" id="usage-player-jellyfin" onclick="selectPlayerProfile('jellyfin', true)"><span class="usage-player-dot" style="background: #a855f7;"></span> Jellyfin</button>
+            <button type="button" class="usage-player-pill" id="usage-player-kodi" onclick="selectPlayerProfile('kodi', true)"><span class="usage-player-dot" style="background: #38bdf8;"></span> Kodi</button>
+            <button type="button" class="usage-player-pill" id="usage-player-local" onclick="selectPlayerProfile('local', true)"><svg class="pc-ico pc-ico--xs" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg> Local / DLNA</button>
           </div>
         </div>
         <div class="usage-mode-grid">
           <button type="button" class="usage-mode-card" id="usage-card-direct" onclick="selectUsageMode('direct', true)">
-            <span class="usage-mode-icon">📥</span>
+            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg></span>
             <div>
               <div class="usage-mode-title">Descarga Directa</div>
               <div class="usage-mode-sub">P2P clásico: baja archivos tal cual a tu carpeta, sin Mediateca ni .nfo.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card" id="usage-card-kodi" onclick="selectUsageMode('kodi', true)">
-            <span class="usage-mode-icon">🛋️</span>
+            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg></span>
             <div>
               <div class="usage-mode-title">Kodi / Local / DLNA</div>
               <div class="usage-mode-sub">Carpetas limpias, .nfo + carátulas opcionales y subtítulos para Kodi, VLC, mpv o MiniDLNA.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card active" id="usage-card-mediaserver" onclick="selectUsageMode('mediaserver', true)">
-            <span class="usage-mode-icon">🍿</span>
+            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
             <div>
               <div class="usage-mode-title">Servidor Jellyfin</div>
               <div class="usage-mode-sub">Experiencia tipo Netflix 100 % libre: etiquetas TMDB, Auto-Grabber y recorte en streaming.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card" id="usage-card-server247" onclick="selectUsageMode('server247', true)">
-            <span class="usage-mode-icon">🖥️</span>
+            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg></span>
             <div>
               <div class="usage-mode-title">Servidor 24/7 / NAS + Arr</div>
               <div class="usage-mode-sub">Panel completo: protección NFS, autoactualización, *Arr, MCP y cuotas.</div>
@@ -1367,19 +1425,19 @@
       <div class="settings-workspace">
         <aside class="settings-sidebar" id="options-nav-cluster">
           <div class="settings-nav-group-title">Uso diario</div>
-          <button type="button" class="settings-nav-btn active" id="btn-opt-folders" onclick="switchOptionsTab('opt-folders')">📁 Almacenamiento y Bibliotecas</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-connection" onclick="switchOptionsTab('opt-connection')">⚡ Velocidad y Conexiones</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-servarr" onclick="switchOptionsTab('opt-servarr')">🎬 Cine, Series y Subtítulos</button>
+          <button type="button" class="settings-nav-btn active" id="btn-opt-folders" onclick="switchOptionsTab('opt-folders')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg><span>Almacenamiento y Bibliotecas</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-connection" onclick="switchOptionsTab('opt-connection')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg><span>Velocidad y Conexiones</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-servarr" onclick="switchOptionsTab('opt-servarr')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg><span>Cine, Series y Subtítulos</span></button>
 
           <div class="settings-nav-group-title">Red y privacidad</div>
-          <button type="button" class="settings-nav-btn" id="btn-opt-network" onclick="switchOptionsTab('opt-network')">🌐 Redes P2P (eD2k / Kad)</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-security" onclick="switchOptionsTab('opt-security')">🛡️ Privacidad y Acceso</button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-network" onclick="switchOptionsTab('opt-network')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg><span>Redes P2P (eD2k / Kad)</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-security" onclick="switchOptionsTab('opt-security')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-sliders"></use></svg><span>Privacidad y Acceso</span></button>
 
           <div class="settings-nav-group-title">Sistema y avanzado</div>
-          <button type="button" class="settings-nav-btn" id="btn-opt-notifications" onclick="switchOptionsTab('opt-notifications')">🔔 Notificaciones</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-integration" onclick="switchOptionsTab('opt-integration')">🔌 Integraciones (Arr / Media)</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-mcp" onclick="switchOptionsTab('opt-mcp')">🤖 Agentes IA (MCP)</button>
-          <button type="button" class="settings-nav-btn" id="btn-opt-updates" onclick="switchOptionsTab('opt-updates')">🔄 Actualizaciones</button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-notifications" onclick="switchOptionsTab('opt-notifications')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bell"></use></svg><span>Notificaciones</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-integration" onclick="switchOptionsTab('opt-integration')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-link"></use></svg><span>Integraciones (Arr / Media)</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-mcp" onclick="switchOptionsTab('opt-mcp')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-terminal"></use></svg><span>Agentes IA (MCP)</span></button>
+          <button type="button" class="settings-nav-btn" id="btn-opt-updates" onclick="switchOptionsTab('opt-updates')"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-update"></use></svg><span>Actualizaciones</span></button>
         </aside>
 
         <div class="settings-content-area">
@@ -1421,18 +1479,18 @@
 
             <div class="opt-card" id="opt-card-library-location">
               <div class="opt-card-header">
-                <h4 class="opt-card-title"><span>🎬</span> <span>Ubicación de tu Filmoteca</span></h4>
+                <h4 class="opt-card-title"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg> <span>Ubicación de tu Filmoteca</span></h4>
               </div>
               <div class="storage-mode-grid">
                 <button type="button" class="storage-mode-card active" id="storage-mode-local" onclick="setStorageLocationMode('local')">
-                  <span class="storage-mode-icon">🖥️</span>
+                  <span class="storage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg></span>
                   <div>
                     <div class="storage-mode-title">En este equipo o disco local / USB</div>
                     <div class="storage-mode-sub">Para PC, HDD interno, SSD o disco externo conectado directamente.</div>
                   </div>
                 </button>
                 <button type="button" class="storage-mode-card" id="storage-mode-nas" onclick="setStorageLocationMode('nas')">
-                  <span class="storage-mode-icon">🗄️</span>
+                  <span class="storage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg></span>
                   <div>
                     <div class="storage-mode-title">En un servidor NAS o red (NFS / SMB)</div>
                     <div class="storage-mode-sub">Para bibliotecas alojadas en Synology, TrueNAS o carpetas compartidas.</div>
@@ -1444,21 +1502,23 @@
                 <div class="opt-row-title" id="lbl-nas-root-dir">Carpeta principal de tu Mediateca</div>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <input type="text" class="form-control" id="pref-nas-root-dir" placeholder="Ej. /mnt/hdd/Multimedia o D:\Media" style="flex: 1;">
-                  <button type="button" class="btn btn-sm" onclick="openFolderBrowser('pref-nas-root-dir', 'Carpeta principal de tu Mediateca')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta principal de Mediateca" style="padding: 7px 11px; flex-shrink: 0;">📂</button>
+                  <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-nas-root-dir', 'Carpeta principal de tu Mediateca')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta principal de Mediateca">
+                    <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+                  </button>
                 </div>
-                <div class="opt-row-desc" id="help-nas-root-dir">PulseCore organizará aquí tus películas y series automáticamente. Detecta subcarpetas como <code>Movies</code>/<code>Películas</code> y <code>Series</code>/<code>TV Shows</code>.</div>
-                <div id="hardlink-status-box" style="display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55); font-size: 0.78rem; line-height: 1.4;"></div>
+                <div class="opt-row-desc" id="help-nas-root-dir">Detecta automáticamente subcarpetas como <code>Movies</code>/<code>Películas</code> y <code>Series</code>/<code>TV Shows</code>.</div>
+                <div id="hardlink-status-box" class="lib-copy-notice" style="display: none;"></div>
               </div>
 
               <div id="nas-only-settings-wrap" style="display: none;">
-                <div id="docker-nfs-notice" style="display: none; margin: 10px 0; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(36, 150, 237, 0.35); background: rgba(36, 150, 237, 0.08); font-size: 0.78rem; color: #bfdbfe; line-height: 1.4;">
-                  🐳 <strong>Nota Docker + NAS:</strong> si el recurso NFS/SMB lo monta el sistema anfitrión antes de pasarlo como volumen a Docker, <code>/etc/fstab</code> dentro del contenedor no reflejará ese montaje.
+                <div id="docker-nfs-notice" class="lib-docker-notice" style="display: none;">
+                  <strong>Nota Docker + NAS:</strong> si el recurso NFS/SMB lo monta el sistema anfitrión antes de pasarlo como volumen a Docker, <code>/etc/fstab</code> dentro del contenedor no reflejará ese montaje.
                 </div>
-                <div id="nfs-mount-status-box" style="margin: 10px 0; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.55); font-size: 0.8rem; display: none;"></div>
+                <div id="nfs-mount-status-box" class="lib-status-box" style="display: none;"></div>
                 <div class="opt-row">
                   <div class="opt-row-info">
                     <div class="opt-row-title">Proteger disco local si el NAS se desconecta</div>
-                    <div class="opt-row-desc">Exige que el montaje NFS/red esté activo antes de organizar archivos, evitando llenar la tarjeta SD o disco del sistema.</div>
+                    <div class="opt-row-desc">Exige que el montaje de red esté activo antes de organizar archivos, evitando llenar el disco del sistema.</div>
                   </div>
                   <div class="opt-row-ctrl">
                     <input type="checkbox" class="opt-switch" id="pref-nas-require-nfs">
@@ -1466,22 +1526,29 @@
                 </div>
               </div>
 
-              <div class="opt-row-stack opt-advanced-only" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-                <div>
-                  <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Películas (opcional)</div>
-                  <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" class="form-control" id="pref-movies-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
-                    <button type="button" class="btn btn-sm" onclick="openFolderBrowser('pref-movies-dir', 'Carpeta específica de Películas')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Películas" style="padding: 7px 11px; flex-shrink: 0;">📂</button>
+              <details class="lib-custom-dirs opt-advanced-only">
+                <summary class="lib-custom-dirs-summary">Personalizar carpetas de Películas y Series</summary>
+                <div class="lib-custom-dirs-body">
+                  <div>
+                    <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Películas (opcional)</div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                      <input type="text" class="form-control" id="pref-movies-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
+                      <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-movies-dir', 'Carpeta específica de Películas')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Películas">
+                        <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Series (opcional)</div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                      <input type="text" class="form-control" id="pref-series-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
+                      <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-series-dir', 'Carpeta específica de Series')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Series">
+                        <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Series (opcional)</div>
-                  <div style="display: flex; gap: 8px; align-items: center;">
-                    <input type="text" class="form-control" id="pref-series-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
-                    <button type="button" class="btn btn-sm" onclick="openFolderBrowser('pref-series-dir', 'Carpeta específica de Series')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Series" style="padding: 7px 11px; flex-shrink: 0;">📂</button>
-                  </div>
-                </div>
-              </div>
+              </details>
             </div>
           </div>
 
@@ -2524,31 +2591,74 @@
 
     <!-- VISTA: REGISTRO DEL SISTEMA (LOGS COMPLETOS) -->
     <section id="tab-logs" class="view-panel">
-      <div class="action-bar">
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <div class="logs-unified-toolbar">
+        <div class="logs-toolbar-left">
           <div class="filter-group" id="filter-logs-group">
-            <button class="filter-btn active" data-log-filter="all">Todos los eventos</button>
-            <button class="filter-btn" data-log-filter="info">Info</button>
-            <button class="filter-btn" data-log-filter="warn">Advertencias</button>
-            <button class="filter-btn" data-log-filter="error">Errores</button>
+            <button type="button" class="filter-btn active" data-log-filter="all">Todos</button>
+            <button type="button" class="filter-btn" data-log-filter="info">Info</button>
+            <button type="button" class="filter-btn" data-log-filter="warn">Advertencias</button>
+            <button type="button" class="filter-btn" data-log-filter="error">Errores</button>
           </div>
-          <input type="text" id="input-search-logs" class="form-control" style="max-width: 250px; height: 32px; font-size: 0.82rem; padding: 4px 10px;" placeholder="🔍 Filtrar logs...">
         </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-          <button class="btn btn-sm btn-primary" id="btn-refresh-logs">🔄 Refrescar</button>
-          <button class="btn btn-sm" id="btn-toggle-autoscroll">Auto-scroll: ON</button>
-          <button class="btn btn-sm" id="btn-copy-logs">📋 Copiar registro</button>
-          <button class="btn btn-sm btn-danger" id="btn-clear-logs">🧹 Limpiar</button>
+
+        <div class="logs-toolbar-right">
+          <div class="logs-search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="input-search-logs" class="form-control" placeholder="Filtrar eventos...">
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm logs-autoscroll-btn active" id="btn-toggle-autoscroll" aria-pressed="true" title="Desplazar automáticamente al final con nuevos eventos">
+            <span class="logs-autoscroll-dot" aria-hidden="true"></span>
+            <span>Auto-scroll</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary btn-sm logs-icon-btn" id="btn-copy-logs" title="Copiar registro" aria-label="Copiar registro">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          </button>
+
+          <button type="button" class="btn btn-secondary btn-sm logs-icon-btn logs-icon-btn--danger" id="btn-clear-logs" title="Limpiar consola" aria-label="Limpiar consola">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
+
+          <button type="button" class="btn btn-secondary btn-sm logs-icon-btn" id="btn-refresh-logs" title="Refrescar registro" aria-label="Refrescar registro">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
         </div>
       </div>
+
       <div class="log-console" id="log-console-container">
         <!-- Eventos en vivo del sistema -->
       </div>
     </section>
   </main>
+    </div>
   </div>
 
-  <!-- BARRA DE ESTADO INFERIOR PROFESIONAL (BOTTOM STATUSBAR) -->
+  <!-- PANEL DE TELEMETRÍA Y ESTADO BAJO DEMANDA -->
+  <div id="telemetry-sheet-backdrop" class="sheet-backdrop" onclick="toggleTelemetrySheet(false)"></div>
+  <aside id="telemetry-sheet" class="telemetry-sheet" aria-label="Estado del servidor y telemetría">
+    <div class="telemetry-sheet-head">
+      <div style="font-weight: 700; font-size: 0.92rem; color: var(--text);">Estado del sistema y redes</div>
+      <button type="button" class="btn btn-sm" onclick="toggleTelemetrySheet(false)" aria-label="Cerrar panel de estado">✕</button>
+    </div>
+    <div class="telemetry-sheet-body">
+      <div class="telemetry-turtle-card">
+        <div class="telemetry-turtle-copy">
+          <div class="telemetry-turtle-title">Modo Tortuga</div>
+          <div class="telemetry-turtle-sub">Limita temporalmente la velocidad (500 kB/s ↓ · 100 kB/s ↑)</div>
+        </div>
+        <div style="position: relative; display: inline-flex;" id="turtle-container">
+          <button type="button" class="btn btn-sm" id="btn-turtle-mode" aria-label="Modo Tortuga" title="Modo Tortuga: Limita temporalmente el ancho de banda a 500 kB/s bajada y 100 kB/s subida" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5C3 8.8 6.8 5 11.5 5c3.6 0 6.7 2.2 7.9 5.5"/><path d="M17 12c.9-.7 2-.9 3-.4 1.2.6 1.9 1.8 1.7 3.1-.2 1.2-1.2 2-2.4 2H4a2 2 0 0 1-2-2c0-.6.3-1.2.8-1.6L3 13.5z"/><path d="M7 17.5v2"/><path d="M14 17.5v2"/><path d="M7.5 9.5a5.5 5.5 0 0 1 6 4"/><circle cx="19.5" cy="13.5" r="0.5" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div id="turtle-tooltip" class="turtle-hover-card" style="display: none;">
+            <span id="turtle-tt-badge">Inactivo</span>
+            <span id="turtle-tt-desc"></span>
+          </div>
+        </div>
+      </div>
+
+  <!-- BARRA DE ESTADO INFERIOR PROFESIONAL (ALOJADA EN PANEL DE TELEMETRÍA) -->
   <footer class="bottom-statusbar">
     <!-- Izquierda: Host e Identidad de Red P2P -->
     <div class="bottom-statusbar-section">
@@ -2636,6 +2746,74 @@
       </div>
     </div>
   </footer>
+    </div>
+  </aside>
+
+  <!-- BARRA INFERIOR MÓVIL -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegación móvil">
+    <button type="button" class="mobile-nav-btn active" data-shell-nav="media-library" onclick="navigateShell('media-library')">
+      <svg class="pc-ico pc-ico--lg" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+      <span>Filmoteca</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-shell-nav="media-queue" onclick="navigateShell('media-queue')">
+      <svg class="pc-ico pc-ico--lg" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg>
+      <span id="mobile-dl-badge" class="mobile-nav-badge" style="display: none;">0</span>
+      <span>Descargas</span>
+    </button>
+    <button type="button" class="mobile-nav-btn mobile-nav-btn--add" onclick="openQuickAddSheet()" aria-label="Añadir contenido">
+      <svg class="pc-ico pc-ico--lg" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-plus"></use></svg>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-shell-nav="tab-settings" onclick="navigateShell('tab-settings')">
+      <svg class="pc-ico pc-ico--lg" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-settings"></use></svg>
+      <span>Opciones</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" onclick="toggleMobileMoreSheet()">
+      <svg class="pc-ico pc-ico--lg" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-more"></use></svg>
+      <span>Más</span>
+    </button>
+  </nav>
+
+  <!-- HOJA MÓVIL: MÁS OPCIONES -->
+  <div id="mobile-more-backdrop" class="sheet-backdrop" onclick="toggleMobileMoreSheet(false)"></div>
+  <div id="mobile-more-sheet" class="mobile-sheet" aria-label="Más herramientas">
+    <div class="mobile-sheet-handle"></div>
+    <div class="mobile-sheet-title">Más secciones y herramientas</div>
+    <div class="mobile-sheet-stack">
+      <label class="sidebar-mode-card" for="mobile-advanced-toggle">
+        <div class="sidebar-mode-copy">
+          <span class="sidebar-mode-title">Modo avanzado</span>
+          <span class="sidebar-mode-sub">Muestra Red P2P, Compartidos y Registro</span>
+        </div>
+        <input type="checkbox" id="mobile-advanced-toggle" class="opt-switch" onchange="setUiMode(this.checked ? 'advanced' : 'simple')">
+      </label>
+      <div class="mobile-sheet-grid">
+        <button type="button" class="mobile-sheet-item" onclick="navigateShell('media-calendar')"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-calendar"></use></svg><span>Calendario</span></button>
+        <button type="button" class="mobile-sheet-item" onclick="toggleMobileMoreSheet(false); toggleTelemetrySheet(true)"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-turtle"></use></svg><span>Estado y Red</span></button>
+        <button type="button" class="mobile-sheet-item ui-advanced-only" onclick="navigateShell('tab-servers')"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg><span>Red P2P</span></button>
+        <button type="button" class="mobile-sheet-item ui-advanced-only" onclick="navigateShell('tab-shares')"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg><span>Compartidos</span></button>
+        <button type="button" class="mobile-sheet-item ui-advanced-only" onclick="navigateShell('tab-logs')"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-terminal"></use></svg><span>Registro</span></button>
+        <button type="button" class="mobile-sheet-item" onclick="toggleMobileMoreSheet(false); openUpdateModal()"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-update"></use></svg><span>Actualizaciones</span></button>
+        <button type="button" class="mobile-sheet-item" onclick="toggleMobileMoreSheet(false); toggleAssistantDrawer()"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-help"></use></svg><span>Ayuda y Guía</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOJA RÁPIDA: AÑADIR CONTENIDO -->
+  <div id="quick-add-sheet-backdrop" class="sheet-backdrop" onclick="closeQuickAddSheet()"></div>
+  <div id="quick-add-sheet" class="mobile-sheet" aria-label="Añadir contenido">
+    <div class="mobile-sheet-handle"></div>
+    <div class="mobile-sheet-title">¿Qué quieres añadir?</div>
+    <div class="mobile-sheet-stack">
+      <button type="button" class="mobile-sheet-item" onclick="closeQuickAddSheet(); openMediaSearchModal()">
+        <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+        <span>Buscar película o serie (TMDB)</span>
+      </button>
+      <button type="button" class="mobile-sheet-item" onclick="closeQuickAddSheet(); document.getElementById('add-modal').classList.add('active')">
+        <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-link"></use></svg>
+        <span>Pegar enlace eD2k o Magnet</span>
+      </button>
+    </div>
+  </div>
 
   <!-- MODAL: AÑADIR ENLACE ED2K / MAGNET -->
   <div class="modal-overlay" id="add-modal">
@@ -3433,33 +3611,39 @@
     </div>
   </div>
 
-  <!-- MENÚ CONTEXTUAL FLOTANTE (CLIC DERECHO ESTILO EMULE/QBITTORRENT) -->
-  <div id="context-menu" class="context-menu">
-    <div class="context-item" data-action="force-start" style="color: #38bdf8; font-weight: 600;">⚡ Forzar inicio inmediato (Saltar cola)</div>
-    <div class="context-item" data-action="open-folder">📂 Abrir carpeta de destino</div>
+  <!-- MENÚ CONTEXTUAL FLOTANTE / BOTTOM SHEET RESPONSIVO -->
+  <div id="context-menu-backdrop" class="sheet-backdrop" onclick="closeRowContextMenu()"></div>
+  <div id="context-menu" class="context-menu" role="menu" aria-label="Acciones de descarga">
+    <div class="context-menu-head">
+      <div class="context-menu-title" id="context-menu-title">Acciones de descarga</div>
+      <button type="button" class="btn btn-sm context-menu-close" onclick="closeRowContextMenu()" aria-label="Cerrar menú"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-close"></use></svg></button>
+    </div>
+    <div class="context-item context-item--accent" data-action="replace-castilian" title="Descartar esta descarga y buscar otra versión en español de España"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg><span>Otra versión</span><span class="pc-chip pc-chip--es" style="margin-left: auto;">ES</span></div>
+    <div class="context-item" data-action="force-start" style="color: #38bdf8; font-weight: 600;"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg><span>Forzar inicio inmediato</span></div>
+    <div class="context-item" data-action="open-folder"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg><span>Abrir carpeta de destino</span></div>
     <div class="context-divider"></div>
-    <div class="context-item" data-action="resume">▶ Reanudar</div>
-    <div class="context-item" data-action="pause">⏸ Pausar</div>
-    <div class="context-item" data-action="restart">🔄 Reiniciar y buscar fuentes</div>
+    <div class="context-item" data-action="resume"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg><span>Reanudar</span></div>
+    <div class="context-item" data-action="pause"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-pause"></use></svg><span>Pausar</span></div>
+    <div class="context-item" data-action="restart"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg><span>Reiniciar y buscar fuentes</span></div>
     <div class="context-divider"></div>
-    <div class="context-submenu-parent">
-      ⚡ Prioridad ▸
-      <div class="context-submenu">
-        <div class="context-item" data-action="prio-high">⬆ Alta</div>
-        <div class="context-item" data-action="prio-normal">➡ Normal</div>
-        <div class="context-item" data-action="prio-low">⬇ Baja</div>
-        <div class="context-item" data-action="prio-auto">🔄 Auto</div>
+    <div class="context-prio-block">
+      <span class="context-prio-label"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg> Prioridad</span>
+      <div class="context-prio-row">
+        <button type="button" class="context-item context-prio-pill" data-action="prio-high">Alta</button>
+        <button type="button" class="context-item context-prio-pill" data-action="prio-normal">Normal</button>
+        <button type="button" class="context-item context-prio-pill" data-action="prio-low">Baja</button>
+        <button type="button" class="context-item context-prio-pill" data-action="prio-auto">Auto</button>
       </div>
     </div>
     <div class="context-divider"></div>
-    <div class="context-item" data-action="copy-ed2k">📋 Copiar enlace eD2k</div>
-    <div class="context-item" data-action="copy-magnet">🧲 Copiar Magnet / Hash</div>
-    <div class="context-item" data-action="copy-hash">📋 Copiar Hash</div>
+    <div class="context-item" data-action="copy-ed2k"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg><span>Copiar enlace eD2k</span></div>
+    <div class="context-item" data-action="copy-magnet"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-magnet"></use></svg><span>Copiar Magnet / Hash</span></div>
+    <div class="context-item" data-action="copy-hash"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-hash"></use></svg><span>Copiar Hash</span></div>
     <div class="context-divider"></div>
-    <div class="context-item" data-action="remove-list">🗑 Quitar de la lista</div>
-    <div class="context-item danger" data-action="delete-files">💥 Eliminar archivo y descarga</div>
+    <div class="context-item" data-action="remove-list"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg><span>Quitar de la lista</span></div>
+    <div class="context-item danger" data-action="delete-files"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-flame-trash"></use></svg><span>Eliminar archivo y descarga</span></div>
     <div class="context-divider"></div>
-    <div class="context-item" data-action="clear-completed">🧹 Limpiar completadas de la lista</div>
+    <div class="context-item" data-action="clear-completed"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-clean"></use></svg><span>Limpiar completadas de la lista</span></div>
   </div>
 
   <!-- MODAL: SPOTLIGHT / COMMAND PALETTE (CTRL+K) -->
@@ -3915,6 +4099,7 @@
   <script src="/assets/js/08_media_servarr_and_subtitles.js?v=3"></script>
   <script src="/assets/js/09_spotlight_and_mcp.js?v=3"></script>
   <script src="/assets/js/10_hybrid_swarm.js?v=2"></script>
-  <script src="/assets/atmosphere.js?v=4"></script>
+  <script src="/assets/js/11_shell_and_ux.js?v=1"></script>
+  <script src="/assets/atmosphere.js?v=5"></script>
 </body>
 </html>

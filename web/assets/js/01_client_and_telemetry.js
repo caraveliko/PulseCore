@@ -177,6 +177,14 @@ let currentLogFilter = 'all';
 let logSearchQuery = '';
 let isFetchingLogs = false;
 
+function formatLogTime(ts) {
+  if (!ts) return { short: '--:--:--.---', full: '' };
+  const raw = (ts.split('T')[1] || ts).split('+')[0].replace(/Z$/i, '');
+  const dotIdx = raw.indexOf('.');
+  if (dotIdx === -1) return { short: raw, full: raw };
+  return { short: raw.slice(0, dotIdx + 4), full: raw };
+}
+
 async function refreshSystemLogs() {
   if (isFetchingLogs) return;
   isFetchingLogs = true;
@@ -190,20 +198,21 @@ async function refreshSystemLogs() {
       if (!container) return;
       let html = '';
       res.logs.forEach(entry => {
-        const time = entry.timestamp ? (entry.timestamp.split('T')[1] || '').split('+')[0] : '';
+        const t = formatLogTime(entry.timestamp);
         const lvl = (entry.level || 'INFO').toLowerCase();
-        const targetShort = (entry.target || '').replace('mule_daemon::', '');
+        const rowMod = lvl === 'warn' ? ' log-entry--warn' : (lvl === 'error' ? ' log-entry--error' : '');
+        const targetShort = (entry.target || '').replace('mule_daemon::', '') || 'daemon';
         html += `
-          <div class="log-entry" style="font-family: monospace; font-size: 0.8rem; line-height: 1.45; display: flex; gap: 8px;">
-            <span class="log-time" style="color: var(--text-muted); flex-shrink: 0;">[${time}]</span>
-            <span class="log-lvl ${lvl}" style="font-weight: 700; flex-shrink: 0; min-width: 58px; text-align: center; border-radius: 3px; font-size: 0.72rem; padding: 1px 4px;">[${lvl.toUpperCase()}]</span>
-            <span style="color: #64748b; font-size: 0.75rem; min-width: 130px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(targetShort)}">[${escapeHtml(targetShort)}]</span>
-            <span class="log-msg" style="color: var(--text); word-break: break-word;">${escapeHtml(entry.message)}</span>
+          <div class="log-entry${rowMod}">
+            <span class="log-time" title="${escapeHtml(t.full)}">${escapeHtml(t.short)}</span>
+            <span class="log-lvl ${lvl}">${escapeHtml(lvl.toUpperCase())}</span>
+            <span class="log-target" title="${escapeHtml(targetShort)}">${escapeHtml(targetShort)}</span>
+            <span class="log-msg">${escapeHtml(entry.message)}</span>
           </div>
         `;
       });
       if (res.logs.length === 0) {
-        html = '<div style="color: var(--text-muted); padding: 25px; text-align: center;">No hay registros en el archivo para el filtro seleccionado.</div>';
+        html = '<div class="log-empty-state">No hay registros en el archivo para el filtro seleccionado.</div>';
       }
       container.innerHTML = html;
       if (autoScrollLogs) container.scrollTop = container.scrollHeight;
@@ -220,14 +229,16 @@ function addLog(level, message, category = '') {
   if (!container) return;
   const now = new Date();
   const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+  const lvl = (level || 'info').toLowerCase();
+  const rowMod = lvl === 'warn' ? ' log-entry--warn' : (lvl === 'error' ? ' log-entry--error' : '');
+  const targetLabel = category || 'ui::event';
   const div = document.createElement('div');
-  div.className = 'log-entry';
-  div.style.cssText = 'font-family: monospace; font-size: 0.8rem; line-height: 1.45; display: flex; gap: 8px;';
+  div.className = `log-entry${rowMod}`;
   div.innerHTML = `
-    <span class="log-time" style="color: var(--text-muted); flex-shrink: 0;">[${timeStr}]</span>
-    <span class="log-lvl ${level.toLowerCase()}" style="font-weight: 700; flex-shrink: 0; min-width: 58px; text-align: center; border-radius: 3px; font-size: 0.72rem; padding: 1px 4px;">[${level.toUpperCase()}]</span>
-    <span style="color: #38bdf8; font-size: 0.75rem; min-width: 130px; flex-shrink: 0;">[ui::event]</span>
-    <span class="log-msg" style="color: var(--text); word-break: break-word;">${escapeHtml(message)}</span>
+    <span class="log-time">${escapeHtml(timeStr)}</span>
+    <span class="log-lvl ${lvl}">${escapeHtml(lvl.toUpperCase())}</span>
+    <span class="log-target log-target--ui" title="${escapeHtml(targetLabel)}">${escapeHtml(targetLabel)}</span>
+    <span class="log-msg">${escapeHtml(message)}</span>
   `;
   container.appendChild(div);
   if (autoScrollLogs) container.scrollTop = container.scrollHeight;

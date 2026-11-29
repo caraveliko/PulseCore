@@ -80,6 +80,9 @@ pub struct MediaExtendedDetails {
     pub trailer_youtube_id: Option<String>,
     pub backdrop_url: Option<String>,
     pub poster_url: Option<String>,
+    /// Mapa de número de temporada -> URL del póster de esa temporada (series).
+    #[serde(default)]
+    pub season_posters: HashMap<u32, String>,
     pub original_language: Option<String>,
     pub ratings: MediaRatings,
     pub episode_meta: HashMap<String, EpisodeRichMeta>,
@@ -1380,6 +1383,27 @@ impl MediaMetadataService {
                         details.poster_url = Some(u.to_string());
                     } else if ctype == "Fanart" && details.backdrop_url.is_none() {
                         details.backdrop_url = Some(u.to_string());
+                    }
+                }
+            }
+        }
+
+        // Extraer pósters específicos por temporada cuando Skyhook los proporciona
+        if let Some(seasons) = val["seasons"].as_array() {
+            for season_obj in seasons {
+                let season_num = season_obj["seasonNumber"].as_u64().unwrap_or(0) as u32;
+                if season_num == 0 {
+                    continue;
+                }
+                if let Some(s_images) = season_obj["images"].as_array() {
+                    for img in s_images {
+                        let ctype = img["coverType"].as_str().unwrap_or("");
+                        if ctype.eq_ignore_ascii_case("Poster") {
+                            if let Some(u) = img["url"].as_str().filter(|s| !s.is_empty()) {
+                                details.season_posters.insert(season_num, u.to_string());
+                                break;
+                            }
+                        }
                     }
                 }
             }
