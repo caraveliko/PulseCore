@@ -40,7 +40,7 @@ const ERRNO_ENOBUFS: i32 = 105;
 /// Determina si un error de `accept()` es transitorio y permite reintentar
 /// sin cerrar el socket de escucha TCP.
 pub(crate) fn is_transient_accept_error(err: &std::io::Error) -> bool {
-    if matches!(
+    let by_kind = matches!(
         err.kind(),
         std::io::ErrorKind::ConnectionRefused
             | std::io::ErrorKind::ConnectionAborted
@@ -49,19 +49,23 @@ pub(crate) fn is_transient_accept_error(err: &std::io::Error) -> bool {
             | std::io::ErrorKind::WouldBlock
             | std::io::ErrorKind::TimedOut
             | std::io::ErrorKind::OutOfMemory
-    ) {
-        return true;
-    }
+    );
 
     #[cfg(unix)]
-    if let Some(code) = err.raw_os_error() {
-        return matches!(
-            code,
-            ERRNO_ENOMEM | ERRNO_ENFILE | ERRNO_EMFILE | ERRNO_EPROTO | ERRNO_ENOBUFS
-        );
+    {
+        by_kind
+            || err.raw_os_error().is_some_and(|code| {
+                matches!(
+                    code,
+                    ERRNO_ENOMEM | ERRNO_ENFILE | ERRNO_EMFILE | ERRNO_EPROTO | ERRNO_ENOBUFS
+                )
+            })
     }
 
-    false
+    #[cfg(not(unix))]
+    {
+        by_kind
+    }
 }
 
 /// Enlaza un `TcpListener` de Tokio con soporte dual-stack IPv6+IPv4 (`IPV6_V6ONLY = false`)
