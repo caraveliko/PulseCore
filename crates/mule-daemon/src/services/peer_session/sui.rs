@@ -147,7 +147,11 @@ impl OutboundSui {
         let state = if self.peer_pubkey_der.is_some() { 1 } else { 2 };
         let challenge: u32 = {
             let c = rand::random::<u32>();
-            if c == 0 { 1 } else { c }
+            if c == 0 {
+                1
+            } else {
+                c
+            }
         };
         match encoder.encode_secident_state(&Ed2kSecIdentState { state, challenge }) {
             Ok(pkt) => {
@@ -238,13 +242,7 @@ impl OutboundSui {
         } else {
             (
                 None,
-                build_sui_signing_payload(
-                    SecureIdentVersion::V1,
-                    peer_pub,
-                    challenge,
-                    None,
-                    None,
-                ),
+                build_sui_signing_payload(SecureIdentVersion::V1, peer_pub, challenge, None, None),
             )
         };
 

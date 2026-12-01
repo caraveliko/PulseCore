@@ -236,7 +236,8 @@ async fn fill_and_send_block_requests(
         .map(|p| p.range)
         .collect();
     for chunk in unqueued.chunks(MAX_REQUEST_RANGES_PER_PACKET) {
-        let Some(pkt) = encode_block_request_packet(encoder, dl_hash_bytes, chunk, peer_ext_req, file_size)
+        let Some(pkt) =
+            encode_block_request_packet(encoder, dl_hash_bytes, chunk, peer_ext_req, file_size)
         else {
             // Fragmento no codificable (p. ej. >4 GiB sin soporte I64): marcar los
             // rangos como enviados para que dejen de bloquear la canalización; serán
@@ -403,7 +404,8 @@ async fn sync_transfer_rates(
 
     let mut dl_svc = downloads.lock().await;
     if emit_due {
-        if let Some(mut snap) = dl_svc.set_download_rate_by_hash(file_hash_str, total_file_rate_bps) {
+        if let Some(mut snap) = dl_svc.set_download_rate_by_hash(file_hash_str, total_file_rate_bps)
+        {
             snap.pending_ranges = pending_ranges;
             emit_download_update(event_tx, sequence, &snap);
         }

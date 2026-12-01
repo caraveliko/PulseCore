@@ -69,7 +69,11 @@ pub fn rescale_cues_fps(cues: &mut [SrtCue], from_fps_milli: u32, to_fps_milli: 
     }
 }
 
-fn evaluate_offset_alignment(target_starts: &[i64], ref_starts: &[i64], offset_ms: i64) -> (usize, i64) {
+fn evaluate_offset_alignment(
+    target_starts: &[i64],
+    ref_starts: &[i64],
+    offset_ms: i64,
+) -> (usize, i64) {
     let mut hits = 0usize;
     let mut total_err = 0i64;
     let mut r_idx = 0usize;
@@ -96,10 +100,7 @@ fn evaluate_offset_alignment(target_starts: &[i64], ref_starts: &[i64], offset_m
 }
 
 /// Alinea `target` contra una pista de referencia `reference` ya sincronizada mediante histograma + refinamiento.
-pub fn align_cues_to_reference(
-    target: &mut [SrtCue],
-    reference: &[SrtCue],
-) -> SyncAlignmentResult {
+pub fn align_cues_to_reference(target: &mut [SrtCue], reference: &[SrtCue]) -> SyncAlignmentResult {
     if target.is_empty() || reference.is_empty() {
         return SyncAlignmentResult {
             applied: false,
@@ -153,7 +154,8 @@ pub fn align_cues_to_reference(
     while candidate <= coarse_best + FINE_SEARCH_RADIUS_MS {
         let (hits, err) = evaluate_offset_alignment(&target_starts, &ref_starts, candidate);
         if hits > best_hits
-            || (hits == best_hits && (err < best_err || (err == best_err && candidate.abs() < best_offset.abs())))
+            || (hits == best_hits
+                && (err < best_err || (err == best_err && candidate.abs() < best_offset.abs())))
         {
             best_hits = hits;
             best_err = err;

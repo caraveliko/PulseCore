@@ -8,15 +8,13 @@ use bytes::Bytes;
 use super::super::error::{Ed2kEncodeError, Ed2kErrorKind};
 use super::super::limits::Ed2kLimits;
 use super::super::opcodes::{
-    OP_COMPRESSEDPART, OP_COMPRESSEDPART_I64, OP_FILEREQANSNOFILE, OP_FILESTATUS,
-    OP_HASHSETANSWER, OP_HASHSETREQUEST,
-    OP_REQFILENAME, OP_REQUESTPARTS_I64, OP_SENDINGPART, OP_SENDINGPART_I64,
+    OP_COMPRESSEDPART, OP_COMPRESSEDPART_I64, OP_FILEREQANSNOFILE, OP_FILESTATUS, OP_HASHSETANSWER,
+    OP_HASHSETREQUEST, OP_REQFILENAME, OP_REQUESTPARTS_I64, OP_SENDINGPART, OP_SENDINGPART_I64,
 };
 use super::super::packet::{
     expected_mask_bytes, Ed2kCompressedPart, Ed2kCompressedPartI64, Ed2kFileReqAnsNoFile,
-    Ed2kFileStatus,
-    Ed2kFileStatusReq, Ed2kHashSetAnswer, Ed2kHashSetReq, Ed2kRequestParts, Ed2kRequestPartsI64,
-    Ed2kSendingPart, Ed2kSendingPartI64, PartAvailabilityMask,
+    Ed2kFileStatus, Ed2kFileStatusReq, Ed2kHashSetAnswer, Ed2kHashSetReq, Ed2kRequestParts,
+    Ed2kRequestPartsI64, Ed2kSendingPart, Ed2kSendingPartI64, PartAvailabilityMask,
 };
 use super::super::profile::Ed2kCompatibilityProfile;
 use super::super::protocol::{PR_ED2K, PR_EMULE};
@@ -106,7 +104,11 @@ pub fn encode_req_filename(
         ));
     }
 
-    Ok(RawPacket::new(PR_ED2K, OP_REQFILENAME, Bytes::from(payload)))
+    Ok(RawPacket::new(
+        PR_ED2K,
+        OP_REQFILENAME,
+        Bytes::from(payload),
+    ))
 }
 
 /// Codifica un mensaje `Ed2kFileStatus` en un `RawPacket`.

@@ -364,9 +364,7 @@ fn decode_server_desc_res(payload: &[u8]) -> Result<ServerUdpMessage, String> {
         challenge.copy_from_slice(&payload[0..4]);
         let challenge = u32::from_le_bytes(challenge);
         let mut reader = TagReader::new(payload, 4, PR_ED2K, Some(OP_SERVER_DESC_RES));
-        let tag_count = reader
-            .read_u32_le("tag_count")
-            .map_err(|e| e.to_string())? as usize;
+        let tag_count = reader.read_u32_le("tag_count").map_err(|e| e.to_string())? as usize;
         let limits = super::limits::Ed2kLimits::for_server();
         if tag_count > limits.max_tags {
             return Err(format!("OP_SERVER_DESC_RES: {tag_count} tags > limit"));
@@ -615,7 +613,7 @@ mod tests {
         let mut raw = vec![PR_ED2K, OP_SERVER_DESC_RES];
         raw.extend_from_slice(&challenge.to_le_bytes());
         raw.extend_from_slice(&4u32.to_le_bytes()); // tag_count
-        // Helper to push a new-ed2k tag: [type|0x80][u8 name][value].
+                                                    // Helper to push a new-ed2k tag: [type|0x80][u8 name][value].
         let push_str = |raw: &mut Vec<u8>, name: u8, s: &str| {
             raw.push(crate::ed2k::tags::TAGTYPE_STRING | 0x80);
             raw.push(name);

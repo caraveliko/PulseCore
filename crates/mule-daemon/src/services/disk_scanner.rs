@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::services::downloads::now_ms;
@@ -80,7 +80,9 @@ pub fn extract_season_from_folder(name: &str) -> Option<u32> {
         if let Some(pos) = lower.find(prefix) {
             let rest = &lower[pos + prefix.len()..];
             let trimmed = rest.trim_start_matches([' ', '_', '-']);
-            let end = trimmed.find(|c: char| !c.is_numeric()).unwrap_or(trimmed.len());
+            let end = trimmed
+                .find(|c: char| !c.is_numeric())
+                .unwrap_or(trimmed.len());
             if end > 0 {
                 if let Ok(s) = trimmed[..end].parse::<u32>() {
                     return Some(s);
@@ -110,7 +112,8 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
             }
             if s_end > s_start && (s_end - s_start) <= 4 {
                 let mut e_idx = s_end;
-                if e_idx < n && (chars[e_idx] == '.' || chars[e_idx] == '-' || chars[e_idx] == '_') {
+                if e_idx < n && (chars[e_idx] == '.' || chars[e_idx] == '-' || chars[e_idx] == '_')
+                {
                     e_idx += 1;
                 }
                 if e_idx < n && chars[e_idx] == 'e' {
@@ -171,7 +174,9 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
             if let Some(pos) = lower.find(marker) {
                 let rest = &lower[pos + marker.len()..];
                 let trimmed = rest.trim_start_matches(['.', ' ', '_', '-']);
-                let end = trimmed.find(|c: char| !c.is_numeric()).unwrap_or(trimmed.len());
+                let end = trimmed
+                    .find(|c: char| !c.is_numeric())
+                    .unwrap_or(trimmed.len());
                 if end > 0 {
                     if let Ok(e) = trimmed[..end].parse::<u32>() {
                         return Some((s, e));
@@ -259,7 +264,14 @@ pub fn looks_like_tv_episode_filename(filename: &str) -> bool {
 
     // 2. Contiene marcadores explícitos de episodio o temporada delimitados por palabras.
     let lower = stem.to_lowercase();
-    for marker in &["temporada", "season", "episodio", "episode", "capitulo", "cap"] {
+    for marker in &[
+        "temporada",
+        "season",
+        "episodio",
+        "episode",
+        "capitulo",
+        "cap",
+    ] {
         if let Some(pos) = lower.find(marker) {
             let before_ok = pos == 0
                 || !lower[..pos]
@@ -321,7 +333,11 @@ fn scan_filesystem_blocking(
                         let fp = f.path();
                         if is_video_file(&fp) {
                             let size = fp.metadata().map(|m| m.len()).unwrap_or(0);
-                            if best_video_file.as_ref().map(|(_, s)| size > *s).unwrap_or(true) {
+                            if best_video_file
+                                .as_ref()
+                                .map(|(_, s)| size > *s)
+                                .unwrap_or(true)
+                            {
                                 best_video_file = Some((fp, size));
                             }
                         }
@@ -367,8 +383,11 @@ fn scan_filesystem_blocking(
                                     if !is_video_file(&ep_path) {
                                         continue;
                                     }
-                                    let ep_filename = ep_entry.file_name().to_string_lossy().to_string();
-                                    if let Some((s_num, ep_num)) = extract_season_episode(folder_season, &ep_filename) {
+                                    let ep_filename =
+                                        ep_entry.file_name().to_string_lossy().to_string();
+                                    if let Some((s_num, ep_num)) =
+                                        extract_season_episode(folder_season, &ep_filename)
+                                    {
                                         episodes.push((
                                             s_num,
                                             ep_num,
@@ -380,7 +399,9 @@ fn scan_filesystem_blocking(
                             }
                         } else if is_video_file(&sub_path) {
                             let ep_filename = sub_entry.file_name().to_string_lossy().to_string();
-                            if let Some((s_num, ep_num)) = extract_season_episode(None, &ep_filename) {
+                            if let Some((s_num, ep_num)) =
+                                extract_season_episode(None, &ep_filename)
+                            {
                                 episodes.push((
                                     s_num,
                                     ep_num,
@@ -419,11 +440,10 @@ impl DiskScanner {
         let series_root_str = series_root.to_string_lossy().to_string();
 
         // 1. Recorrer el NAS / sistema de archivos en un hilo dedicado sin bloquear Tokio
-        let (scanned_movies, scanned_series) = tokio::task::spawn_blocking(move || {
-            scan_filesystem_blocking(movies_root, series_root)
-        })
-        .await
-        .unwrap_or_default();
+        let (scanned_movies, scanned_series) =
+            tokio::task::spawn_blocking(move || scan_filesystem_blocking(movies_root, series_root))
+                .await
+                .unwrap_or_default();
 
         let movies_scanned = scanned_movies.len();
         let mut episodes_scanned = 0usize;
@@ -468,8 +488,7 @@ impl DiskScanner {
                             if m.title.eq_ignore_ascii_case(&m_scan.clean_title) {
                                 return true;
                             }
-                            let item_tokens =
-                                crate::services::scorer::clean_title_tokens(&m.title);
+                            let item_tokens = crate::services::scorer::clean_title_tokens(&m.title);
                             !scan_tokens.is_empty() && item_tokens == scan_tokens
                         })
                         .cloned();
@@ -560,8 +579,13 @@ impl DiskScanner {
                         .iter()
                         .find(|s| {
                             s.title.eq_ignore_ascii_case(&s_scan.clean_title)
-                                || s.title.to_lowercase().contains(&s_scan.clean_title.to_lowercase())
-                                || s_scan.clean_title.to_lowercase().contains(&s.title.to_lowercase())
+                                || s.title
+                                    .to_lowercase()
+                                    .contains(&s_scan.clean_title.to_lowercase())
+                                || s_scan
+                                    .clean_title
+                                    .to_lowercase()
+                                    .contains(&s.title.to_lowercase())
                         })
                         .cloned();
                 }
@@ -638,7 +662,8 @@ impl DiskScanner {
                 };
 
                 if !s_scan.episodes.is_empty() {
-                    let mut existing_episodes = db.get_episodes_for_media(&media_id).unwrap_or_default();
+                    let mut existing_episodes =
+                        db.get_episodes_for_media(&media_id).unwrap_or_default();
                     let mut eps_to_batch: Vec<EpisodeItem> = Vec::new();
                     for (s_num, ep_num, ep_filename, file_path_str) in s_scan.episodes {
                         episodes_scanned += 1;
@@ -679,7 +704,11 @@ impl DiskScanner {
                     let all_completed = !existing_episodes.is_empty()
                         && existing_episodes.iter().all(|e| e.status == "completed");
                     if let Ok(Some(mut current_show)) = db.get_media_item(&media_id) {
-                        let new_status = if all_completed { "completed" } else { "downloading" };
+                        let new_status = if all_completed {
+                            "completed"
+                        } else {
+                            "downloading"
+                        };
                         if current_show.status != new_status {
                             current_show.status = new_status.to_string();
                             current_show.updated_at = now;
@@ -779,7 +808,9 @@ impl DiskScanner {
                     if let Ok(results) = state.media_metadata.search_movies(&item.title).await {
                         let matched = if let Some(y) = item.year {
                             results.into_iter().find(|r| {
-                                r.year.map(|ry| (ry as i64 - y as i64).abs() <= 1).unwrap_or(false)
+                                r.year
+                                    .map(|ry| (ry as i64 - y as i64).abs() <= 1)
+                                    .unwrap_or(false)
                             })
                         } else {
                             results.into_iter().next()
@@ -799,7 +830,9 @@ impl DiskScanner {
                             results.iter().find(|r| r.tmdb_id == Some(tid)).cloned()
                         } else if let Some(y) = item.year {
                             results.into_iter().find(|r| {
-                                r.year.map(|ry| (ry as i64 - y as i64).abs() <= 1).unwrap_or(false)
+                                r.year
+                                    .map(|ry| (ry as i64 - y as i64).abs() <= 1)
+                                    .unwrap_or(false)
                             })
                         } else {
                             results.into_iter().next()
@@ -823,13 +856,19 @@ impl DiskScanner {
                     item.year = meta.year;
                 }
                 let cur_ov = item.overview.as_deref().unwrap_or("").trim();
-                if (cur_ov.is_empty() || crate::services::media_metadata::is_likely_english_text(cur_ov))
-                    && meta.overview.as_deref().is_some_and(|o| !o.trim().is_empty())
+                if (cur_ov.is_empty()
+                    || crate::services::media_metadata::is_likely_english_text(cur_ov))
+                    && meta
+                        .overview
+                        .as_deref()
+                        .is_some_and(|o| !o.trim().is_empty())
                 {
                     item.overview = meta.overview;
                 }
                 if !meta.title.trim().is_empty()
-                    && item.title.eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
+                    && item
+                        .title
+                        .eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
                     && !meta.title.eq_ignore_ascii_case(&item.title)
                 {
                     item.title = meta.title;
@@ -837,7 +876,13 @@ impl DiskScanner {
                 if item.poster_path.as_deref().unwrap_or("").trim().is_empty() {
                     item.poster_path = meta.poster_url;
                 }
-                if item.backdrop_path.as_deref().unwrap_or("").trim().is_empty() {
+                if item
+                    .backdrop_path
+                    .as_deref()
+                    .unwrap_or("")
+                    .trim()
+                    .is_empty()
+                {
                     item.backdrop_path = meta.backdrop_url;
                 }
                 if item.original_title.is_none() {
@@ -909,7 +954,11 @@ impl DiskScanner {
                     }
 
                     let has_wanted = existing_eps.iter().any(|e| e.status == "wanted");
-                    let new_status = if has_wanted { "downloading" } else { "completed" };
+                    let new_status = if has_wanted {
+                        "downloading"
+                    } else {
+                        "completed"
+                    };
                     if item.status != new_status {
                         item.status = new_status.to_string();
                         let _ = db.insert_media_item(&item);
@@ -918,7 +967,10 @@ impl DiskScanner {
                 enriched_count += 1;
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(METADATA_ENRICH_THROTTLE_MS)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(
+                METADATA_ENRICH_THROTTLE_MS,
+            ))
+            .await;
         }
 
         enriched_count
@@ -1022,7 +1074,10 @@ mod tests {
 
     #[test]
     fn test_extract_compact_season_episode() {
-        assert_eq!(extract_compact_season_episode("South.Park.401.avi"), Some((4, 1)));
+        assert_eq!(
+            extract_compact_season_episode("South.Park.401.avi"),
+            Some((4, 1))
+        );
         assert_eq!(
             extract_compact_season_episode("301 Selva Puta Selva [By Macleod].avi"),
             Some((3, 1))

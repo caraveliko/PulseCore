@@ -225,8 +225,7 @@ impl InboundListenerService {
                     Ok(Ok(hashed)) => {
                         if hashed.root_hash.0 == *expected_hash {
                             let mut dl_svc = self.downloads.lock().await;
-                            let _ = dl_svc
-                                .store_part_hashes_by_hash(hash_hex, &hashed.part_hashes);
+                            let _ = dl_svc.store_part_hashes_by_hash(hash_hex, &hashed.part_hashes);
                             Some(hashed.part_hashes)
                         } else {
                             warn!(
@@ -314,7 +313,11 @@ impl InboundListenerService {
         };
 
         if state == 2 {
-            let my_pub = self.sui_pubkey_der.read().unwrap_or_else(|p| p.into_inner()).clone();
+            let my_pub = self
+                .sui_pubkey_der
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
             if let Some(my_pub) = my_pub {
                 if let Ok(pk_pkt) = encoder.encode_public_key(&Ed2kPublicKey {
                     key_bytes: Bytes::copy_from_slice(&my_pub),

@@ -18,9 +18,8 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::ed2k::loopback::Ed2kLoopbackClient;
 use crate::ed2k::opcodes::{
-    OP_CHANGE_CLIENT_ID, OP_END_OF_DOWNLOAD, OP_FILESTATUS, OP_HELLO,
-    OP_HELLOANSWER, OP_REQUESTPARTS, OP_REQUESTPARTS_EMULE, OP_SENDINGPART,
-    OP_SETREQFILEID_EMULE,
+    OP_CHANGE_CLIENT_ID, OP_END_OF_DOWNLOAD, OP_FILESTATUS, OP_HELLO, OP_HELLOANSWER,
+    OP_REQUESTPARTS, OP_REQUESTPARTS_EMULE, OP_SENDINGPART, OP_SETREQFILEID_EMULE,
 };
 use crate::ed2k::packet::{Ed2kFileStatus, Ed2kSendingPart};
 use crate::ed2k::peer_info::Ed2kPeerInfo;

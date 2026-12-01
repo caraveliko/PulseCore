@@ -3,10 +3,10 @@
 
 //! Cliente HTTP para OpenSubtitles (API REST heredada VLSub y API REST v1 opcional).
 
+use serde::Deserialize;
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::OnceLock;
-use serde::Deserialize;
 use tracing::{info, warn};
 
 use super::compute_opensubtitles_hash_async;
@@ -20,7 +20,9 @@ static SUBTITLE_HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 pub fn subtitle_http_client() -> &'static reqwest::Client {
     SUBTITLE_HTTP_CLIENT.get_or_init(|| {
         reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(OPENSUBTITLES_HTTP_TIMEOUT_SECS))
+            .timeout(std::time::Duration::from_secs(
+                OPENSUBTITLES_HTTP_TIMEOUT_SECS,
+            ))
             .user_agent("VLSub 0.10.2")
             .build()
             .unwrap_or_default()

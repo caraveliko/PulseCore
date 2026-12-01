@@ -71,7 +71,8 @@ async fn test_sonarr_transmission_handshake_and_lifecycle() {
     assert!(val["arguments"]["size-bytes"].as_u64().unwrap() > 0);
 
     // 4. Test `torrent-add` with ed2k URI (Prowlarr / Sonarr release push)
-    let ed2k_link = "ed2k://|file|Big_Buck_Bunny.1080p.mkv|10485760|31d6cfe0d16ae931b73c59d7e0c089c0|/";
+    let ed2k_link =
+        "ed2k://|file|Big_Buck_Bunny.1080p.mkv|10485760|31d6cfe0d16ae931b73c59d7e0c089c0|/";
     let res = client
         .post(&rpc_url)
         .header("x-transmission-session-id", &session_header)
@@ -97,10 +98,7 @@ async fn test_sonarr_transmission_handshake_and_lifecycle() {
     assert_eq!(val["result"], "success");
     let added = &val["arguments"]["torrent-added"];
     assert_eq!(added["name"], "Big_Buck_Bunny.1080p.mkv");
-    assert_eq!(
-        added["hashString"],
-        "31d6cfe0d16ae931b73c59d7e0c089c0"
-    );
+    assert_eq!(added["hashString"], "31d6cfe0d16ae931b73c59d7e0c089c0");
     let torrent_id = added["id"].as_i64().unwrap();
 
     // 5. Test `torrent-get` (Sonarr periodic queue polling)
@@ -132,7 +130,7 @@ async fn test_sonarr_transmission_handshake_and_lifecycle() {
     assert_eq!(torrents[0]["name"], "Big_Buck_Bunny.1080p.mkv");
     assert_eq!(torrents[0]["labels"][0], "tv");
 
-    // 5b. Test `torrent-add` con un torrent de vídeo mínimo offline codificado en base64 (`metainfo`)
+    // 5b. Test `torrent-add` rechaza archivos .torrent (`metainfo`), conservando solo `magnet:` y `ed2k://`
     let mut torrent_bytes = Vec::new();
     torrent_bytes.extend_from_slice(
         b"d8:announce25:http://127.0.0.1/announce4:infod6:lengthi1024e4:name16:sample_video.mkv12:piece lengthi16384e6:pieces20:",
@@ -162,39 +160,7 @@ async fn test_sonarr_transmission_handshake_and_lifecycle() {
     assert_eq!(res.status(), StatusCode::OK);
     let text = res.text().await.unwrap();
     let val: Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(val["result"], "success");
-    let added_torrent = &val["arguments"]["torrent-added"];
-    assert_eq!(added_torrent["name"], "sample_video.mkv");
-    assert_eq!(
-        added_torrent["hashString"]
-            .as_str()
-            .expect("hashString")
-            .len(),
-        40
-    );
-    let bittorrent_id = added_torrent["id"].as_i64().unwrap();
-
-    // Verify torrent-get now reports BOTH protocols (2 items)
-    let res = client
-        .post(&rpc_url)
-        .header("x-transmission-session-id", &session_header)
-        .header("content-type", "application/json")
-        .body(
-            json!({
-                "method": "torrent-get",
-                "arguments": { "fields": ["id", "hashString"] },
-                "tag": 1032
-            })
-            .to_string(),
-        )
-        .send()
-        .await
-        .unwrap();
-
-    let text = res.text().await.unwrap();
-    let val: Value = serde_json::from_str(&text).unwrap();
-    let torrents = val["arguments"]["torrents"].as_array().unwrap();
-    assert_eq!(torrents.len(), 2, "Expected 2 torrents (1 eD2k + 1 BitTorrent)");
+    assert_ne!(val["result"], "success");
 
     // 6. Test `torrent-stop` (Pause)
     let res = client
@@ -242,7 +208,7 @@ async fn test_sonarr_transmission_handshake_and_lifecycle() {
         .body(
             json!({
                 "method": "torrent-remove",
-                "arguments": { "ids": [torrent_id, bittorrent_id], "delete-local-data": false },
+                "arguments": { "ids": [torrent_id], "delete-local-data": false },
                 "tag": 106
             })
             .to_string(),
@@ -283,11 +249,7 @@ async fn test_embedded_web_ui_serving() {
     let client = reqwest::Client::new();
 
     // 1. GET / debe devolver index.html con 200 OK
-    let res = client
-        .get(format!("http://{addr}/"))
-        .send()
-        .await
-        .unwrap();
+    let res = client.get(format!("http://{addr}/")).send().await.unwrap();
 
     assert_eq!(res.status(), StatusCode::OK);
     let html = res.text().await.unwrap();

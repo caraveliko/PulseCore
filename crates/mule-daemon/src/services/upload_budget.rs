@@ -95,7 +95,11 @@ pub fn compute_effective_ceiling(inputs: CeilingInputs) -> CeilingDecision {
 
     // Orden de desempate cuando dos techos coinciden exactamente: streaming > cuota eco > reposo > normal.
     let candidates = [
-        ("streaming", streaming_cap_active, inputs.streaming_upload_cap_bps),
+        (
+            "streaming",
+            streaming_cap_active,
+            inputs.streaming_upload_cap_bps,
+        ),
         ("quota_eco", quota_eco_active, inputs.quota_eco_cap_bps),
         ("idle_cap", idle_cap_active, inputs.idle_upload_cap_bps),
         ("normal", inputs.max_upload_bps > 0, inputs.max_upload_bps),

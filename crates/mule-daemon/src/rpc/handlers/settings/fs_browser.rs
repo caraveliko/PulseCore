@@ -166,9 +166,9 @@ fn pick_folder_windows(initial_path: Option<String>) -> Result<Value, JsonRpcErr
         cmd.env("MULE_PICK_INITIAL_PATH", initial);
     }
 
-    let output = cmd
-        .output()
-        .map_err(|e| JsonRpcError::internal(format!("No se pudo abrir el selector de carpetas: {e}")))?;
+    let output = cmd.output().map_err(|e| {
+        JsonRpcError::internal(format!("No se pudo abrir el selector de carpetas: {e}"))
+    })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -353,4 +353,3 @@ fn try_open_folder_native(dir: &std::path::Path) {
         let _ = std::process::Command::new("open").arg(dir).spawn();
     }
 }
-

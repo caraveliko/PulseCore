@@ -710,7 +710,7 @@ body.compact-mode td .btn-sm {
 }
 .insp-prop-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px 28px;
 }
 .insp-prop-group {
@@ -1480,7 +1480,7 @@ body.compact-mode td .btn-sm {
 }
 .media-info-grid-2col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 18px;
 }
 .media-info-panel {
@@ -1491,7 +1491,7 @@ body.compact-mode td .btn-sm {
 }
 .media-kv-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 12px 18px;
 }
 .media-kv-item .label {
@@ -1561,7 +1561,7 @@ body.compact-mode td .btn-sm {
 }
 .credits-cast-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
   gap: 12px;
 }
 /* Selector de Temporadas y Grid de Episodios 1080p */
@@ -1617,7 +1617,7 @@ body.compact-mode td .btn-sm {
 }
 .episodes-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(580px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 580px), 1fr));
   gap: 14px;
 }
 .episode-card {
@@ -1686,7 +1686,7 @@ body.compact-mode td .btn-sm {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 14px;
   margin-bottom: 16px;
 }
@@ -2330,7 +2330,7 @@ main {
 /* Media Library (Cine & Series / Servarr NATIVO) */
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
   gap: 18px;
   margin-top: 8px;
   padding-bottom: 40px;
@@ -2342,6 +2342,8 @@ main {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   position: relative;
   cursor: pointer;
@@ -2909,7 +2911,7 @@ main {
 
   /* Cuadrícula de Carteles de Cine & Series para móviles (2-3 columnas impecables) */
   .media-grid {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)) !important;
     gap: 10px !important;
   }
   .movie-card-overlay {
@@ -3013,7 +3015,7 @@ main {
     display: none !important;
   }
   .media-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
   .btn {

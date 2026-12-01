@@ -142,7 +142,8 @@ pub fn coalesce_ranges(mut ranges: Vec<FilterRange>) -> (Vec<FilterRange>, usize
                     last.end = r.end;
                 }
                 if !r.description.is_empty() && !last.description.contains(r.description.as_ref()) {
-                    let mut combined = String::with_capacity(last.description.len() + r.description.len() + 3);
+                    let mut combined =
+                        String::with_capacity(last.description.len() + r.description.len() + 3);
                     if last.description.is_empty() {
                         combined.push_str(r.description.as_ref());
                     } else {

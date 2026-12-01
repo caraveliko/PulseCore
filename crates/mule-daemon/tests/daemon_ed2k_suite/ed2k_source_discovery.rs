@@ -31,7 +31,10 @@ async fn test_daemon_ed2k_loopback_discovers_source_without_part_file_writes() {
     let _peer_handle = test_peer.spawn();
 
     // 2. Iniciar daemon de prueba
-    let (daemon_addr, token, _data_dir, temp_dir) = spawn_test_daemon_with_temp_dir("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef").await;
+    let (daemon_addr, token, _data_dir, temp_dir) = spawn_test_daemon_with_temp_dir(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    )
+    .await;
     let ws_url = format!("ws://{daemon_addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)

@@ -6,10 +6,7 @@ use mule_daemon::state::AppState;
 async fn test_flujo_autenticacion_webui() {
     let tmp = tempfile::tempdir().expect("directorio temporal de pruebas");
     let token_prueba = uuid::Uuid::new_v4().to_string();
-    let cfg = mule_daemon::config::DaemonConfig::new(
-        tmp.path().to_path_buf(),
-        token_prueba,
-    );
+    let cfg = mule_daemon::config::DaemonConfig::new(tmp.path().to_path_buf(), token_prueba);
     let dls = mule_daemon::services::downloads::DownloadService::in_memory(tmp.path().join("temp"))
         .expect("servicio de descargas de prueba");
     let state = AppState::new(cfg, dls);
@@ -22,7 +19,11 @@ async fn test_flujo_autenticacion_webui() {
     // Configuración de contraseña derivada mediante SHA-256 (generada dinámicamente)
     let clave_prueba = uuid::Uuid::new_v4().to_string();
     let hash = AppState::hash_webui_password(&clave_prueba);
-    assert_eq!(hash.len(), 64, "El hash SHA-256 debe tener 64 caracteres hexadecimales");
+    assert_eq!(
+        hash.len(),
+        64,
+        "El hash SHA-256 debe tener 64 caracteres hexadecimales"
+    );
 
     state.set_webui_password_hash(Some(hash));
     assert!(state.has_webui_password());

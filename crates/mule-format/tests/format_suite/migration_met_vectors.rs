@@ -61,7 +61,15 @@ fn emfriends_parses_full_records() {
         Some(kad),
     ));
     // Amigo solo por IP (userhash en cero), sin etiquetas.
-    buf.extend(emfriends_record(&[0; 16], u32::from_le_bytes([1, 2, 3, 4]), 49661, 0, 0, None, None));
+    buf.extend(emfriends_record(
+        &[0; 16],
+        u32::from_le_bytes([1, 2, 3, 4]),
+        49661,
+        0,
+        0,
+        None,
+        None,
+    ));
     // Amigo con nombre sin KadID.
     buf.extend(emfriends_record(&uh2, 0, 0, 42, 7, Some("Second"), None));
 
@@ -76,7 +84,10 @@ fn emfriends_parses_full_records() {
     assert_eq!(r0.last_used_port, 49662);
 
     assert!(!parsed.records[1].has_userhash());
-    assert_eq!(parsed.records[1].last_used_ip, u32::from_le_bytes([1, 2, 3, 4]));
+    assert_eq!(
+        parsed.records[1].last_used_ip,
+        u32::from_le_bytes([1, 2, 3, 4])
+    );
 
     assert_eq!(parsed.records[2].name.as_deref(), Some("Second"));
     assert_eq!(parsed.records[2].kad_id, None);
@@ -84,8 +95,7 @@ fn emfriends_parses_full_records() {
 
 #[test]
 fn emfriends_rejects_wrong_header_and_truncation() {
-    let err = EmfriendsMetFile::read_from(&mut Cursor::new(&[0x0F, 0, 0, 0, 0]))
-        .unwrap_err();
+    let err = EmfriendsMetFile::read_from(&mut Cursor::new(&[0x0F, 0, 0, 0, 0])).unwrap_err();
     assert!(matches!(err, MetError::UnsupportedHeader { .. }));
 
     let mut buf = vec![MET_HEADER];
@@ -185,10 +195,13 @@ fn cancelled_mask_matches_emule_semantics() {
 fn clients_met_parses_v12_records() {
     use mule_format::met::ClientsMetFile;
     let pubkey = vec![0x30u8; 48];
-    let buf = clients_met(0x12, &[
-        credit_record(&[0x11; 16], (1 << 33) | 7, 42, 1_700_000_000, Some(&pubkey)),
-        credit_record(&[0x22; 16], 5, 6, 1_600_000_000, None),
-    ]);
+    let buf = clients_met(
+        0x12,
+        &[
+            credit_record(&[0x11; 16], (1 << 33) | 7, 42, 1_700_000_000, Some(&pubkey)),
+            credit_record(&[0x22; 16], 5, 6, 1_600_000_000, None),
+        ],
+    );
     let parsed = ClientsMetFile::read_from(&mut Cursor::new(&buf)).unwrap();
     assert_eq!(parsed.version, 0x12);
     assert!(!parsed.legacy_format);

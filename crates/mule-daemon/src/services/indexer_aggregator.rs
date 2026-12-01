@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use futures_util::future::join_all;
+use reqwest::Client;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use futures_util::future::join_all;
-use reqwest::Client;
 use tokio::sync::{broadcast, watch, Mutex};
 
 use crate::services::downloads::now_ms;
@@ -25,8 +25,23 @@ const SERVER_SEARCH_MIN_INTERVAL_MS: i64 = 1_200;
 const SERVER_SEARCH_WAIT_MAX_MS: u64 = 2_500;
 /// Ventana de silencio tras recibir un lote del servidor eD2K antes de cerrar la recogida (350 ms).
 const SERVER_SEARCH_IDLE_AFTER_HIT_MS: u64 = 350;
-/// Número máximo de resultados recuperados del catálogo DHT local sin indexadores por consulta.
-const DHT_LOCAL_SEARCH_LIMIT: usize = 50;
+
+/// Normaliza un hash `btih` hexadecimal (40 chars) o Base32 (32 chars) a hexadecimal minúsculas.
+fn normalize_btih_token(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.len() == 40 && trimmed.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Some(trimmed.to_ascii_lowercase());
+    }
+    if trimmed.len() == 32 {
+        let upper = trimmed.to_ascii_uppercase();
+        if let Ok(bytes) = data_encoding::BASE32_NOPAD.decode(upper.as_bytes()) {
+            if bytes.len() == 20 {
+                return Some(hex::encode(bytes));
+            }
+        }
+    }
+    None
+}
 
 #[derive(Clone)]
 struct CachedSearchEntry {
@@ -99,7 +114,11 @@ fn shared_http_client() -> &'static Client {
     SHARED_HTTP_CLIENT.get_or_init(|| {
         Client::builder()
             .timeout(Duration::from_secs(INDEXER_HTTP_TIMEOUT_SECS))
-            .user_agent(concat!("eMule-Rust/", env!("CARGO_PKG_VERSION"), " MediaManager"))
+            .user_agent(concat!(
+                "eMule-Rust/",
+                env!("CARGO_PKG_VERSION"),
+                " MediaManager"
+            ))
             .build()
             .unwrap_or_default()
     })
@@ -362,12 +381,11 @@ impl IndexerAggregator {
         };
 
         let server_fut = Self::search_ed2k_server(state, query);
-        let torznab_fut = self.query_torznab_indexers(&enabled_indexers, query, is_movie, &profile_owned);
-        let public_bt_fut =
-            crate::services::hybrid::public_search::search_public_bt_sources(state, query, is_movie);
+        let torznab_fut =
+            self.query_torznab_indexers(&enabled_indexers, query, is_movie, &profile_owned);
 
-        let (kad_outcome, server_outcome, torznab_batches, public_bt_hits) =
-            tokio::join!(kad_fut, server_fut, torznab_fut, public_bt_fut);
+        let (kad_outcome, server_outcome, torznab_batches) =
+            tokio::join!(kad_fut, server_fut, torznab_fut);
 
         let mut results = Vec::new();
         let mut seen_hashes = HashSet::new();
@@ -438,67 +456,6 @@ impl IndexerAggregator {
                 if seen_hashes.insert(r.hash.clone()) {
                     results.push(r);
                 }
-            }
-        }
-
-        // Incorporar resultados del metabuscador público BitTorrent (apibay / yts) sin necesidad de Torznab.
-        for cand in public_bt_hits {
-            if seen_hashes.insert(cand.info_hash.clone()) {
-                let magnet = format!(
-                    "magnet:?xt=urn:btih:{}&dn={}",
-                    cand.info_hash,
-                    url::form_urlencoded::byte_serialize(cand.name.as_bytes()).collect::<String>()
-                );
-                let source_label = format!("BT/{}", cand.source);
-                let evaluated = evaluate_release(
-                    &cand.name,
-                    "torrent",
-                    &magnet,
-                    &cand.info_hash,
-                    cand.size_bytes,
-                    cand.seeders,
-                    &source_label,
-                    is_movie,
-                    quality_profile,
-                    "es",
-                );
-                results.push(evaluated);
-            }
-        }
-
-        // Incorporar resultados del catálogo Mainline DHT local (0 indexadores externos).
-        let local_dht_entries = {
-            let dl_svc = state.downloads.lock().await;
-            dl_svc
-                .db()
-                .search_dht_catalog_by_tokens(query, DHT_LOCAL_SEARCH_LIMIT)
-                .unwrap_or_default()
-        };
-        for entry in local_dht_entries {
-            if seen_hashes.insert(entry.info_hash.clone()) {
-                let magnet = format!(
-                    "magnet:?xt=urn:btih:{}&dn={}",
-                    entry.info_hash,
-                    url::form_urlencoded::byte_serialize(entry.name.as_bytes()).collect::<String>()
-                );
-                let title = if entry.video_file_name.is_empty() {
-                    &entry.name
-                } else {
-                    &entry.video_file_name
-                };
-                let evaluated = evaluate_release(
-                    title,
-                    "torrent",
-                    &magnet,
-                    &entry.info_hash,
-                    entry.video_file_size,
-                    u64::from(entry.estimated_peers.max(1)),
-                    "BT/DHT-Local",
-                    is_movie,
-                    quality_profile,
-                    "es",
-                );
-                results.push(evaluated);
             }
         }
 
@@ -660,8 +617,8 @@ fn parse_torznab_feed(
         } else {
             extract_xml_tag(item_str, "guid").unwrap_or_else(|| title.clone())
         };
-        let hash = crate::services::hybrid::kad_bridge::normalize_btih_token(raw_hash.trim())
-            .unwrap_or_else(|| raw_hash.trim().to_lowercase());
+        let hash =
+            normalize_btih_token(raw_hash.trim()).unwrap_or_else(|| raw_hash.trim().to_lowercase());
 
         let protocol = if link.starts_with("ed2k://") {
             "ed2k"
@@ -762,33 +719,5 @@ mod tests {
         assert_eq!(parsed[0].sources, 14);
         assert_eq!(parsed[1].hash, hex_hash);
         assert_eq!(parsed[1].sources, 8);
-    }
-
-    #[test]
-    fn evaluates_public_bt_candidate_as_torrent_scored_release() {
-        let cand = crate::services::hybrid::public_search::PublicBtCandidate {
-            info_hash: "0123456789abcdef0123456789abcdef01234567".to_string(),
-            name: "Interstellar.2014.1080p.Castellano.BluRay.x264".to_string(),
-            size_bytes: 2_400_000_000,
-            seeders: 125,
-            source: "apibay",
-        };
-        let magnet = format!("magnet:?xt=urn:btih:{}", cand.info_hash);
-        let rel = evaluate_release(
-            &cand.name,
-            "torrent",
-            &magnet,
-            &cand.info_hash,
-            cand.size_bytes,
-            cand.seeders,
-            &format!("BT/{}", cand.source),
-            true,
-            "1080p",
-            "es",
-        );
-        assert_eq!(rel.protocol, "torrent");
-        assert_eq!(rel.indexer_name, "BT/apibay");
-        assert_eq!(rel.sources, 125);
-        assert!(!rel.is_rejected);
     }
 }

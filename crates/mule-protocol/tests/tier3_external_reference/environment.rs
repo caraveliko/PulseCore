@@ -46,11 +46,7 @@ impl Tier3Environment {
 
     /// Creates a new isolated environment with neutralized configuration
     /// adapted to the reference binary kind.
-    pub fn new_with_kind(
-        kind: ReferenceKind,
-        tcp_port: u16,
-        udp_port: u16,
-    ) -> io::Result<Self> {
+    pub fn new_with_kind(kind: ReferenceKind, tcp_port: u16, udp_port: u16) -> io::Result<Self> {
         let work_dir = tempfile::tempdir()?;
         let work_path = work_dir.path();
 

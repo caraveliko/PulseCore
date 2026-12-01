@@ -25,7 +25,10 @@ pub fn inspect_known_met(file: &Path) {
             }
             for (i, rec) in met.records.iter().enumerate() {
                 println!("-- Record {i} --");
-                println!("  Name        : {}", rec.file_name.as_deref().unwrap_or("<unknown>"));
+                println!(
+                    "  Name        : {}",
+                    rec.file_name.as_deref().unwrap_or("<unknown>")
+                );
                 println!("  Hash        : {}", rec.file_hash.to_hex());
                 println!(
                     "  Size        : {}",

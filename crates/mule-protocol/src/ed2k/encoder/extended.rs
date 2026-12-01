@@ -18,12 +18,12 @@ use super::super::opcodes::{
     OP_AICHFILEHASHREQ, OP_AICHFILEHASHRES, OP_CHANGE_SLOT, OP_CHATCAPTCHAREQ, OP_CHATCAPTCHARES,
     OP_FILEDESC, OP_FILESTATUS, OP_HASHSETANSWER2, OP_HASHSETREQUEST2, OP_MESSAGE, OP_MULTIPACKET,
     OP_MULTIPACKETANSWER, OP_MULTIPACKETANSWER_EXT2, OP_MULTIPACKET_EXT, OP_MULTIPACKET_EXT2,
-    OP_PORTTEST, OP_QUEUERANK, OP_QUEUERANKING, OP_REQFILENAME_ANSWER, OP_REQFILENAME,
+    OP_PORTTEST, OP_QUEUERANK, OP_QUEUERANKING, OP_REQFILENAME, OP_REQFILENAME_ANSWER,
     OP_REQUESTSOURCES, OP_REQUESTSOURCES2, OP_SETREQFILEID_EMULE,
 };
 use super::super::packet::{
-    expected_mask_bytes, Ed2kCaptchaRequest, Ed2kCaptchaResponse, Ed2kChangeSlot, Ed2kFileDesc,
-    Ed2kChatMessage, Ed2kHashSetAnswer2, Ed2kHashSetReq2, Ed2kMultiPacketAnswer,
+    expected_mask_bytes, Ed2kCaptchaRequest, Ed2kCaptchaResponse, Ed2kChangeSlot, Ed2kChatMessage,
+    Ed2kFileDesc, Ed2kHashSetAnswer2, Ed2kHashSetReq2, Ed2kMultiPacketAnswer,
     Ed2kMultiPacketFileRef, Ed2kMultiPacketRequest, Ed2kMultiPacketSubAnswer,
     Ed2kMultiPacketSubRequest, Ed2kPortTest, Ed2kQueueRank, Ed2kQueueRanking, Ed2kRequestExtInfo,
 };
@@ -128,7 +128,13 @@ pub fn encode_file_desc(
 ) -> Result<RawPacket, Ed2kEncodeError> {
     let mut payload = Vec::new();
     payload.push(fd.rating);
-    encode_string_field(limits, OP_FILEDESC, "filedesc_text", &fd.description, &mut payload)?;
+    encode_string_field(
+        limits,
+        OP_FILEDESC,
+        "filedesc_text",
+        &fd.description,
+        &mut payload,
+    )?;
     finish(limits, PR_EMULE, OP_FILEDESC, payload)
 }
 
@@ -273,10 +279,7 @@ fn write_sub_request(
     Ok(())
 }
 
-fn write_ext_info(
-    ext: &Ed2kRequestExtInfo,
-    out: &mut Vec<u8>,
-) -> Result<(), Ed2kEncodeError> {
+fn write_ext_info(ext: &Ed2kRequestExtInfo, out: &mut Vec<u8>) -> Result<(), Ed2kEncodeError> {
     if ext.part_status.len() != expected_mask_bytes(ext.part_count) {
         return Err(Ed2kEncodeError::new(
             OP_MULTIPACKET,
@@ -310,7 +313,10 @@ pub fn encode_multipacket_request(
             payload.extend_from_slice(h);
             OP_MULTIPACKET
         }
-        Ed2kMultiPacketFileRef::HashAndSize { file_hash, file_size } => {
+        Ed2kMultiPacketFileRef::HashAndSize {
+            file_hash,
+            file_size,
+        } => {
             payload.extend_from_slice(file_hash);
             payload.extend_from_slice(&file_size.to_le_bytes());
             OP_MULTIPACKET_EXT

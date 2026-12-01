@@ -71,7 +71,11 @@ fn validate_control_url(raw_url: &str) -> Result<url::Url, String> {
     Ok(url)
 }
 
-async fn send_soap_action(control_url: &str, action: &str, inner_xml: &str) -> Result<String, String> {
+async fn send_soap_action(
+    control_url: &str,
+    action: &str,
+    inner_xml: &str,
+) -> Result<String, String> {
     let validated = validate_control_url(control_url)?;
     let envelope = format!(
         "<?xml version=\"1.0\"?>\

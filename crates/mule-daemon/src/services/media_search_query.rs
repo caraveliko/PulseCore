@@ -141,10 +141,7 @@ pub fn parse_imdb_suggestions(
 /// Comprueba si un elemento de IMDb corresponde al tipo solicitado (`movie` o `tv`).
 fn matches_imdb_media_type(qid: &str, q_label: &str, want_movie: bool) -> bool {
     if want_movie {
-        if matches!(
-            qid,
-            "tvSeries" | "tvMiniSeries" | "tvEpisode" | "videoGame"
-        ) {
+        if matches!(qid, "tvSeries" | "tvMiniSeries" | "tvEpisode" | "videoGame") {
             return false;
         }
         matches!(qid, "movie" | "tvMovie" | "short" | "video")
@@ -241,12 +238,12 @@ fn extract_trakt_or_tmdb_tv_url(input: &str) -> Option<(String, Option<u32>, &'s
         return None;
     }
 
-    let mut tokens: Vec<&str> = first_segment
-        .split('-')
-        .filter(|t| !t.is_empty())
-        .collect();
+    let mut tokens: Vec<&str> = first_segment.split('-').filter(|t| !t.is_empty()).collect();
 
-    if strip_leading_numeric_id && tokens.first().is_some_and(|t| t.bytes().all(|b| b.is_ascii_digit()))
+    if strip_leading_numeric_id
+        && tokens
+            .first()
+            .is_some_and(|t| t.bytes().all(|b| b.is_ascii_digit()))
     {
         tokens.remove(0);
     }

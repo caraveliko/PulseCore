@@ -171,7 +171,9 @@ pub fn validate_executable_for_triple(
         return Ok(());
     }
 
-    Err(UpdaterError::UnsupportedPlatform(expected_triple.to_string()))
+    Err(UpdaterError::UnsupportedPlatform(
+        expected_triple.to_string(),
+    ))
 }
 
 /// Valida que el binario recibido sea ejecutable en la arquitectura y SO actuales del daemon.

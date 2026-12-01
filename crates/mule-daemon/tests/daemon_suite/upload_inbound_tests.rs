@@ -444,7 +444,9 @@ async fn test_upload_queue_ranking_and_single_slot_concurrency() {
         let n = client2.read(&mut raw_buf).await.unwrap();
         read_buf2.extend_from_slice(&raw_buf[..n]);
         while let Ok(Some(pkt)) = codec.decode(&mut read_buf2) {
-            if pkt.protocol == mule_protocol::ed2k::PR_EMULE && pkt.opcode == mule_protocol::ed2k::OP_QUEUERANKING {
+            if pkt.protocol == mule_protocol::ed2k::PR_EMULE
+                && pkt.opcode == mule_protocol::ed2k::OP_QUEUERANKING
+            {
                 let rank = u16::from_le_bytes(pkt.payload[0..2].try_into().unwrap()) as u32;
                 assert_eq!(rank, 1, "Client 2 should have queue rank 1");
                 received_queue_ranking = true;
@@ -2313,7 +2315,11 @@ async fn test_inbound_upload_compressed_part_and_filename_answer_framing() {
     let decoded_name = std::str::from_utf8(&name_pkt.payload[18..18 + name_len]).unwrap();
     assert_eq!(decoded_name, "test_video.mpg");
     assert_eq!(name_pkt.payload.len(), 18 + name_len);
-    assert_eq!(read_buf.len(), 0, "No residual framing desync after filename answer");
+    assert_eq!(
+        read_buf.len(),
+        0,
+        "No residual framing desync after filename answer"
+    );
 
     // 5. Enviar OP_REQUESTPARTS para el bloque 0..184320
     let req_parts = Ed2kRequestParts {
@@ -2371,7 +2377,9 @@ async fn test_inbound_upload_compressed_part_and_filename_answer_framing() {
     use std::io::Read as _;
     let mut decompressed = Vec::new();
     let mut decoder_zlib = flate2::read::ZlibDecoder::new(&raw_compressed_stream[..]);
-    decoder_zlib.read_to_end(&mut decompressed).expect("zlib decompress must succeed");
+    decoder_zlib
+        .read_to_end(&mut decompressed)
+        .expect("zlib decompress must succeed");
     assert_eq!(decompressed.len(), 184320);
     assert_eq!(decompressed, file_data);
     assert_eq!(read_buf.len(), 0, "No residual framing bytes in buffer");

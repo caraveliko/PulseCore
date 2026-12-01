@@ -26,7 +26,8 @@ impl AutoGrabber {
 
             let needs_refresh = effective_item.tmdb_id.is_some()
                 && ((effective_item.status == "unreleased"
-                    && now.saturating_sub(effective_item.updated_at) >= UNRELEASED_METADATA_REFRESH_MS)
+                    && now.saturating_sub(effective_item.updated_at)
+                        >= UNRELEASED_METADATA_REFRESH_MS)
                     || (effective_item.release_date.is_none()
                         && effective_item.digital_release_date.is_none()
                         && effective_item.year.is_none_or(|y| y >= current_year)));
@@ -251,7 +252,10 @@ impl AutoGrabber {
         }
 
         let effective_profile = match max_res.as_str() {
-            "2160p" if !item.quality_profile.contains("2160p") && !item.quality_profile.contains("4k") => {
+            "2160p"
+                if !item.quality_profile.contains("2160p")
+                    && !item.quality_profile.contains("4k") =>
+            {
                 format!("{}-2160p", item.quality_profile)
             }
             "720p" => "720p-es".to_string(),
@@ -305,7 +309,11 @@ impl AutoGrabber {
                 *rejection_counts.entry(reason).or_insert(0) += 1;
                 continue;
             }
-            let alt_refs: Vec<&str> = ext_details.alternative_titles.iter().map(|s| s.as_str()).collect();
+            let alt_refs: Vec<&str> = ext_details
+                .alternative_titles
+                .iter()
+                .map(|s| s.as_str())
+                .collect();
             if !matches_release_with_alts(
                 &r.title,
                 &item.title,
@@ -331,7 +339,10 @@ impl AutoGrabber {
                 let wants_4k = item.quality_profile.to_lowercase().contains("4k")
                     || item.quality_profile.to_lowercase().contains("2160p");
                 let is_acceptable_hd = r.quality == "1080p" || (wants_4k && r.quality == "2160p");
-                if !is_better_lang || !is_acceptable_hd || r.score < current_score + MIN_UPGRADE_SCORE_DELTA {
+                if !is_better_lang
+                    || !is_acceptable_hd
+                    || r.score < current_score + MIN_UPGRADE_SCORE_DELTA
+                {
                     *rejection_counts
                         .entry("No supera la versión actual para Upgrade".to_string())
                         .or_insert(0) += 1;
@@ -365,7 +376,15 @@ impl AutoGrabber {
                 if formatted_reasons.is_empty() {
                     String::new()
                 } else {
-                    format!(" ({})", formatted_reasons.iter().take(2).cloned().collect::<Vec<_>>().join(" · "))
+                    format!(
+                        " ({})",
+                        formatted_reasons
+                            .iter()
+                            .take(2)
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(" · ")
+                    )
                 }
             ),
             65,

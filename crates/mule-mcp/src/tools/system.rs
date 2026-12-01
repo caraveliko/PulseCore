@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
+use super::{obj_schema, prop};
 use crate::client::DaemonClient;
 use crate::protocol::ToolDefinition;
-use super::{obj_schema, prop};
 use serde_json::{json, Value};
 
 pub fn list_tools() -> Vec<ToolDefinition> {
@@ -132,11 +132,6 @@ pub fn list_tools() -> Vec<ToolDefinition> {
                 "max_size": prop("integer", "Optional maximum file size in bytes"),
                 "extension": prop("string", "Optional file extension filter")
             }), &["term"]),
-        },
-        ToolDefinition {
-            name: "emule_hybrid_status".to_string(),
-            description: "Get real-time status of the hybrid BT <-> eD2K engine (DHT harvester, catalog stats, active fusions, and per-download discovery telemetry).".to_string(),
-            input_schema: obj_schema(json!({}), &[]),
         },
     ]
 }
@@ -393,9 +388,7 @@ pub async fn handle_tool(
         }
         "emule_search_all" => {
             let Some(term) = args.get("term").and_then(|s| s.as_str()) else {
-                return Some(ToolCallResult::error(
-                    "Missing required parameter: 'term'",
-                ));
+                return Some(ToolCallResult::error("Missing required parameter: 'term'"));
             };
             let mut params = json!({ "term": term });
             if let Some(min_s) = args.get("min_size").and_then(|n| n.as_u64()) {
@@ -414,12 +407,6 @@ pub async fn handle_tool(
                 ))),
             }
         }
-        "emule_hybrid_status" => match client.call("hybrid.status", json!({})).await {
-            Ok(res) => Some(ToolCallResult::json(&res)),
-            Err(e) => Some(ToolCallResult::error(format!(
-                "Failed to query hybrid swarm status: {e}"
-            ))),
-        },
         _ => None,
     }
 }

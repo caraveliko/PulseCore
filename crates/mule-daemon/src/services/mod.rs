@@ -3,14 +3,13 @@
 
 pub mod auto_grabber;
 pub mod cleaner;
-pub mod compression_policy;
 pub mod client_udp;
+pub mod compression_policy;
 pub mod disk_scanner;
 pub mod downloads;
 pub mod events;
 pub(crate) mod hello_caps;
 pub mod hole_punch;
-pub mod hybrid;
 pub mod identity;
 pub mod inbound_listener;
 pub mod incoming_share;
@@ -37,10 +36,10 @@ pub mod server_udp;
 pub mod streaming_watcher;
 pub mod subtitles;
 pub mod swarm_coordinator;
+pub mod updater;
 pub mod upload_budget;
 pub mod upload_queue;
 pub mod upnp;
-pub mod updater;
 pub mod uss;
 mod uss_icmp;
 pub mod uss_ledbat;
@@ -51,8 +50,8 @@ pub use identity::{IdentityService, IdentityStatus};
 pub use kad::{KadContactEntryDto, KadService, KadStatusSnapshot, NodesDatInspectReport};
 pub use kad_udp::{KadUdpService, KadUdpSnapshot, UdpFirewallStatus};
 pub use obfuscation_stream::ObfuscatedStream;
-pub use upnp::{UpnpService, UpnpStatusSnapshot};
 pub use updater::{UpdateStatusSnapshot, UpdaterService};
+pub use upnp::{UpnpService, UpnpStatusSnapshot};
 
 pub use auto_grabber::AutoGrabber;
 pub use cleaner::MediaCleaner;
@@ -61,7 +60,6 @@ pub use downloads::{
     DownloadDetail, DownloadService, DownloadSnapshot, ImportPartMetResult, PartMetInspection,
     PartProgressSummary, SourceAvailabilitySummary,
 };
-pub use hybrid::HybridSwarmService;
 pub use inbound_listener::{InboundListenerService, InboundListenerSnapshot};
 pub use indexer_aggregator::IndexerAggregator;
 pub use media_automation::MediaAutomation;

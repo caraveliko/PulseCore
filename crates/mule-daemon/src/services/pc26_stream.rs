@@ -35,8 +35,7 @@ impl Pc26AeadState {
         if self.recv_cipher_buf.len() < 2 {
             return Ok(None);
         }
-        let plain_len_u16 =
-            u16::from_le_bytes([self.recv_cipher_buf[0], self.recv_cipher_buf[1]]);
+        let plain_len_u16 = u16::from_le_bytes([self.recv_cipher_buf[0], self.recv_cipher_buf[1]]);
         let plain_len = usize::from(plain_len_u16);
         if plain_len == 0 || plain_len > PC26_MAX_RECORD_PLAINTEXT {
             return Err(io::Error::new(
@@ -130,7 +129,8 @@ pub(crate) async fn accept_pc26_after_magic<S: AsyncRead + AsyncWrite + Unpin>(
     let mut client_hello = vec![0u8; ch_len];
     stream.read_exact(&mut client_hello).await?;
 
-    let (server_hello, keys) = Pc26Responder::accept(&client_hello, allow_pq).map_err(pc26_to_io_err)?;
+    let (server_hello, keys) =
+        Pc26Responder::accept(&client_hello, allow_pq).map_err(pc26_to_io_err)?;
     let sh_len = u16::try_from(server_hello.len()).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidData,

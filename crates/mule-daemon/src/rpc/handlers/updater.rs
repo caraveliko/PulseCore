@@ -121,7 +121,9 @@ pub async fn handle_apply_update(
         .download_and_stage(&state.network_policy)
         .await
         .map_err(|e| {
-            JsonRpcError::internal(format!("Fallo durante la preparación de la actualización: {e}"))
+            JsonRpcError::internal(format!(
+                "Fallo durante la preparación de la actualización: {e}"
+            ))
         })?;
 
     let managed_by_systemd = is_managed_by_systemd();
@@ -135,11 +137,9 @@ pub async fn handle_apply_update(
 
     if auto_restart {
         // 2. Aplica la sustitución atómica del ejecutable en disco
-        state
-            .updater
-            .apply_update()
-            .await
-            .map_err(|e| JsonRpcError::internal(format!("Fallo al sustituir el ejecutable: {e}")))?;
+        state.updater.apply_update().await.map_err(|e| {
+            JsonRpcError::internal(format!("Fallo al sustituir el ejecutable: {e}"))
+        })?;
 
         // 3. Programa apagado ordenado (bajo systemd la unidad relanza el proceso actualizado)
         schedule_graceful_restart(state);
@@ -239,7 +239,11 @@ pub fn start_auto_update_monitor(state: AppState) -> tokio::task::JoinHandle<()>
                     version = %version,
                     "Autoactualización activa: descargando e instalando nueva versión"
                 );
-                if let Err(err) = state.updater.download_and_stage(&state.network_policy).await {
+                if let Err(err) = state
+                    .updater
+                    .download_and_stage(&state.network_policy)
+                    .await
+                {
                     tracing::warn!("Error descargando autoactualización v{version}: {err}");
                     continue;
                 }

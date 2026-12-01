@@ -32,8 +32,7 @@ use crate::ed2k::encoder::Ed2kEncoder;
 use crate::ed2k::error::Ed2kEncodeError;
 use crate::ed2k::limits::Ed2kLimits;
 use crate::ed2k::opcodes::{
-    OP_ASKSHAREDDENIEDANS, OP_ASKSHAREDDIRSANS, OP_ASKSHAREDFILESDIRANS,
-    OP_ASKSHAREDFILESANSWER,
+    OP_ASKSHAREDDENIEDANS, OP_ASKSHAREDDIRSANS, OP_ASKSHAREDFILESANSWER, OP_ASKSHAREDFILESDIRANS,
 };
 use crate::ed2k::protocol::PR_ED2K;
 use crate::ed2k::server::OfferedFile;
@@ -258,7 +257,7 @@ pub fn decode_ask_files_dir(payload: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ed2k::tags::{TAG_SPECIAL_NAME, TAG_SPECIAL_FILESIZE};
+    use crate::ed2k::tags::{TAG_SPECIAL_FILESIZE, TAG_SPECIAL_NAME};
 
     fn entry(hash: u8, id: u32, port: u16, name: &str, size: u64, large64: bool) -> OfferedFile {
         let size_tag = if large64 {
@@ -331,7 +330,10 @@ mod tests {
 
     #[test]
     fn ask_files_dir_decode() {
-        assert_eq!(decode_ask_files_dir(&[4, 0, b't', b'e', b's', b't']), Some("test".into()));
+        assert_eq!(
+            decode_ask_files_dir(&[4, 0, b't', b'e', b's', b't']),
+            Some("test".into())
+        );
         assert_eq!(decode_ask_files_dir(&[9, 0, b's']), None);
         assert_eq!(decode_ask_files_dir(&[]), None);
         // Se toleran bytes sobrantes al final (eMule ASSERT solo en debug).

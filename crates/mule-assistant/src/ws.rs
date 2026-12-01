@@ -81,10 +81,7 @@ pub async fn serve_ws(
         .map_err(|e| AssistantError::Transport(format!("serve WS : {e}")))
 }
 
-async fn ws_upgrade(
-    ws: WebSocketUpgrade,
-    State(state): State<Arc<WsState>>,
-) -> impl IntoResponse {
+async fn ws_upgrade(ws: WebSocketUpgrade, State(state): State<Arc<WsState>>) -> impl IntoResponse {
     ws.on_upgrade(move |socket| handle_socket(socket, state))
 }
 
@@ -114,7 +111,12 @@ async fn handle_socket(socket: WebSocket, state: Arc<WsState>) {
         let req: Value = match serde_json::from_str(&text) {
             Ok(v) => v,
             Err(e) => {
-                send_error(&out_tx, Value::Null, -32700, &format!("JSON illisible : {e}"));
+                send_error(
+                    &out_tx,
+                    Value::Null,
+                    -32700,
+                    &format!("JSON illisible : {e}"),
+                );
                 continue;
             }
         };
@@ -178,11 +180,21 @@ async fn handle_chat(
     {
         let c = conn.lock().await;
         if !c.authenticated {
-            send_error(out, id, -32002, "authentification requise (assistant.hello)");
+            send_error(
+                out,
+                id,
+                -32002,
+                "authentification requise (assistant.hello)",
+            );
             return;
         }
         if c.turn.is_some() {
-            send_error(out, id, -32003, "un tour est déjà en cours — annuler d'abord");
+            send_error(
+                out,
+                id,
+                -32003,
+                "un tour est déjà en cours — annuler d'abord",
+            );
             return;
         }
     }
@@ -261,10 +273,18 @@ async fn handle_confirm(
     params: &Value,
 ) {
     if !conn.lock().await.authenticated {
-        send_error(out, id, -32002, "authentification requise (assistant.hello)");
+        send_error(
+            out,
+            id,
+            -32002,
+            "authentification requise (assistant.hello)",
+        );
         return;
     }
-    let allow = params.get("allow").and_then(|a| a.as_bool()).unwrap_or(false);
+    let allow = params
+        .get("allow")
+        .and_then(|a| a.as_bool())
+        .unwrap_or(false);
     let responder = conn.lock().await.pending_confirm.take();
     match responder {
         Some(tx) => {
@@ -284,7 +304,12 @@ async fn handle_cancel(
     id: Value,
 ) {
     if !conn.lock().await.authenticated {
-        send_error(out, id, -32002, "authentification requise (assistant.hello)");
+        send_error(
+            out,
+            id,
+            -32002,
+            "authentification requise (assistant.hello)",
+        );
         return;
     }
     let handle = conn.lock().await.turn.take();

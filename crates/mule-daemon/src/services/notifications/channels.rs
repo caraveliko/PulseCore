@@ -109,7 +109,11 @@ pub async fn send_telegram(
         ));
     }
 
-    let url = format!("{}/bot{}/sendMessage", api_base.trim_end_matches('/'), token);
+    let url = format!(
+        "{}/bot{}/sendMessage",
+        api_base.trim_end_matches('/'),
+        token
+    );
     let payload = build_telegram_payload(chat_id, record);
     let body = serde_json::to_vec(&payload)
         .map_err(|e| NotificationError::Serialization(e.to_string()))?;

@@ -73,12 +73,11 @@ pub(crate) fn is_transient_accept_error(err: &std::io::Error) -> bool {
 async fn bind_dual_stack_tcp_listener(bind_addr: SocketAddr) -> Result<TcpListener, String> {
     if bind_addr.is_ipv6() && bind_addr.ip().is_unspecified() {
         let domain = socket2::Domain::IPV6;
-        let sock = socket2::Socket::new(
-            domain,
-            socket2::Type::STREAM,
-            Some(socket2::Protocol::TCP),
-        )
-        .map_err(|e| format!("Failed to create dual-stack IPv6 socket for {bind_addr}: {e}"))?;
+        let sock =
+            socket2::Socket::new(domain, socket2::Type::STREAM, Some(socket2::Protocol::TCP))
+                .map_err(|e| {
+                    format!("Failed to create dual-stack IPv6 socket for {bind_addr}: {e}")
+                })?;
         let _ = sock.set_only_v6(false);
         let _ = sock.set_reuse_address(true);
         sock.set_nonblocking(true)
@@ -162,12 +161,16 @@ impl InboundListenerService {
     /// propia política de red del listener + hash de usuario cuando `AppState` no
     /// inyectó uno (pruebas, construcción manual).
     pub(crate) fn sx_env(&self) -> crate::services::peer_session::source_exchange::SxEnv {
-        self.sx_env.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| {
-            crate::services::peer_session::source_exchange::SxEnv::new(
-                (*self.network_policy).clone(),
-                *self.user_hash.read().unwrap_or_else(|e| e.into_inner()),
-            )
-        })
+        self.sx_env
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .unwrap_or_else(|| {
+                crate::services::peer_session::source_exchange::SxEnv::new(
+                    (*self.network_policy).clone(),
+                    *self.user_hash.read().unwrap_or_else(|e| e.into_inner()),
+                )
+            })
     }
 
     /// Vista de identidad eD2K local para las autocomprobaciones de `CanAddSource` (eMule
@@ -180,7 +183,12 @@ impl InboundListenerService {
         use crate::services::peer_session::source_exchange::SxLocalIds;
         // `CKademlia::IsConnected() && !IsFirewalled()` — socket UDP
         // activo + prueba de cortafuegos positiva.
-        let kad_udp_svc = { self.kad_udp.read().unwrap_or_else(|e| e.into_inner()).clone() };
+        let kad_udp_svc = {
+            self.kad_udp
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+        };
         let kad_open = match kad_udp_svc {
             Some(svc) => {
                 let snap = svc.get_snapshot().await;
@@ -190,12 +198,15 @@ impl InboundListenerService {
                     fw.status
                 };
                 snap.is_active
-                    && fw_status
-                        == crate::services::kad_udp::types::UdpFirewallStatus::Open
+                    && fw_status == crate::services::kad_udp::types::UdpFirewallStatus::Open
             }
             None => false,
         };
-        let session = self.server_session.read().unwrap_or_else(|e| e.into_inner()).clone();
+        let session = self
+            .server_session
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         match session {
             Some(sm) => {
                 let snap = sm.snapshot().await;
@@ -268,7 +279,10 @@ impl InboundListenerService {
         &mut self,
         server_session: crate::services::server_session::ServerSessionManager,
     ) {
-        *self.server_session.write().unwrap_or_else(|e| e.into_inner()) = Some(server_session);
+        *self
+            .server_session
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Some(server_session);
     }
 
     /// Inyecta el servicio de identidad local para poder firmar desafíos entrantes.
@@ -280,7 +294,10 @@ impl InboundListenerService {
     /// rotación de clave (`identity.rotate` / `identityRotationHours`).
     pub fn set_identity_material(&self, user_hash: [u8; 16], sui_pubkey_der: Option<Vec<u8>>) {
         *self.user_hash.write().unwrap_or_else(|e| e.into_inner()) = user_hash;
-        *self.sui_pubkey_der.write().unwrap_or_else(|e| e.into_inner()) = sui_pubkey_der;
+        *self
+            .sui_pubkey_der
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = sui_pubkey_der;
     }
 
     /// Activa/desactiva el modo paranoide (pares ofuscados + SUI verificados
@@ -500,7 +517,13 @@ mod tests {
 
         #[cfg(unix)]
         {
-            for errno in [ERRNO_EMFILE, ERRNO_ENFILE, ERRNO_ENOMEM, ERRNO_ENOBUFS, ERRNO_EPROTO] {
+            for errno in [
+                ERRNO_EMFILE,
+                ERRNO_ENFILE,
+                ERRNO_ENOMEM,
+                ERRNO_ENOBUFS,
+                ERRNO_EPROTO,
+            ] {
                 let err = std::io::Error::from_raw_os_error(errno);
                 assert!(
                     is_transient_accept_error(&err),

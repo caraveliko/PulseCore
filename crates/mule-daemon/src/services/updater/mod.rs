@@ -51,14 +51,20 @@ mod tests {
         assert_eq!(manifest.version, "0.3.1");
         assert_eq!(manifest.channel, "stable");
 
-        let win_target = manifest.resolve_target("x86_64-pc-windows-msvc").expect("Target Windows presente");
+        let win_target = manifest
+            .resolve_target("x86_64-pc-windows-msvc")
+            .expect("Target Windows presente");
         assert_eq!(win_target.size, 1024);
         assert_eq!(win_target.url, "https://example.com/mule-windows.zip");
 
-        let linux_target = manifest.resolve_target("x86_64-unknown-linux-gnu").expect("Target Linux presente");
+        let linux_target = manifest
+            .resolve_target("x86_64-unknown-linux-gnu")
+            .expect("Target Linux presente");
         assert_eq!(linux_target.size, 2048);
 
-        assert!(manifest.resolve_target("arm-unknown-linux-gnueabi").is_none());
+        assert!(manifest
+            .resolve_target("arm-unknown-linux-gnueabi")
+            .is_none());
     }
 
     #[test]
@@ -99,7 +105,8 @@ mod tests {
     fn test_ed25519_verification_offline() {
         let rng = SystemRandom::new();
         let pkcs8_doc = Ed25519KeyPair::generate_pkcs8(&rng).expect("Generación PKCS8 de prueba");
-        let key_pair = Ed25519KeyPair::from_pkcs8(pkcs8_doc.as_ref()).expect("Par de claves Ed25519");
+        let key_pair =
+            Ed25519KeyPair::from_pkcs8(pkcs8_doc.as_ref()).expect("Par de claves Ed25519");
 
         let public_key_bytes = key_pair.public_key().as_ref();
         let pubkey_hex = hex::encode(public_key_bytes);
@@ -111,19 +118,28 @@ mod tests {
 
         // Caso 1: Todo correcto
         let res = verify_payload(payload, &expected_sha256, &sig_hex, &pubkey_hex);
-        assert!(res.is_ok(), "La verificación criptográfica debió ser satisfactoria");
+        assert!(
+            res.is_ok(),
+            "La verificación criptográfica debió ser satisfactoria"
+        );
 
         // Caso 2: Hash SHA-256 manipulado
         let bad_sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
         let res_bad_hash = verify_payload(payload, bad_sha256, &sig_hex, &pubkey_hex);
-        assert!(matches!(res_bad_hash, Err(UpdaterError::ChecksumMismatch { .. })));
+        assert!(matches!(
+            res_bad_hash,
+            Err(UpdaterError::ChecksumMismatch { .. })
+        ));
 
         // Caso 3: Firma alterada
         let mut tampered_sig = sig.as_ref().to_vec();
         tampered_sig[0] ^= 0xFF;
         let tampered_sig_hex = hex::encode(tampered_sig);
         let res_bad_sig = verify_payload(payload, &expected_sha256, &tampered_sig_hex, &pubkey_hex);
-        assert!(matches!(res_bad_sig, Err(UpdaterError::CryptographicSignatureInvalid)));
+        assert!(matches!(
+            res_bad_sig,
+            Err(UpdaterError::CryptographicSignatureInvalid)
+        ));
     }
 
     #[test]
@@ -196,7 +212,10 @@ mod tests {
             Err(UpdaterError::EmptyPayload)
         ));
         assert!(matches!(
-            validate_executable_for_triple(b"no-soy-un-ejecutable-valido-1234", "x86_64-unknown-linux-gnu"),
+            validate_executable_for_triple(
+                b"no-soy-un-ejecutable-valido-1234",
+                "x86_64-unknown-linux-gnu"
+            ),
             Err(UpdaterError::InvalidExecutableFormat(_))
         ));
         assert!(matches!(
@@ -227,7 +246,10 @@ mod tests {
         payload.extend_from_slice(b"cuerpo-compilado-nuevo");
         let good_sha = compute_sha256_hex(&payload);
 
-        let svc = UpdaterService::new("http://127.0.0.1/manifest.json".to_string(), "0.4.0".to_string());
+        let svc = UpdaterService::new(
+            "http://127.0.0.1/manifest.json".to_string(),
+            "0.4.0".to_string(),
+        );
 
         // Suma SHA-256 incorrecta debe abortar sin tocar el binario previo
         let bad_res = svc
@@ -239,7 +261,10 @@ mod tests {
                 UpdateManifest::current_platform_triple(),
             )
             .await;
-        assert!(matches!(bad_res, Err(UpdaterError::ChecksumMismatch { .. })));
+        assert!(matches!(
+            bad_res,
+            Err(UpdaterError::ChecksumMismatch { .. })
+        ));
         assert_eq!(std::fs::read(&target_exe).unwrap(), b"binario-anterior");
 
         // Suma SHA-256 correcta sustituye atómicamente el ejecutable
@@ -262,7 +287,11 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = std::fs::metadata(&target_exe).unwrap().permissions().mode();
-            assert_eq!(mode & 0o111, 0o111, "El binario debe conservar permisos ejecutables");
+            assert_eq!(
+                mode & 0o111,
+                0o111,
+                "El binario debe conservar permisos ejecutables"
+            );
         }
     }
 
@@ -288,7 +317,10 @@ mod tests {
         let mut new_bin = make_elf64_header(ELF_MACHINE_X86_64);
         new_bin.extend_from_slice(b"v2-experimental");
 
-        let svc = UpdaterService::new("http://127.0.0.1/manifest.json".to_string(), "0.4.0".to_string());
+        let svc = UpdaterService::new(
+            "http://127.0.0.1/manifest.json".to_string(),
+            "0.4.0".to_string(),
+        );
         svc.stage_and_apply_local_binary_to_target(
             &new_bin,
             None,
@@ -352,7 +384,10 @@ mod tests {
 
     #[tokio::test]
     async fn test_updater_channel_switch_and_validation() {
-        let svc = UpdaterService::new("http://127.0.0.1/manifest.json".to_string(), "0.4.7-beta.1".to_string());
+        let svc = UpdaterService::new(
+            "http://127.0.0.1/manifest.json".to_string(),
+            "0.4.7-beta.1".to_string(),
+        );
         assert_eq!(svc.get_channel().await, "stable");
 
         let ch = svc.set_channel("beta").await.expect("cambio a beta");

@@ -65,7 +65,10 @@ fn test_encode_server_login_request_emule_wire_layout() {
     assert_eq!(&p[pos..pos + 4], &[0x03, 0x01, 0x00, 0x20]);
     pos += 4;
     let flags = u32::from_le_bytes([p[pos], p[pos + 1], p[pos + 2], p[pos + 3]]);
-    assert_eq!(flags, SRVCAP_ZLIB | SRVCAP_NEWTAGS | SRVCAP_LARGEFILES | SRVCAP_UNICODE);
+    assert_eq!(
+        flags,
+        SRVCAP_ZLIB | SRVCAP_NEWTAGS | SRVCAP_LARGEFILES | SRVCAP_UNICODE
+    );
     pos += 4;
     // Tag 4 — CT_EMULE_VERSION (uint32, id 0xFB) = 0.70a eMule packing.
     assert_eq!(&p[pos..pos + 4], &[0x03, 0x01, 0x00, 0xFB]);
@@ -85,8 +88,12 @@ fn test_encode_server_login_request_emule_wire_layout() {
     let flags = u32::from_le_bytes([p[base], p[base + 1], p[base + 2], p[base + 3]]);
     assert_eq!(
         flags,
-        SRVCAP_ZLIB | SRVCAP_NEWTAGS | SRVCAP_LARGEFILES | SRVCAP_UNICODE
-            | SRVCAP_SUPPORTCRYPT | SRVCAP_REQUESTCRYPT
+        SRVCAP_ZLIB
+            | SRVCAP_NEWTAGS
+            | SRVCAP_LARGEFILES
+            | SRVCAP_UNICODE
+            | SRVCAP_SUPPORTCRYPT
+            | SRVCAP_REQUESTCRYPT
     );
 }
 
@@ -215,15 +222,36 @@ fn test_encode_search_query() {
     // Búsqueda filtrada por tipo de archivo eD2K (FT_FILETYPE = "Video")
     let mut video_query = SearchQuery::new("matrix");
     video_query.file_type = Some("Video".to_string());
-    let video_pkt = video_query.encode(&limits).expect("codificar búsqueda Video");
+    let video_pkt = video_query
+        .encode(&limits)
+        .expect("codificar búsqueda Video");
     assert_eq!(video_pkt.protocol, PR_ED2K);
     assert_eq!(video_pkt.opcode, OP_SEARCHREQUEST);
     assert_eq!(
         video_pkt.payload.as_ref(),
         &[
-            0x00, 0x00, // AND
-            0x01, 0x06, 0x00, b'm', b'a', b't', b'r', b'i', b'x', // término
-            0x02, 0x05, 0x00, b'V', b'i', b'd', b'e', b'o', 0x01, 0x00, TAG_SPECIAL_FILETYPE,
+            0x00,
+            0x00, // AND
+            0x01,
+            0x06,
+            0x00,
+            b'm',
+            b'a',
+            b't',
+            b'r',
+            b'i',
+            b'x', // término
+            0x02,
+            0x05,
+            0x00,
+            b'V',
+            b'i',
+            b'd',
+            b'e',
+            b'o',
+            0x01,
+            0x00,
+            TAG_SPECIAL_FILETYPE,
         ]
     );
 }
@@ -514,9 +542,16 @@ fn test_offer_files_highid_vs_lowid_and_large_file() {
     // Archivo grande omitido sin el indicador LARGEFILES, enviado con etiquetas de tamaño divididas en caso contrario.
     let big = 5_000_000_000u64;
     assert!(OfferedFile::for_server([1u8; 16], "big.iso", big, 0, 0, 0, false).is_none());
-    let of =
-        OfferedFile::for_server([1u8; 16], "big.iso", big, 0, 0, SRV_TCPFLG_LARGEFILES, false)
-            .unwrap();
+    let of = OfferedFile::for_server(
+        [1u8; 16],
+        "big.iso",
+        big,
+        0,
+        0,
+        SRV_TCPFLG_LARGEFILES,
+        false,
+    )
+    .unwrap();
     assert_eq!(of.tags.len(), 4); // name + size lo + size hi + type
 }
 
@@ -541,9 +576,16 @@ fn test_offer_files_partial_marker() {
     assert_eq!(partial.client_id, 0xFCFCFCFC);
     assert_eq!(partial.client_port, 0xFCFC);
 
-    let partial_legacy =
-        OfferedFile::for_server([2u8; 16], "ongoing.bin", 2_000_000, 20_000_000, 4662, 0, true)
-            .unwrap();
+    let partial_legacy = OfferedFile::for_server(
+        [2u8; 16],
+        "ongoing.bin",
+        2_000_000,
+        20_000_000,
+        4662,
+        0,
+        true,
+    )
+    .unwrap();
     assert_eq!(partial_legacy.client_id, 20_000_000);
     assert_eq!(partial_legacy.client_port, 4662);
 }

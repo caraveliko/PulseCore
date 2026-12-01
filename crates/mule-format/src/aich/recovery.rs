@@ -179,10 +179,7 @@ pub fn create_part_recovery_data(
 /// `GetTheoreticalAICHPartHashCount` de eMule produce ningún conjunto de partes AICH para
 /// archivos de a lo sumo una parte eD2K, por lo que se devuelve un `Vec` vacío en ese
 /// caso (los llamadores omiten entonces el bit de opción `0x02` en el cable).
-pub fn aich_part_hashes(
-    root: &AichNode,
-    file_size: u64,
-) -> Result<Vec<AichHash>, FormatError> {
+pub fn aich_part_hashes(root: &AichNode, file_size: u64) -> Result<Vec<AichHash>, FormatError> {
     if file_size <= ED2K_PART_SIZE as u64 {
         return Ok(Vec::new());
     }

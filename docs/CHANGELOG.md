@@ -5,6 +5,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+- **Eliminación de red P2P de torrent y motor híbrido (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-mcp`, `web`)**:
+  - Eliminación del motor híbrido (`services/hybrid`, `rpc/handlers/hybrid.rs`, `hybrid_index.rs`, `dht_crawler`, `hybrid_io.rs`, `emule_hybrid_status` y `#tab-hybrid` en WebUI).
+  - Simplificación de `mule-torrent` para conservar exclusivamente la descarga de enlaces `magnet:` (rechazo de `.torrent` y pausa automática al completar para evitar *seeding*).
+- **Refactorización estructural y calidad de código (`mule-daemon`, `mule-protocol`, `mule-assistant`, `mule-test-support`)**:
+  - División de `services/organizer.rs` (2 343 líneas) en submódulos cohesivos (`naming.rs`, `fs_ops.rs`, `nfo.rs`, `service.rs`, `tests.rs`) y de `rpc/handlers/settings/mod.rs` (1 652 líneas) en `get.rs`, `set.rs` y `ports.rs`.
+  - Migración de errores `String` a tipos con `thiserror` en `hole_punch.rs` (`HolePunchError`) y `subtitles/srt.rs` (`SrtError`).
+  - Estandarización de formato con `cargo fmt --all` y corrección de todos los avisos `rustdoc` (`RUSTDOCFLAGS="-D warnings" cargo doc`).
+
 ## [0.4.6] - 2026-11-22
 
 - **Control Inteligente de Subida (Fases 1 y 2) (`mule-daemon`, `mule-torrent`, `web`)**:

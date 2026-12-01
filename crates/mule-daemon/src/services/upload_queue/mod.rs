@@ -9,17 +9,16 @@ use tokio::sync::{broadcast, Mutex};
 
 use crate::services::DaemonEvent;
 
-
 mod lifecycle;
 mod scoring;
-mod types;
 #[cfg(test)]
 mod tests;
+mod types;
 
+use types::UploadSpeedProbe;
 pub use types::{
     file_prio_num, QueuedUpload, UdpRankLookup, UploadSessionSnapshot, UploadSlotState,
 };
-use types::UploadSpeedProbe;
 
 /// Número máximo de peticiones de subida en cola.
 /// Valor predeterminado de eMule 0.72a `QueueSize` (100 × QueueSizePref 50).
@@ -196,9 +195,7 @@ impl UploadManager {
             pending_bans: Arc::new(Mutex::new(Vec::new())),
             rotation_grace: Arc::new(Mutex::new(std::collections::HashMap::new())),
             shared_hashes: Arc::new(std::sync::RwLock::new(None)),
-            auto_up_prio: Arc::new(std::sync::RwLock::new(
-                std::collections::HashMap::new(),
-            )),
+            auto_up_prio: Arc::new(std::sync::RwLock::new(std::collections::HashMap::new())),
         }
     }
 
@@ -642,8 +639,8 @@ impl UploadManager {
             return Err(format!("Upload queue full ({hard_limit} max)"));
         }
         if q.len() >= soft_limit && !self.is_friend(client_key) {
-            let avg: u64 = q.iter().map(|e| e.combined_prio_credit()).sum::<u64>()
-                / q.len().max(1) as u64;
+            let avg: u64 =
+                q.iter().map(|e| e.combined_prio_credit()).sum::<u64>() / q.len().max(1) as u64;
             let mine = 10
                 * self.resolve_file_prio_num(&active, file_hash, file_prio) as u64
                 * mult_bps as u64
@@ -657,15 +654,26 @@ impl UploadManager {
         // la misma IP en cola o activos (`cSameIP >= 3` +
         // `GetClientsFromIP >= 3`). La IP se extrae de `client_address`
         // mediante `rsplit_once(':')` para admitir direcciones IPv6 entre corchetes.
-        let req_ip = client_address.rsplit_once(':').map(|(h, _)| h).unwrap_or("");
+        let req_ip = client_address
+            .rsplit_once(':')
+            .map(|(h, _)| h)
+            .unwrap_or("");
         if !req_ip.is_empty() {
             let same_ip = q
                 .iter()
-                .filter(|e| e.client_address.rsplit_once(':').is_some_and(|(h, _)| h == req_ip))
+                .filter(|e| {
+                    e.client_address
+                        .rsplit_once(':')
+                        .is_some_and(|(h, _)| h == req_ip)
+                })
                 .count()
                 + active
                     .values()
-                    .filter(|s| s.client_address.rsplit_once(':').is_some_and(|(h, _)| h == req_ip))
+                    .filter(|s| {
+                        s.client_address
+                            .rsplit_once(':')
+                            .is_some_and(|(h, _)| h == req_ip)
+                    })
                     .count();
             if same_ip >= MAX_SAME_IP_QUEUED {
                 return Err("Too many clients from the same IP".to_string());
@@ -712,5 +720,4 @@ impl UploadManager {
 
         Ok((UploadSlotState::Waiting, Some(rank)))
     }
-
 }

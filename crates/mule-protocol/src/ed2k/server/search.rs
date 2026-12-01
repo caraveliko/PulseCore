@@ -105,7 +105,12 @@ impl SearchQuery {
             filter_leaves.push(leaf);
         }
 
-        if let Some(ft) = self.file_type.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(ft) = self
+            .file_type
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             let ft_bytes = ft.as_bytes();
             if ft_bytes.len() > limits.max_string_bytes {
                 return Err(Ed2kEncodeError::new(

@@ -15,8 +15,7 @@ pub fn upsert_servers(db: &mut Database, servers: &[Ed2kServer]) -> Result<usize
 }
 
 pub fn list_servers(db: &Database) -> Result<Vec<Ed2kServer>, DaemonError> {
-    db.list_servers()
-        .map_err(db_err("listing servers"))
+    db.list_servers().map_err(db_err("listing servers"))
 }
 
 pub fn set_server_enabled(
@@ -29,13 +28,11 @@ pub fn set_server_enabled(
 }
 
 pub fn delete_server(db: &mut Database, address: &str) -> Result<bool, DaemonError> {
-    db.delete_server(address)
-        .map_err(db_err("deleting server"))
+    db.delete_server(address).map_err(db_err("deleting server"))
 }
 
 pub fn clear_servers(db: &mut Database) -> Result<usize, DaemonError> {
-    db.clear_servers()
-        .map_err(db_err("clearing servers"))
+    db.clear_servers().map_err(db_err("clearing servers"))
 }
 
 pub fn upsert_peer_sources(
@@ -213,8 +210,14 @@ pub fn upsert_verified_peer_pubkey(
     verified_at_unix_ms: i64,
     last_ip: Option<&str>,
 ) -> Result<(), DaemonError> {
-    db.upsert_verified_peer_pubkey(user_hash, pubkey_der, pubkey_hash, verified_at_unix_ms, last_ip)
-        .map_err(db_err("upserting cached SUI pubkey"))
+    db.upsert_verified_peer_pubkey(
+        user_hash,
+        pubkey_der,
+        pubkey_hash,
+        verified_at_unix_ms,
+        last_ip,
+    )
+    .map_err(db_err("upserting cached SUI pubkey"))
 }
 
 /// Recupera la clave pública SUI cacheada para un `user_hash`.
@@ -243,10 +246,7 @@ pub fn store_aich_part_hashes(
 }
 
 /// Carga los hashes de partes AICH persistidos para un hash de archivo.
-pub fn load_aich_part_hashes(
-    db: &Database,
-    file_hash: &str,
-) -> Result<Vec<[u8; 20]>, DaemonError> {
+pub fn load_aich_part_hashes(db: &Database, file_hash: &str) -> Result<Vec<[u8; 20]>, DaemonError> {
     db.load_aich_part_hashes(file_hash)
         .map_err(db_err("loading AICH part hashes"))
 }

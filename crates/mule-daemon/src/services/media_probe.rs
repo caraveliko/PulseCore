@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -8,7 +9,6 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 use std::time::UNIX_EPOCH;
-use serde::{Deserialize, Serialize};
 
 /// Tamaño máximo de la cabecera binaria inspeccionada como respaldo sin `ffprobe` (256 KiB).
 const HEADER_PROBE_BYTES: usize = 256 * 1024;
@@ -127,7 +127,10 @@ pub async fn probe_video_files_bounded(
             (id, info)
         }
     });
-    futures_util::future::join_all(futs).await.into_iter().collect()
+    futures_util::future::join_all(futs)
+        .await
+        .into_iter()
+        .collect()
 }
 
 /// Versión síncrona de la inspección multimedia (utilizable directamente desde un contexto `spawn_blocking`).
@@ -191,8 +194,10 @@ fn is_spanish_tag(lang: &str, title: &str) -> bool {
     if t.contains("latino") && !t.contains("castellano") && !t.contains("españa") {
         return false;
     }
-    matches!(l.as_str(), "spa" | "es" | "esp" | "es-es" | "castellano" | "spanish")
-        || t.contains("castellano")
+    matches!(
+        l.as_str(),
+        "spa" | "es" | "esp" | "es-es" | "castellano" | "spanish"
+    ) || t.contains("castellano")
         || t.contains("español")
         || t.contains("espanol")
         || t.contains("spanish")
@@ -511,9 +516,12 @@ fn probe_via_binary_header(path: &Path) -> Option<MediaProbeInfo> {
         None
     };
 
-    let has_es_sub_codec = header_ascii.contains("S_TEXT/UTF8") || header_ascii.contains("S_HDMV/PGS");
+    let has_es_sub_codec =
+        header_ascii.contains("S_TEXT/UTF8") || header_ascii.contains("S_HDMV/PGS");
     let lower_ascii = header_ascii.to_lowercase();
-    let has_es = lower_ascii.contains("castellano") || lower_ascii.contains("spanish") || lower_ascii.contains("spa");
+    let has_es = lower_ascii.contains("castellano")
+        || lower_ascii.contains("spanish")
+        || lower_ascii.contains("spa");
     let has_en = lower_ascii.contains("english") || lower_ascii.contains("eng");
 
     let mut audio_langs = Vec::new();
@@ -576,9 +584,18 @@ mod tests {
         assert_eq!(info.detected_language_profile, "Dual");
         assert!(info.has_spanish_audio);
 
-        assert_eq!(classify_resolution(Some(3840), Some(1600), "movie.mkv"), "2160p");
-        assert_eq!(classify_resolution(Some(1920), Some(800), "movie.mkv"), "1080p");
-        assert_eq!(classify_resolution(Some(1280), Some(536), "movie.mkv"), "720p");
+        assert_eq!(
+            classify_resolution(Some(3840), Some(1600), "movie.mkv"),
+            "2160p"
+        );
+        assert_eq!(
+            classify_resolution(Some(1920), Some(800), "movie.mkv"),
+            "1080p"
+        );
+        assert_eq!(
+            classify_resolution(Some(1280), Some(536), "movie.mkv"),
+            "720p"
+        );
         assert_eq!(classify_resolution(Some(720), Some(404), "movie.mkv"), "SD");
     }
 
@@ -621,7 +638,9 @@ mod tests {
             .map(|idx| {
                 (
                     format!("ep-{idx}"),
-                    std::path::PathBuf::from(format!("/nonexistent/Serie.S01E{idx:02}.1080p.Castellano.mkv")),
+                    std::path::PathBuf::from(format!(
+                        "/nonexistent/Serie.S01E{idx:02}.1080p.Castellano.mkv"
+                    )),
                 )
             })
             .collect();
@@ -631,4 +650,3 @@ mod tests {
         assert!(res["ep-6"].has_spanish_audio);
     }
 }
-

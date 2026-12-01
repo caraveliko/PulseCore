@@ -9,10 +9,10 @@ use super::error::{Ed2kEncodeError, Ed2kErrorKind};
 use super::limits::Ed2kLimits;
 use super::packet::{
     Ed2kAichAnswer, Ed2kAichFileHashReq, Ed2kAichFileHashRes, Ed2kAichRequest, Ed2kEmuleInfo,
-    Ed2kFileReqAnsNoFile, Ed2kFileStatus, Ed2kFileStatusReq, Ed2kHashSetAnswer,
-    Ed2kHashSetAnswer2, Ed2kHashSetReq, Ed2kHashSetReq2,
-    Ed2kHello, Ed2kHelloAnswer, Ed2kMessage, Ed2kPublicKey, Ed2kRequestParts, Ed2kRequestPartsI64,
-    Ed2kSecIdentState, Ed2kSendingPart, Ed2kSendingPartI64, Ed2kSignature,
+    Ed2kFileReqAnsNoFile, Ed2kFileStatus, Ed2kFileStatusReq, Ed2kHashSetAnswer, Ed2kHashSetAnswer2,
+    Ed2kHashSetReq, Ed2kHashSetReq2, Ed2kHello, Ed2kHelloAnswer, Ed2kMessage, Ed2kPublicKey,
+    Ed2kRequestParts, Ed2kRequestPartsI64, Ed2kSecIdentState, Ed2kSendingPart, Ed2kSendingPartI64,
+    Ed2kSignature,
 };
 use super::profile::Ed2kCompatibilityProfile;
 use super::tags::{Ed2kTag, RawTag, TagName};
@@ -47,10 +47,10 @@ pub use security::{encode_public_key, encode_secident_state, encode_signature};
 pub use tags::{encode_raw_tag, encode_tag, encode_tag_name};
 pub use transfers::{
     encode_compressed_part, encode_compressed_part_i64, encode_file_req_ans_no_file,
-    encode_file_status,
-    encode_file_status_req, encode_file_status_req_with_opcode, encode_hashset_answer,
-    encode_hashset_request, encode_req_filename, encode_request_parts, encode_request_parts_i64,
-    encode_request_parts_with_opcode, encode_sending_part, encode_sending_part_i64,
+    encode_file_status, encode_file_status_req, encode_file_status_req_with_opcode,
+    encode_hashset_answer, encode_hashset_request, encode_req_filename, encode_request_parts,
+    encode_request_parts_i64, encode_request_parts_with_opcode, encode_sending_part,
+    encode_sending_part_i64,
 };
 
 /// Codificador determinista de red para mensajes históricos del protocolo eD2K.

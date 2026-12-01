@@ -9,7 +9,9 @@ use tracing::info;
 use crate::services::notifications::{
     NotificationCategory, NotificationEventInput, NotificationKind, NotificationSeverity,
 };
-use crate::services::{AutoGrabber, IndexerAggregator, MediaCleaner, MediaOrganizer, SubtitleService};
+use crate::services::{
+    AutoGrabber, IndexerAggregator, MediaCleaner, MediaOrganizer, SubtitleService,
+};
 use crate::state::AppState;
 
 /// Número máximo de títulos incluidos de forma explícita en el resumen de biblioteca lista.
@@ -51,7 +53,10 @@ async fn emit_media_ready_notification(
     };
 
     let (title, body) = if titles.len() == 1 {
-        ("Listo para ver".to_string(), format!("{}{sub_suffix}", titles[0]))
+        (
+            "Listo para ver".to_string(),
+            format!("{}{sub_suffix}", titles[0]),
+        )
     } else {
         let preview: Vec<&str> = titles
             .iter()
@@ -147,7 +152,8 @@ impl MediaAutomation {
             tokio::time::sleep(Duration::from_secs(45)).await;
 
             let mut ticker = tokio::time::interval(Duration::from_secs(3600));
-            let mut autograb_ticker = tokio::time::interval(Duration::from_secs(AUTO_GRAB_TICK_SECS));
+            let mut autograb_ticker =
+                tokio::time::interval(Duration::from_secs(AUTO_GRAB_TICK_SECS));
             autograb_ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             let mut cycle_counter: u32 = 0;
 

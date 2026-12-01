@@ -181,8 +181,7 @@ impl Pc26Initiator {
             }
         };
 
-        let mut client_hello =
-            Vec::with_capacity(CLIENT_HELLO_BASE_LEN + mlkem_ek_bytes.len());
+        let mut client_hello = Vec::with_capacity(CLIENT_HELLO_BASE_LEN + mlkem_ek_bytes.len());
         client_hello.push(PC26_HANDSHAKE_VERSION);
         client_hello.push(suite.wire_id());
         client_hello.extend_from_slice(x25519_pub.as_ref());
@@ -210,8 +209,7 @@ impl Pc26Initiator {
             return Err(Pc26Error::UnsupportedVersion(version));
         }
         let selected_suite = Pc26Suite::from_wire_id(server_hello[1])?;
-        let server_x25519_pub =
-            &server_hello[2..2 + PC26_X25519_PUB_LEN];
+        let server_x25519_pub = &server_hello[2..2 + PC26_X25519_PUB_LEN];
         let rest = &server_hello[SERVER_HELLO_BASE_LEN..];
 
         match (self.offered_suite, selected_suite) {
@@ -238,19 +236,17 @@ impl Pc26Initiator {
         ikm.extend_from_slice(&ss_x25519);
 
         if selected_suite == Pc26Suite::HybridMlKem768ChaCha20Poly1305 {
-            let dk = self.mlkem_dk.as_ref().ok_or(Pc26Error::InvalidSuiteNegotiation)?;
+            let dk = self
+                .mlkem_dk
+                .as_ref()
+                .ok_or(Pc26Error::InvalidSuiteNegotiation)?;
             let ct = Ciphertext::<MlKem768>::try_from(rest)
                 .map_err(|_| Pc26Error::InvalidMlKemMaterial)?;
             let ss_pq = dk.decapsulate(&ct);
             ikm.extend_from_slice(ss_pq.as_slice());
         }
 
-        derive_session_keys(
-            selected_suite,
-            &self.client_hello_bytes,
-            server_hello,
-            &ikm,
-        )
+        derive_session_keys(selected_suite, &self.client_hello_bytes, server_hello, &ikm)
     }
 }
 
@@ -271,8 +267,7 @@ impl Pc26Responder {
             return Err(Pc26Error::UnsupportedVersion(version));
         }
         let offered_suite = Pc26Suite::from_wire_id(client_hello[1])?;
-        let client_x25519_pub =
-            &client_hello[2..2 + PC26_X25519_PUB_LEN];
+        let client_x25519_pub = &client_hello[2..2 + PC26_X25519_PUB_LEN];
         let ek_slice = &client_hello[CLIENT_HELLO_BASE_LEN..];
 
         let selected_suite = match offered_suite {
@@ -316,8 +311,8 @@ impl Pc26Responder {
         let ct_bytes = if selected_suite == Pc26Suite::HybridMlKem768ChaCha20Poly1305 {
             let ek_key = <&ml_kem::Key<EncapsulationKey768>>::try_from(ek_slice)
                 .map_err(|_| Pc26Error::InvalidMlKemMaterial)?;
-            let ek = EncapsulationKey768::new(ek_key)
-                .map_err(|_| Pc26Error::InvalidMlKemMaterial)?;
+            let ek =
+                EncapsulationKey768::new(ek_key).map_err(|_| Pc26Error::InvalidMlKemMaterial)?;
             let (ct, ss_pq) = ek.encapsulate();
             ikm.extend_from_slice(ss_pq.as_slice());
             ct.as_slice().to_vec()
@@ -337,10 +332,7 @@ impl Pc26Responder {
     }
 }
 
-fn agree_x25519(
-    priv_key: EphemeralPrivateKey,
-    peer_pub: &[u8],
-) -> Result<[u8; 32], Pc26Error> {
+fn agree_x25519(priv_key: EphemeralPrivateKey, peer_pub: &[u8]) -> Result<[u8; 32], Pc26Error> {
     let peer = UnparsedPublicKey::new(&X25519, peer_pub);
     let ss = agreement::agree_ephemeral(priv_key, &peer, |shared| {
         let mut out = [0u8; 32];
@@ -410,8 +402,8 @@ impl Pc26AeadCipher {
         direction: u8,
         raw_key: &[u8; PC26_AEAD_KEY_LEN],
     ) -> Result<Self, Pc26Error> {
-        let unbound = UnboundKey::new(&CHACHA20_POLY1305, raw_key)
-            .map_err(|_| Pc26Error::AeadFailed)?;
+        let unbound =
+            UnboundKey::new(&CHACHA20_POLY1305, raw_key).map_err(|_| Pc26Error::AeadFailed)?;
         Ok(Self {
             key: LessSafeKey::new(unbound),
             suite,
@@ -522,10 +514,7 @@ mod tests {
         let (sh, resp_keys) = Pc26Responder::accept(&ch, true).unwrap();
         let init_keys = init.finish(&sh).unwrap();
 
-        assert_eq!(
-            init_keys.suite,
-            Pc26Suite::HybridMlKem768ChaCha20Poly1305
-        );
+        assert_eq!(init_keys.suite, Pc26Suite::HybridMlKem768ChaCha20Poly1305);
         assert_eq!(init_keys.transcript_hash, resp_keys.transcript_hash);
 
         let (mut i_send, _) = init_keys.into_initiator_ciphers().unwrap();

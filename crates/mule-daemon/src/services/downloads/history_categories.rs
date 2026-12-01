@@ -6,7 +6,10 @@ use mule_core::{Database, Download, DownloadCategory, HistoryFilter, HistoryStat
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use super::{db_err, types::{now_ms, ActiveDownload}};
+use super::{
+    db_err,
+    types::{now_ms, ActiveDownload},
+};
 use crate::error::DaemonError;
 
 /// Puerta `IsRememberingCancelledFiles`/`IsRememberingDownloadedFiles` de eMule
@@ -68,8 +71,7 @@ pub fn query_history(
     db: &Database,
     filter: &HistoryFilter,
 ) -> Result<Vec<HistoryEntry>, DaemonError> {
-    db.query_history(filter)
-        .map_err(db_err("querying history"))
+    db.query_history(filter).map_err(db_err("querying history"))
 }
 
 pub fn get_history_stats(
@@ -81,8 +83,7 @@ pub fn get_history_stats(
 }
 
 pub fn clear_history(db: &mut Database) -> Result<usize, DaemonError> {
-    db.clear_history()
-        .map_err(db_err("clearing history"))
+    db.clear_history().map_err(db_err("clearing history"))
 }
 
 pub fn apply_retention_policy(
@@ -142,13 +143,11 @@ pub fn export_history(
 // ── Gestión de categorías ──────────────────────────────────────────────────
 
 pub fn list_categories(db: &Database) -> Result<Vec<DownloadCategory>, DaemonError> {
-    db.get_categories()
-        .map_err(db_err("listing categories"))
+    db.get_categories().map_err(db_err("listing categories"))
 }
 
 pub fn get_category(db: &Database, id: &str) -> Result<Option<DownloadCategory>, DaemonError> {
-    db.get_category(id)
-        .map_err(db_err("getting category"))
+    db.get_category(id).map_err(db_err("getting category"))
 }
 
 pub fn create_category(

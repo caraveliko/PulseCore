@@ -8,13 +8,13 @@ pub mod scorer;
 pub mod srt;
 pub mod sync;
 
+use flate2::read::GzDecoder;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use flate2::read::GzDecoder;
-use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
 use tracing::{info, warn};
 
 use crate::services::downloads::types::now_ms;
@@ -22,9 +22,13 @@ use crate::services::media_probe::{probe_video_file, MediaProbeInfo};
 use crate::state::AppState;
 
 use self::opensubtitles::{search_opensubtitles_combined, subtitle_http_client, RawSubtitleItem};
-use self::scorer::{score_candidate, ScorableCandidate, SubtitlePreferences, SubtitleTargetContext};
+use self::scorer::{
+    score_candidate, ScorableCandidate, SubtitlePreferences, SubtitleTargetContext,
+};
 use self::srt::{format_srt, parse_srt, sanitize_cues, validate_srt_cues};
-use self::sync::{align_cues_to_reference, extract_embedded_srt_via_ffmpeg, rescale_cues_fps, shift_cues_ms};
+use self::sync::{
+    align_cues_to_reference, extract_embedded_srt_via_ffmpeg, rescale_cues_fps, shift_cues_ms,
+};
 
 pub use self::srt::decode_subtitle_bytes;
 
@@ -221,12 +225,19 @@ impl SubtitleService {
                 let name = entry.file_name().to_string_lossy().to_string();
                 if name.starts_with(stem) {
                     let lower = name.to_lowercase();
-                    if lower.ends_with(".srt") || lower.ends_with(".vtt") || lower.ends_with(".sub") {
-                        if lower.contains(".es.") || lower.contains(".spa.") || lower.contains(".spanish.") {
+                    if lower.ends_with(".srt") || lower.ends_with(".vtt") || lower.ends_with(".sub")
+                    {
+                        if lower.contains(".es.")
+                            || lower.contains(".spa.")
+                            || lower.contains(".spanish.")
+                        {
                             if !langs.contains(&"es".to_string()) {
                                 langs.push("es".to_string());
                             }
-                        } else if lower.contains(".en.") || lower.contains(".eng.") || lower.contains(".english.") {
+                        } else if lower.contains(".en.")
+                            || lower.contains(".eng.")
+                            || lower.contains(".english.")
+                        {
                             if !langs.contains(&"en".to_string()) {
                                 langs.push("en".to_string());
                             }
@@ -265,13 +276,7 @@ impl SubtitleService {
         probe_opt: Option<&MediaProbeInfo>,
     ) -> Result<Vec<SubtitleCandidate>, String> {
         let raw_items = search_opensubtitles_combined(
-            video_path,
-            title,
-            year,
-            imdb_id,
-            is_movie,
-            season_ep,
-            lang,
+            video_path, title, year, imdb_id, is_movie, season_ep, lang,
         )
         .await;
 
@@ -385,7 +390,11 @@ impl SubtitleService {
     /// Descarga los bytes de un subtítulo, descomprime gzip si es necesario y decodifica a UTF-8.
     async fn fetch_and_decode_subtitle(download_url: &str) -> Result<String, String> {
         let client = subtitle_http_client();
-        let resp = client.get(download_url).send().await.map_err(|e| e.to_string())?;
+        let resp = client
+            .get(download_url)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
         if !resp.status().is_success() {
             return Err(format!("HTTP {} descargando subtítulo", resp.status()));
         }
@@ -429,7 +438,7 @@ impl SubtitleService {
         probe_opt: Option<&MediaProbeInfo>,
     ) -> Result<Value, String> {
         let text = Self::fetch_and_decode_subtitle(download_url).await?;
-        let mut cues = parse_srt(&text)?;
+        let mut cues = parse_srt(&text).map_err(|e| e.to_string())?;
         sanitize_cues(&mut cues, strip_hi);
 
         let owned_probe = match probe_opt {
@@ -440,7 +449,8 @@ impl SubtitleService {
             },
         };
         let duration_secs = owned_probe.as_ref().and_then(|p| p.duration_secs);
-        let report = validate_srt_cues(&cues, duration_secs, expected_lang)?;
+        let report =
+            validate_srt_cues(&cues, duration_secs, expected_lang).map_err(|e| e.to_string())?;
 
         let mut fps_rescaled = false;
         let mut aligned_offset_ms: i64 = 0;
@@ -463,7 +473,9 @@ impl SubtitleService {
             if auto_sync == AutoSyncMode::EmbeddedSub {
                 if let (Some(vp), Some(sub_idx)) = (
                     video_path,
-                    owned_probe.as_ref().and_then(|p| p.embedded_text_sub_stream),
+                    owned_probe
+                        .as_ref()
+                        .and_then(|p| p.embedded_text_sub_stream),
                 ) {
                     if let Some(ref_cues) = extract_embedded_srt_via_ffmpeg(vp, sub_idx).await {
                         let align_res = align_cues_to_reference(&mut cues, &ref_cues);
@@ -547,7 +559,7 @@ impl SubtitleService {
             .map_err(|e| format!("No se pudo leer '{}': {e}", srt_path.display()))?;
 
         let decoded = decode_subtitle_bytes(&raw_bytes);
-        let mut cues = parse_srt(&decoded)?;
+        let mut cues = parse_srt(&decoded).map_err(|e| e.to_string())?;
         let mut applied_offset_ms: i64 = 0;
         let mut fps_rescaled = false;
 
@@ -780,7 +792,9 @@ impl SubtitleService {
             }
         }
 
-        for (show_id, show_title, show_year, show_imdb, s_num, e_num, fp, rel_name) in completed_episodes {
+        for (show_id, show_title, show_year, show_imdb, s_num, e_num, fp, rel_name) in
+            completed_episodes
+        {
             let p = Path::new(&fp);
             if p.is_file() {
                 let key = build_media_blacklist_key(&show_id, Some((s_num, e_num)));

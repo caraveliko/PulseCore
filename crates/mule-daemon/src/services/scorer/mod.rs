@@ -20,7 +20,6 @@ pub struct ScoredRelease {
     pub indexer_name: String,
 }
 
-
 mod dictionaries;
 mod matching;
 #[cfg(test)]
@@ -64,7 +63,9 @@ const ED2K_STRONG_SOURCES_BONUS: i32 = 35;
 
 /// Comprueba si el título o el indexador pertenecen a una fuente española de confianza conocida.
 fn is_trusted_spanish_source(lower_title: &str, indexer_name: &str) -> bool {
-    TRUSTED_RELEASE_GROUPS.iter().any(|&grp| lower_title.contains(grp))
+    TRUSTED_RELEASE_GROUPS
+        .iter()
+        .any(|&grp| lower_title.contains(grp))
         || indexer_name.eq_ignore_ascii_case("dontorrent")
         || indexer_name.eq_ignore_ascii_case("grantorrent")
         || indexer_name.eq_ignore_ascii_case("divxtotal")
@@ -90,7 +91,9 @@ pub fn evaluate_release(
     let mut rejection_reason = None;
 
     // 1. Comprobación antifalsificaciones, resultados sintéticos y extensiones peligrosas
-    if SYNTHETIC_EMULE_QT_PREFIXES.iter().any(|p| lower.contains(p))
+    if SYNTHETIC_EMULE_QT_PREFIXES
+        .iter()
+        .any(|p| lower.contains(p))
         || (protocol.eq_ignore_ascii_case("ed2k")
             && hash
                 .trim()
@@ -105,13 +108,22 @@ pub fn evaluate_release(
     for &ext in FORBIDDEN_EXTENSIONS {
         if lower.ends_with(ext) || lower.contains(&format!("{ext}.")) {
             is_rejected = true;
-            rejection_reason = Some(format!("Forbidden extension '{ext}' detected (fake/malware)"));
+            rejection_reason = Some(format!(
+                "Forbidden extension '{ext}' detected (fake/malware)"
+            ));
             break;
         }
     }
 
     // 1b. Detección de muestra / tráiler / teaser
-    for &sample_word in &["sample", "trailer", "teaser", "promo", "featurette", "preview"] {
+    for &sample_word in &[
+        "sample",
+        "trailer",
+        "teaser",
+        "promo",
+        "featurette",
+        "preview",
+    ] {
         let is_sample = lower.contains(&format!(".{sample_word}."))
             || lower.contains(&format!("-{sample_word}-"))
             || lower.contains(&format!("_{sample_word}_"))
@@ -120,7 +132,9 @@ pub fn evaluate_release(
             || lower.ends_with(&format!(".{sample_word}"));
         if is_sample && !is_rejected {
             is_rejected = true;
-            rejection_reason = Some(format!("Non-feature sample/preview detected ('{sample_word}')"));
+            rejection_reason = Some(format!(
+                "Non-feature sample/preview detected ('{sample_word}')"
+            ));
             break;
         }
     }
@@ -199,10 +213,25 @@ pub fn evaluate_release(
 
     // 3. Palabras clave conocidas de falsificaciones y contenido prohibido/spam
     for bad in &[
-        "codec", "password", "contraseña", "crack", "keygen", "virus",
-        "setup.exe", "install.exe", "wmv-codec", "drm-protected", "password.txt",
-        "pthc", "pedofilia", "pedophilia", "hebephilia", "hussyfan", "r@ygold",
-        "babyshivid", "teen anal",
+        "codec",
+        "password",
+        "contraseña",
+        "crack",
+        "keygen",
+        "virus",
+        "setup.exe",
+        "install.exe",
+        "wmv-codec",
+        "drm-protected",
+        "password.txt",
+        "pthc",
+        "pedofilia",
+        "pedophilia",
+        "hebephilia",
+        "hussyfan",
+        "r@ygold",
+        "babyshivid",
+        "teen anal",
     ] {
         if lower.contains(bad) && !is_rejected {
             is_rejected = true;
@@ -285,8 +314,7 @@ pub fn evaluate_release(
         )
     };
     let has_standalone_spa_esp = norm_words.iter().enumerate().any(|(idx, nw)| {
-        (nw == "spa" || nw == "esp")
-            && (idx == 0 || !is_sub_prefix(&norm_words[idx - 1]))
+        (nw == "spa" || nw == "esp") && (idx == 0 || !is_sub_prefix(&norm_words[idx - 1]))
     });
     let has_sub_prefixed_spa_esp = norm_words.iter().enumerate().any(|(idx, nw)| {
         (nw == "spa" || nw == "esp" || nw == "spanish" || nw == "espanol")
@@ -320,8 +348,10 @@ pub fn evaluate_release(
         || has_word("ing")
         || lower.contains("ingles")
         || lower.contains("inglés");
-    let has_dual_tag =
-        has_word("dual") || has_word("multi") || lower.contains("tri-audio") || lower.contains("triaudio");
+    let has_dual_tag = has_word("dual")
+        || has_word("multi")
+        || lower.contains("tri-audio")
+        || lower.contains("triaudio");
     let has_subs = has_word("vose")
         || has_word("vos")
         || has_word("sub")
@@ -437,7 +467,11 @@ pub fn evaluate_release(
     }
 
     // 9. Bonificación por códec moderno eficiente en espacio (x265 / HEVC / AV1)
-    if lower.contains("x265") || lower.contains("h265") || lower.contains("hevc") || lower.contains("av1") {
+    if lower.contains("x265")
+        || lower.contains("h265")
+        || lower.contains("hevc")
+        || lower.contains("av1")
+    {
         score += 25;
     }
 
@@ -476,7 +510,10 @@ pub fn evaluate_release(
     }
 
     // 12. Bonificación por uploader / grupo de lanzamiento de confianza (+20 pts)
-    if TRUSTED_RELEASE_GROUPS.iter().any(|&grp| lower.contains(grp)) {
+    if TRUSTED_RELEASE_GROUPS
+        .iter()
+        .any(|&grp| lower.contains(grp))
+    {
         score += 20;
     }
 
@@ -583,4 +620,3 @@ pub fn apply_strict_castilian_filter(releases: &mut [ScoredRelease]) {
         }
     }
 }
-

@@ -601,10 +601,11 @@ async fn test_kad_tcp_firewall_check_round() {
     let mut saw_hello_res = false;
     let mut saw_fw_req2 = false;
     for _ in 0..4 {
-        let (len, _) = tokio::time::timeout(std::time::Duration::from_secs(5), mock.recv_from(&mut buf))
-            .await
-            .expect("timed out waiting for HELLO_RES + FIREWALLED2_REQ")
-            .unwrap();
+        let (len, _) =
+            tokio::time::timeout(std::time::Duration::from_secs(5), mock.recv_from(&mut buf))
+                .await
+                .expect("timed out waiting for HELLO_RES + FIREWALLED2_REQ")
+                .unwrap();
         match KadCodec::decode(&buf[..len]).unwrap() {
             KadMessage::HelloRes(_) => saw_hello_res = true,
             KadMessage::FirewalledReq2(req) => {
@@ -620,7 +621,10 @@ async fn test_kad_tcp_firewall_check_round() {
             break;
         }
     }
-    assert!(saw_hello_res && saw_fw_req2, "expected HELLO_RES + FIREWALLED2_REQ, got res={saw_hello_res} req={saw_fw_req2}");
+    assert!(
+        saw_hello_res && saw_fw_req2,
+        "expected HELLO_RES + FIREWALLED2_REQ, got res={saw_hello_res} req={saw_fw_req2}"
+    );
 
     // La IP solicitante queda registrada (`AddKadFirewallRequest`) — su RES
     // avanza la ronda y registra la IP observada (cualquier u32 sirve aquí).
@@ -635,7 +639,10 @@ async fn test_kad_tcp_firewall_check_round() {
     }
 
     // Acuse de recibo UDP heredado (equivalente a < Kad7) cuenta un éxito de conexión de retorno.
-    let ack = [mule_protocol::kad::PR_KADEMLIA, mule_protocol::kad::KADEMLIA_FIREWALLED_ACK_RES];
+    let ack = [
+        mule_protocol::kad::PR_KADEMLIA,
+        mule_protocol::kad::KADEMLIA_FIREWALLED_ACK_RES,
+    ];
     mock.send_to(&ack, bound_addr).await.unwrap();
     mock.send_to(&ack, bound_addr).await.unwrap();
     tokio::time::sleep(std::time::Duration::from_secs(1)).await;

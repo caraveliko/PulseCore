@@ -92,8 +92,20 @@ fn file_status_req_decoder_rejects_0x49_under_emule() {
 fn change_client_id_payload_layout() {
     // Spec vector: `E3 09 00 00 00 4D <newUserID u32><newServerIP u32>`.
     let frame = [
-        PR_ED2K, 0x09, 0x00, 0x00, 0x00, OP_CHANGE_CLIENT_ID, 0x04, 0x03, 0x02, 0x01, 0x0D, 0x0C,
-        0x0B, 0x0A,
+        PR_ED2K,
+        0x09,
+        0x00,
+        0x00,
+        0x00,
+        OP_CHANGE_CLIENT_ID,
+        0x04,
+        0x03,
+        0x02,
+        0x01,
+        0x0D,
+        0x0C,
+        0x0B,
+        0x0A,
     ];
     assert_eq!(frame[6..].len(), 8);
     let new_user_id = u32::from_le_bytes(frame[6..10].try_into().unwrap());

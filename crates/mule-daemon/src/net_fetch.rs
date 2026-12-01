@@ -11,9 +11,7 @@
 
 use std::net::SocketAddr;
 
-use mule_network_policy::{
-    parse_fetch_url, pinned_ips, validate_fetch_ips, FetchUrl,
-};
+use mule_network_policy::{parse_fetch_url, pinned_ips, validate_fetch_ips, FetchUrl};
 
 use crate::error::JsonRpcError;
 use crate::state::AppState;

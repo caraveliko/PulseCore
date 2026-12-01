@@ -27,7 +27,9 @@ fn shared_file_from_row(row: &rusqlite::Row) -> rusqlite::Result<SharedFile> {
         aich_root,
         shared_at_unix_ms: row.get(4)?,
         enabled: enabled_int != 0,
-        up_priority: row.get::<_, Option<String>>(7)?.unwrap_or_else(|| "normal".into()),
+        up_priority: row
+            .get::<_, Option<String>>(7)?
+            .unwrap_or_else(|| "normal".into()),
         is_partial: false,
         completed_parts: Vec::new(),
         uploaded_bytes: 0,
@@ -221,8 +223,7 @@ pub fn add_share_uploaded_bytes(
 pub fn list_share_uploaded_bytes(
     conn: &Connection,
 ) -> Result<std::collections::HashMap<String, u64>, CoreError> {
-    let mut stmt =
-        conn.prepare("SELECT file_hash, uploaded_bytes FROM share_upload_stats")?;
+    let mut stmt = conn.prepare("SELECT file_hash, uploaded_bytes FROM share_upload_stats")?;
     let rows = stmt.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
     })?;

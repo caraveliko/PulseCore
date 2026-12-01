@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
 //! Pruebas a nivel de demonio para la importación de `emfriends.met` / `cancelled.met`
@@ -152,11 +152,7 @@ async fn test_remove_download_records_cancelled_hash() {
     let mut svc = DownloadService::in_memory(tmp.path().join("temp")).unwrap();
 
     let hash = [0xAAu8; 16];
-    let link = format!(
-        "ed2k://|file|abort.mkv|{}|{}|/",
-        500_000,
-        hex::encode(hash)
-    );
+    let link = format!("ed2k://|file|abort.mkv|{}|{}|/", 500_000, hex::encode(hash));
     let snap = svc
         .add_ed2k_link(&link, tmp.path(), AllocationPolicy::None, None)
         .unwrap();
@@ -243,8 +239,6 @@ fn test_identity_import_rejects_degenerate_userhash() {
     assert!(!data_dir.path().join("userhash.dat").exists());
 }
 
-
-
 #[test]
 fn test_clients_met_import_keys_credits_on_pubkey() {
     let tmp = tempdir().unwrap();
@@ -255,11 +249,20 @@ fn test_clients_met_import_keys_credits_on_pubkey() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as u32;
-    let met = clients_met(0x12, &[
-        credit_record(&[0x11; 16], 1_000_000_000, 500_000, now - 100, Some(&pubkey)),
-        credit_record(&[0x22; 16], 7, 9, now - 50, None), // no pubkey → skip
-        credit_record(&[0x33; 16], 4, 5, now - 200 * 86_400, Some(&pubkey)), // expired
-    ]);
+    let met = clients_met(
+        0x12,
+        &[
+            credit_record(
+                &[0x11; 16],
+                1_000_000_000,
+                500_000,
+                now - 100,
+                Some(&pubkey),
+            ),
+            credit_record(&[0x22; 16], 7, 9, now - 50, None), // no pubkey → skip
+            credit_record(&[0x33; 16], 4, 5, now - 200 * 86_400, Some(&pubkey)), // expired
+        ],
+    );
     let met_path = tmp.path().join("clients.met");
     std::fs::write(&met_path, &met).unwrap();
 

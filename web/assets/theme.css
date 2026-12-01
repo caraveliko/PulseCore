@@ -1935,7 +1935,7 @@ select option {
 
 .srv-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 12px;
 }
 
@@ -3423,7 +3423,7 @@ tr:hover .share-copy-btn,
 
 .live-dl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -3790,7 +3790,7 @@ tr:hover .share-copy-btn,
 
 .bw-scanner-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 8px;
   margin-top: 12px;
   padding-top: 10px;
@@ -3822,7 +3822,7 @@ tr:hover .share-copy-btn,
 
 .smart-profile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 10px;
 }
 
@@ -4232,7 +4232,7 @@ tr:hover .share-copy-btn,
 
 .usage-mode-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
   gap: 9px;
 }
 

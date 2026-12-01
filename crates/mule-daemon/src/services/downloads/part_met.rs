@@ -127,10 +127,10 @@ pub fn save_part_met(db: &Database, act: &ActiveDownload) -> Result<PathBuf, Dae
         // — además de `FT_MAXSOURCES` cuando existe el límite por archivo.
         tags: {
             let pr: u64 = match act.download.priority.as_str() {
-                "auto" => 5,  // PR_AUTO
-                "low" => 0,   // PR_LOW
-                "high" => 2,  // PR_HIGH
-                _ => 1,       // PR_NORMAL
+                "auto" => 5, // PR_AUTO
+                "low" => 0,  // PR_LOW
+                "high" => 2, // PR_HIGH
+                _ => 1,      // PR_NORMAL
             };
             let mut t = vec![mule_format::met::tags::Tag::new_id(
                 mule_format::met::tags::FT_DLPRIORITY,
@@ -215,12 +215,9 @@ pub fn import_part_met(
         )));
     }
 
-    let actual_part_path = PathBuf::from(
-        inspection
-            .part_path
-            .as_ref()
-            .ok_or_else(|| DaemonError::NotFound("Associated .part path missing in inspection".to_string()))?,
-    );
+    let actual_part_path = PathBuf::from(inspection.part_path.as_ref().ok_or_else(|| {
+        DaemonError::NotFound("Associated .part path missing in inspection".to_string())
+    })?);
     if !actual_part_path.exists() {
         return Err(DaemonError::NotFound(format!(
             "Associated .part file not found: {}",

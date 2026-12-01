@@ -196,7 +196,7 @@ pub struct ActiveDownload {
     /// marca sus fuentes como `Rejected` (`Ban`/`AddBannedClient` de eMule).
     pub pending_corruption_bans: Vec<String>,
     /// Datos recibidos aún no sincronizados con fsync: el `sync_data` del `.part` se
-    /// procesa en lotes según [`PART_PERSIST_INTERVAL`] en lugar de pagarse por bloque
+    /// procesa en lotes según `PART_PERSIST_INTERVAL` en lugar de pagarse por bloque
     /// de 180 KiB. La contabilidad SQLite de `received_ranges` se mantiene sincronizada
     /// en cada bloque mediante un delta `INSERT` O(1) (`append_received_range`)
     /// para la reanudación tras fallos, sirviendo la reescritura completa como compactación
@@ -259,7 +259,8 @@ impl ActiveDownload {
             // Los indicadores de partes verificadas residen en SQLite; la instantánea de lista solo conoce
             // "todas verificadas" para descargas completadas. `downloads.get` vuelve a leer
             // el conjunto fidedigno para la vista de detalle.
-            let verified_parts: HashSet<u32> = if self.download.status == DownloadStatus::Completed {
+            let verified_parts: HashSet<u32> = if self.download.status == DownloadStatus::Completed
+            {
                 let pc = self
                     .download
                     .total_size

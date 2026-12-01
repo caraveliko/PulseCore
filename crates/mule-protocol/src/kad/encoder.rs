@@ -49,8 +49,8 @@ impl KadEncoder {
         buf.freeze()
     }
 
-    /// Encodes a KADEMLIA_FINDBUDDY_REQ (0x51) request packet:
-    /// [buddy_id:16][user_id:16][tcp_port:2] — official eMule 0.72a format.
+    /// Codifica un paquete `KADEMLIA_FINDBUDDY_REQ` (`0x51`):
+    /// `[buddy_id:16][user_id:16][tcp_port:2]` — formato oficial eMule 0.72a.
     pub fn encode_findbuddy_req(
         buddy_id: &KadIdBytes,
         user_id: &KadIdBytes,
@@ -63,9 +63,9 @@ impl KadEncoder {
         buf.freeze()
     }
 
-    /// Encodes a KADEMLIA_FINDBUDDY_RES (0x5A) acceptance packet:
-    /// [buddy_id:16][client_id:16][tcp_port:2][connect_opts:1] — official
-    /// eMule format (`Process_KADEMLIA_FINDBUDDY_REQ` response).
+    /// Codifica un paquete de aceptación `KADEMLIA_FINDBUDDY_RES` (`0x5A`):
+    /// `[buddy_id:16][client_id:16][tcp_port:2][connect_opts:1]` — formato oficial
+    /// de eMule (respuesta `Process_KADEMLIA_FINDBUDDY_REQ`).
     pub fn encode_findbuddy_res(
         buddy_id: &KadIdBytes,
         client_id: &KadIdBytes,
@@ -80,9 +80,9 @@ impl KadEncoder {
         buf.freeze()
     }
 
-    /// Encodes a KADEMLIA_CALLBACK_REQ (0x52) relay request:
-    /// [buddy_id:16][file_id:16][tcp_port:2] — sent unencrypted to the
-    /// buddy's Kad UDP port (eMule `TryToConnect` CCS_KADCALLBACK).
+    /// Codifica una petición de retransmisión `KADEMLIA_CALLBACK_REQ` (`0x52`):
+    /// `[buddy_id:16][file_id:16][tcp_port:2]` — enviada sin cifrar al puerto
+    /// Kad UDP del buddy (eMule `TryToConnect` `CCS_KADCALLBACK`).
     pub fn encode_callback_req(
         buddy_id: &KadIdBytes,
         file_id: &KadIdBytes,

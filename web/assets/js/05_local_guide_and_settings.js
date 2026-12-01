@@ -382,19 +382,12 @@ if (searchInput) {
 let activeNetworkSubView = 'servers';
 
 /**
- * Cambia entre las subvistas de Servidores eD2k, Red Kademlia DHT y Motor Híbrido DHT bajo Red P2P.
+ * Cambia entre las subvistas de Servidores eD2k y Red Kademlia DHT bajo Red P2P.
  */
 function switchNetworkView(sub) {
-  if (sub === 'kad') activeNetworkSubView = 'kad';
-  else if (sub === 'hybrid') activeNetworkSubView = 'hybrid';
-  else activeNetworkSubView = 'servers';
+  activeNetworkSubView = sub === 'kad' ? 'kad' : 'servers';
 
-  const targetId =
-    activeNetworkSubView === 'kad'
-      ? 'tab-kad'
-      : activeNetworkSubView === 'hybrid'
-        ? 'tab-hybrid'
-        : 'tab-servers';
+  const targetId = activeNetworkSubView === 'kad' ? 'tab-kad' : 'tab-servers';
 
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
@@ -406,8 +399,6 @@ function switchNetworkView(sub) {
   if (activeNetworkSubView === 'kad') {
     refreshKad();
     refreshKadContacts();
-  } else if (activeNetworkSubView === 'hybrid') {
-    if (typeof refreshHybridView === 'function') refreshHybridView();
   } else {
     refreshServers();
   }

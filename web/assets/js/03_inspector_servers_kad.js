@@ -7,9 +7,7 @@ let inspectorPeersFilter = 'all';
 let lastRenderedPeersList = [];
 let lastRenderedPeersKey = '';
 let lastRenderedPartsKey = '';
-let lastHybridRefreshAt = 0;
 let lastSourcesRefreshAt = 0;
-const INSPECTOR_HYBRID_POLL_MS = 4000;
 const INSPECTOR_SOURCES_POLL_MS = 5000;
 const INSPECTOR_MIN_HEIGHT_PX = 180;
 const INSPECTOR_MAX_HEIGHT_PX = 520;
@@ -36,14 +34,11 @@ window.renderInspectorDownloadPerf = (id) => {
 
   const entry = window.perDownloadPerfHistory.get(id) || { primary: [0, 0], secondary: [0, 0] };
   const primary = entry.primary.length >= 2 ? entry.primary : [0, entry.primary[0] || 0];
-  const hasHybridBt = entry.secondary.some(v => v > 0);
-  const secondary = hasHybridBt
-    ? (entry.secondary.length >= 2 ? entry.secondary : [0, entry.secondary[0] || 0])
-    : primary.map((_, idx, arr) => {
-        const start = Math.max(0, idx - 5);
-        const slice = arr.slice(start, idx + 1);
-        return slice.reduce((a, b) => a + b, 0) / slice.length;
-      });
+  const secondary = primary.map((_, idx, arr) => {
+    const start = Math.max(0, idx - 5);
+    const slice = arr.slice(start, idx + 1);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
 
   const curDown = primary[primary.length - 1] || 0;
   const curSec = secondary[secondary.length - 1] || 0;
@@ -52,7 +47,7 @@ window.renderInspectorDownloadPerf = (id) => {
   const secLabelEl = document.getElementById('insp-perf-secondary-label');
   if (perfDownEl) perfDownEl.textContent = formatSpeed(curDown);
   if (perfUpEl) perfUpEl.textContent = formatSpeed(curSec);
-  if (secLabelEl) secLabelEl.textContent = hasHybridBt ? 'BT Híbrido' : 'Media móvil';
+  if (secLabelEl) secLabelEl.textContent = 'Media móvil';
 
   const perfSvg = document.getElementById('insp-perf-svg');
   if (!perfSvg) return true;
@@ -388,14 +383,7 @@ async function refreshInspector(resetView = false) {
       window.renderInspectorDownloadPerf(targetId);
     }
 
-    // Polling inteligente del Puente Híbrido BT → eD2k
     const nowMs = Date.now();
-    if (typeof refreshInspectorHybridStatus === 'function'
-      && (resetView || (inspectorActiveTab === 'insp-general' && nowMs - lastHybridRefreshAt >= INSPECTOR_HYBRID_POLL_MS))) {
-      lastHybridRefreshAt = nowMs;
-      refreshInspectorHybridStatus(snap, isTorrent);
-    }
-
     // Polling inteligente de fuentes (solo eD2K)
     if (isTorrent) {
       const badge = document.getElementById('insp-peers-count');

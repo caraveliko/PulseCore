@@ -47,7 +47,9 @@ pub async fn handle_media_search(
                 error = %e,
                 "Error en la búsqueda de metadatos multimedia"
             );
-            Err(JsonRpcError::business(format!("Error buscando metadatos: {e}")))
+            Err(JsonRpcError::business(format!(
+                "Error buscando metadatos: {e}"
+            )))
         }
     }
 }
@@ -88,17 +90,15 @@ pub async fn handle_media_get(
             .map_err(|e| JsonRpcError::business(format!("Database error: {e}")))?
             .ok_or_else(|| JsonRpcError::business(format!("Media item '{id}' not found")))?;
 
-        let episodes = dl_svc
-            .db()
-            .get_episodes_for_media(id)
-            .unwrap_or_default();
+        let episodes = dl_svc.db().get_episodes_for_media(id).unwrap_or_default();
         (item, episodes)
     };
 
     let details = state.media_metadata.get_extended_details(&item).await;
 
     let mut needs_db_update = false;
-    let cleaned_title = crate::services::scorer::strip_trailing_year_suffix(&item.title).to_string();
+    let cleaned_title =
+        crate::services::scorer::strip_trailing_year_suffix(&item.title).to_string();
     if !cleaned_title.is_empty() && cleaned_title != item.title {
         item.title = cleaned_title;
         needs_db_update = true;
@@ -124,17 +124,19 @@ pub async fn handle_media_get(
         needs_db_update = true;
     }
     let current_ov = item.overview.as_deref().unwrap_or("").trim();
-    if (current_ov.is_empty() || crate::services::media_metadata::is_likely_english_text(current_ov))
-        && details
-            .spanish_overview
-            .as_deref()
-            .is_some_and(|ov| !ov.trim().is_empty() && !crate::services::media_metadata::is_likely_english_text(ov))
+    if (current_ov.is_empty()
+        || crate::services::media_metadata::is_likely_english_text(current_ov))
+        && details.spanish_overview.as_deref().is_some_and(|ov| {
+            !ov.trim().is_empty() && !crate::services::media_metadata::is_likely_english_text(ov)
+        })
     {
         item.overview = details.spanish_overview.clone();
         needs_db_update = true;
     }
     if let Some(ref es_t) = details.spanish_title {
-        if item.title.eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
+        if item
+            .title
+            .eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
             && !es_t.eq_ignore_ascii_case(&item.title)
         {
             item.title = es_t.clone();
@@ -142,7 +144,10 @@ pub async fn handle_media_get(
         }
     }
     // Si el título registrado quedó en inglés y existe una traducción oficial en español
-    if item.title.eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or("")) {
+    if item
+        .title
+        .eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
+    {
         let es_variants = crate::services::scorer::spanish_title_search_variants(
             &item.title,
             item.original_title.as_deref(),
@@ -152,7 +157,10 @@ pub async fn handle_media_get(
             needs_db_update = true;
         } else if let Some(alt) = details.alternative_titles.iter().find(|t| {
             let lower = t.to_lowercase();
-            lower.starts_with("el ") || lower.starts_with("la ") || lower.starts_with("los ") || lower.starts_with("las ")
+            lower.starts_with("el ")
+                || lower.starts_with("la ")
+                || lower.starts_with("los ")
+                || lower.starts_with("las ")
         }) {
             item.title = alt.clone();
             needs_db_update = true;
@@ -165,7 +173,8 @@ pub async fn handle_media_get(
 
     let (subtitles, media_probe) = if let Some(fp) = item.file_path.as_deref() {
         let path = std::path::Path::new(fp);
-        let mut subs = crate::services::SubtitleService::detect_existing_subtitles_async(path).await;
+        let mut subs =
+            crate::services::SubtitleService::detect_existing_subtitles_async(path).await;
         let probe = crate::services::media_probe::probe_video_file(path).await;
         if probe.has_spanish_subtitles && !subs.iter().any(|s| s == "es") {
             subs.push("es".to_string());
@@ -189,7 +198,8 @@ pub async fn handle_media_get(
         std::collections::HashMap::new()
     };
 
-    let auto_grab = crate::services::AutoGrabber::get_diagnostics_for_media(state, id, &episodes).await;
+    let auto_grab =
+        crate::services::AutoGrabber::get_diagnostics_for_media(state, id, &episodes).await;
 
     Ok(json!({
         "item": item,
@@ -212,22 +222,17 @@ pub async fn handle_media_add(
         .as_str()
         .ok_or_else(|| JsonRpcError::invalid_params("Missing 'title' parameter"))?;
     let title = crate::services::scorer::strip_trailing_year_suffix(raw_title);
-    let media_type = params["mediaType"]
-        .as_str()
-        .unwrap_or("movie")
-        .to_string();
+    let media_type = params["mediaType"].as_str().unwrap_or("movie").to_string();
 
     let tmdb_id = params["tmdbId"].as_u64();
     let tvdb_id = params["tvdbId"].as_u64();
     let imdb_id = params["imdbId"].as_str().map(String::from);
     let original_title = params["originalTitle"].as_str().map(String::from);
     let mut year = params["year"].as_u64().filter(|&y| y > 0).map(|y| y as u32);
-    let mut release_date = crate::services::media_metadata::normalize_iso_date(
-        params["releaseDate"].as_str(),
-    );
-    let mut digital_release_date = crate::services::media_metadata::normalize_iso_date(
-        params["digitalReleaseDate"].as_str(),
-    );
+    let mut release_date =
+        crate::services::media_metadata::normalize_iso_date(params["releaseDate"].as_str());
+    let mut digital_release_date =
+        crate::services::media_metadata::normalize_iso_date(params["digitalReleaseDate"].as_str());
     let mut release_status = params["releaseStatus"]
         .as_str()
         .map(str::trim)
@@ -248,9 +253,17 @@ pub async fn handle_media_add(
         .to_string();
 
     let default_root = if media_type == "tv" {
-        state.effective_series_dir().await.to_string_lossy().to_string()
+        state
+            .effective_series_dir()
+            .await
+            .to_string_lossy()
+            .to_string()
     } else {
-        state.effective_movies_dir().await.to_string_lossy().to_string()
+        state
+            .effective_movies_dir()
+            .await
+            .to_string_lossy()
+            .to_string()
     };
     let root_folder = params["rootFolder"]
         .as_str()
@@ -272,7 +285,9 @@ pub async fn handle_media_add(
     };
 
     // Si es una película y faltan fechas de estreno, consultar metadatos para detectar títulos aún no estrenados
-    if media_type == "movie" && (release_date.is_none() || digital_release_date.is_none() || release_status.is_none()) {
+    if media_type == "movie"
+        && (release_date.is_none() || digital_release_date.is_none() || release_status.is_none())
+    {
         if let Some(tid) = tmdb_id {
             if let Ok(meta) = state.media_metadata.get_movie(tid).await {
                 if year.is_none() {
@@ -347,9 +362,8 @@ pub async fn handle_media_add(
     );
 
     let season_scope = params["seasonScope"].as_str().unwrap_or("all");
-    let explicit_seasons: Option<std::collections::HashSet<u32>> = params["monitoredSeasons"]
-        .as_array()
-        .map(|arr| {
+    let explicit_seasons: Option<std::collections::HashSet<u32>> =
+        params["monitoredSeasons"].as_array().map(|arr| {
             arr.iter()
                 .filter_map(|v| v.as_u64().map(|n| n as u32))
                 .collect()
@@ -503,7 +517,12 @@ pub async fn handle_media_delete(
                     for entry in entries.flatten() {
                         let path = entry.path();
                         if path.is_dir() {
-                            let name = path.file_name().unwrap_or_default().to_string_lossy().trim().to_lowercase();
+                            let name = path
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_string_lossy()
+                                .trim()
+                                .to_lowercase();
                             let exact_match = name == title_norm
                                 || title_year_norm.as_deref() == Some(name.as_str())
                                 || name.starts_with(&format!("{title_norm} ["))
@@ -668,10 +687,7 @@ async fn sync_delete_with_servarr(
 /// Estadísticas de la biblioteca: buscados, descargando, completados
 pub async fn handle_media_stats(state: &AppState) -> Result<Value, JsonRpcError> {
     let dl_svc = state.downloads.lock().await;
-    let items = dl_svc
-        .db()
-        .list_media_items(None, None)
-        .unwrap_or_default();
+    let items = dl_svc.db().list_media_items(None, None).unwrap_or_default();
 
     let mut wanted = 0usize;
     let mut downloading = 0usize;
@@ -783,13 +799,30 @@ pub async fn handle_media_search_releases(
                 }
             }
         }
-        let ctx = Some((item.title, item.original_title, ext_details.alternative_titles, item.year));
-        (q_list, item.media_type == "movie", item.quality_profile, ctx)
+        let ctx = Some((
+            item.title,
+            item.original_title,
+            ext_details.alternative_titles,
+            item.year,
+        ));
+        (
+            q_list,
+            item.media_type == "movie",
+            item.quality_profile,
+            ctx,
+        )
     } else if !query_param.is_empty() {
         let is_m = params["isMovie"].as_bool().unwrap_or(true);
-        (vec![query_param.to_string()], is_m, "1080p-es".to_string(), None)
+        (
+            vec![query_param.to_string()],
+            is_m,
+            "1080p-es".to_string(),
+            None,
+        )
     } else {
-        return Err(JsonRpcError::invalid_params("Must provide either 'mediaId' or 'query'"));
+        return Err(JsonRpcError::invalid_params(
+            "Must provide either 'mediaId' or 'query'",
+        ));
     };
 
     if strict_castilian && query_param.is_empty() {
@@ -809,7 +842,9 @@ pub async fn handle_media_search_releases(
     };
 
     for q in queries {
-        let rels = aggregator.search_all(state, &q, is_movie, &quality_profile).await;
+        let rels = aggregator
+            .search_all(state, &q, is_movie, &quality_profile)
+            .await;
         for mut r in rels {
             if seen_links.insert(r.link.clone()) {
                 if !r.is_rejected {
@@ -839,7 +874,11 @@ pub async fn handle_media_search_releases(
                         } else {
                             true
                         };
-                        let should_reject = if is_movie { !matches } else { ep_coords.is_some() && matches };
+                        let should_reject = if is_movie {
+                            !matches
+                        } else {
+                            ep_coords.is_some() && matches
+                        };
                         if should_reject {
                             r.is_rejected = true;
                             r.score = -500;
@@ -865,8 +904,8 @@ pub async fn handle_media_search_releases(
 
     let mut enriched: Vec<(i32, u64, Value)> = Vec::with_capacity(all_releases.len());
     for mut r in all_releases {
-        let is_blacklisted = !target_id.is_empty()
-            && ag_state.is_release_blacklisted(target_id, &r.hash, &r.title);
+        let is_blacklisted =
+            !target_id.is_empty() && ag_state.is_release_blacklisted(target_id, &r.hash, &r.title);
         if is_blacklisted && strict_castilian && !r.is_rejected {
             r.is_rejected = true;
             r.score = -999;
@@ -904,17 +943,23 @@ fn extract_release_str(
 }
 
 /// Construye `ScoredRelease` extrayendo explícitamente cada campo desde JSON.
-fn parse_scored_release(val: &Value) -> Result<crate::services::scorer::ScoredRelease, JsonRpcError> {
+fn parse_scored_release(
+    val: &Value,
+) -> Result<crate::services::scorer::ScoredRelease, JsonRpcError> {
     let obj = val.as_object().ok_or_else(|| {
         JsonRpcError::invalid_params("Invalid release object: expected JSON object")
     })?;
 
-    let size_bytes = obj.get("sizeBytes").and_then(Value::as_u64).ok_or_else(|| {
-        JsonRpcError::invalid_params("Invalid release object: missing 'sizeBytes'")
-    })?;
-    let sources = obj.get("sources").and_then(Value::as_u64).ok_or_else(|| {
-        JsonRpcError::invalid_params("Invalid release object: missing 'sources'")
-    })?;
+    let size_bytes = obj
+        .get("sizeBytes")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| {
+            JsonRpcError::invalid_params("Invalid release object: missing 'sizeBytes'")
+        })?;
+    let sources = obj
+        .get("sources")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| JsonRpcError::invalid_params("Invalid release object: missing 'sources'"))?;
     let score_raw = obj
         .get("score")
         .and_then(Value::as_i64)
@@ -983,8 +1028,10 @@ pub async fn handle_media_grab_release(
         crate::services::AutoGrabber::save_state(state, &ag_state).await;
     }
 
-    match crate::services::AutoGrabber::grab_release_for_target(state, media_id, episode_id, &release)
-        .await
+    match crate::services::AutoGrabber::grab_release_for_target(
+        state, media_id, episode_id, &release,
+    )
+    .await
     {
         Ok(dl_id) => Ok(json!({ "success": true, "downloadId": dl_id })),
         Err(e) => Err(JsonRpcError::business(e)),
@@ -1181,7 +1228,17 @@ async fn resolve_media_video_target(
     state: &AppState,
     media_id: &str,
     season_ep: Option<(u32, u32)>,
-) -> Result<(Option<std::path::PathBuf>, Option<String>, String, Option<u32>, Option<String>, bool), JsonRpcError> {
+) -> Result<
+    (
+        Option<std::path::PathBuf>,
+        Option<String>,
+        String,
+        Option<u32>,
+        Option<String>,
+        bool,
+    ),
+    JsonRpcError,
+> {
     let dl_svc = state.downloads.lock().await;
     let item = dl_svc
         .db()
@@ -1253,17 +1310,18 @@ pub async fn handle_subtitles_search(
         };
 
     let cfg = crate::services::SubtitleService::load_runtime_config(state).await;
-    let blacklisted: std::collections::HashSet<(String, String)> = if let Some(ref key) = blacklist_key {
-        let dl_svc = state.downloads.lock().await;
-        dl_svc
-            .db()
-            .list_subtitle_blacklist(key)
-            .unwrap_or_default()
-            .into_iter()
-            .collect()
-    } else {
-        std::collections::HashSet::new()
-    };
+    let blacklisted: std::collections::HashSet<(String, String)> =
+        if let Some(ref key) = blacklist_key {
+            let dl_svc = state.downloads.lock().await;
+            dl_svc
+                .db()
+                .list_subtitle_blacklist(key)
+                .unwrap_or_default()
+                .into_iter()
+                .collect()
+        } else {
+            std::collections::HashSet::new()
+        };
 
     let candidates = crate::services::SubtitleService::search_subtitles_scored(
         video_path.as_deref(),
@@ -1305,12 +1363,13 @@ pub async fn handle_subtitles_download(
         (std::path::PathBuf::from(target), None)
     } else if let Some(media_id) = params["mediaId"].as_str() {
         let (vp, _, _, _, _, _) = resolve_media_video_target(state, media_id, season_ep).await?;
-        let vp = vp.ok_or_else(|| {
-            JsonRpcError::business("Media item has no local file path yet")
-        })?;
+        let vp =
+            vp.ok_or_else(|| JsonRpcError::business("Media item has no local file path yet"))?;
         (vp.with_extension(format!("{norm_lang}.srt")), Some(vp))
     } else {
-        return Err(JsonRpcError::invalid_params("Missing 'targetPath' or 'mediaId'"));
+        return Err(JsonRpcError::invalid_params(
+            "Missing 'targetPath' or 'mediaId'",
+        ));
     };
 
     let cfg = crate::services::SubtitleService::load_runtime_config(state).await;
@@ -1357,9 +1416,8 @@ pub async fn handle_subtitles_sync(
     };
 
     let (vp, _, _, _, _, _) = resolve_media_video_target(state, media_id, season_ep).await?;
-    let video_path = vp.ok_or_else(|| {
-        JsonRpcError::business("Media item has no local file path yet")
-    })?;
+    let video_path =
+        vp.ok_or_else(|| JsonRpcError::business("Media item has no local file path yet"))?;
     let srt_path = video_path.with_extension(format!("{norm_lang}.srt"));
     if !srt_path.is_file() {
         return Err(JsonRpcError::business(format!(
@@ -1545,11 +1603,11 @@ pub async fn handle_media_clean(
     // Ejecutar deduplicación profunda y limpiador de residuos/basura
     let mut clean_res = crate::services::MediaCleaner::clean_all(state, dry_run).await;
     if let Some(obj) = clean_res.as_object_mut() {
-        obj.insert("organizedBeforeClean".to_string(), org_res["organized"].clone());
+        obj.insert(
+            "organizedBeforeClean".to_string(),
+            org_res["organized"].clone(),
+        );
     }
 
     Ok(clean_res)
 }
-
-
-

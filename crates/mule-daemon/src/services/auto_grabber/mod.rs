@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use futures_util::future::join_all;
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 use std::time::Duration;
-use futures_util::future::join_all;
-use serde_json::{json, Value};
 use tracing::{info, warn};
 use uuid::Uuid;
 
@@ -85,12 +85,11 @@ pub(super) const MIN_STRICT_REPLACEMENT_SCORE: i32 = 15;
 
 /// Intervalos de retroceso exponencial (en ms) cuando no se encuentra ninguna versión válida.
 pub(super) const BACKOFF_STEPS_MS: &[i64] = &[
-    20 * 60 * 1000,      // 1.er fallo: 20 min
-    60 * 60 * 1000,      // 2.º fallo: 1 h
-    2 * 3600 * 1000,     // 3.er fallo: 2 h
-    4 * 3600 * 1000,     // 4.º+ fallo: 4 h
+    20 * 60 * 1000,  // 1.er fallo: 20 min
+    60 * 60 * 1000,  // 2.º fallo: 1 h
+    2 * 3600 * 1000, // 3.er fallo: 2 h
+    4 * 3600 * 1000, // 4.º+ fallo: 4 h
 ];
-
 
 mod dispatch;
 mod failover;
@@ -341,7 +340,9 @@ impl AutoGrabber {
 
         if item.media_type == "movie" {
             // Si la película está en 'wanted' o es elegible para una mejora (o forzada), iniciar la búsqueda
-            if let Some(m) = Self::process_movie_item(state, aggregator, &item, &mut ag_state, true).await {
+            if let Some(m) =
+                Self::process_movie_item(state, aggregator, &item, &mut ag_state, true).await
+            {
                 grabbed_movies.push(m);
             }
         } else {
@@ -408,10 +409,7 @@ impl AutoGrabber {
 
             let mut items = {
                 let dl_svc = state.downloads.lock().await;
-                dl_svc
-                    .db()
-                    .list_media_items(None, None)
-                    .unwrap_or_default()
+                dl_svc.db().list_media_items(None, None).unwrap_or_default()
             };
 
             // 2. Cola de prioridad: procesar primero los elementos recién añadidos (0 fallos)
@@ -422,7 +420,11 @@ impl AutoGrabber {
                     .map(|d| d.consecutive_empty_searches)
                     .unwrap_or(0);
                 let is_wanted_priority = if item.status == "wanted" { 0 } else { 1 };
-                (is_wanted_priority, empty_count, std::cmp::Reverse(item.updated_at))
+                (
+                    is_wanted_priority,
+                    empty_count,
+                    std::cmp::Reverse(item.updated_at),
+                )
             });
 
             (healed, items)

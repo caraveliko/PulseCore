@@ -5,9 +5,8 @@ use serde_json::{json, Value};
 
 use crate::error::JsonRpcError;
 use crate::rpc::handlers::{
-    categories::*, downloads::*, friends::*, history::*, hybrid::*, kad::*, lab::*, media::*,
-    network::*, notifications::*, servers::*, settings::*, shares::*, sources::*, upnp::*,
-    updater::*,
+    categories::*, downloads::*, friends::*, history::*, kad::*, lab::*, media::*, network::*,
+    notifications::*, servers::*, settings::*, shares::*, sources::*, updater::*, upnp::*,
 };
 use crate::rpc::types::{JsonRpcRequest, JsonRpcResponse};
 use crate::state::AppState;
@@ -102,7 +101,9 @@ pub async fn handle_request(
         "media.refreshMetadata" => handle_media_refresh_metadata(state).await,
         "media.calendar" => handle_media_calendar(state, req.params).await,
         "media.autoGrab" => handle_media_auto_grab(state, req.params).await,
-        "media.replaceWrongLanguage" => handle_media_replace_wrong_language(state, req.params).await,
+        "media.replaceWrongLanguage" => {
+            handle_media_replace_wrong_language(state, req.params).await
+        }
         "media.setSeasonMonitored" => handle_media_set_season_monitored(state, req.params).await,
         "media.organize" => handle_media_organize(state, req.params).await,
         "media.clean" => handle_media_clean(state, req.params).await,
@@ -112,7 +113,9 @@ pub async fn handle_request(
         "subtitles.check" => handle_subtitles_check(state, req.params).await,
         "subtitles.autoFetch" => handle_subtitles_auto_fetch(state, req.params).await,
         "subtitles.sync" => handle_subtitles_sync(state, req.params).await,
-        "subtitles.blacklistAndRetry" => handle_subtitles_blacklist_and_retry(state, req.params).await,
+        "subtitles.blacklistAndRetry" => {
+            handle_subtitles_blacklist_and_retry(state, req.params).await
+        }
         "indexer.list" => handle_indexer_list(state).await,
         "indexer.add" => handle_indexer_add(state, req.params).await,
         "indexer.delete" => handle_indexer_delete(state, req.params).await,
@@ -174,7 +177,9 @@ pub async fn handle_request(
         "friends.list" => handle_friends_list(state).await,
         "friends.add" => handle_friends_add(state, req.params).await,
         "friends.remove" => handle_friends_remove(state, req.params).await,
-        "friends.importEmfriendsMet" => handle_friends_import_emfriends_met(state, req.params).await,
+        "friends.importEmfriendsMet" => {
+            handle_friends_import_emfriends_met(state, req.params).await
+        }
         "upnp.status" => handle_upnp_status(state).await,
         "upnp.mapPorts" => handle_upnp_map_ports(state, req.params).await,
         "upnp.unmapPorts" => handle_upnp_unmap_ports(state).await,
@@ -196,11 +201,6 @@ pub async fn handle_request(
         "kad.searchNotes" => handle_kad_search_notes(state, req.params).await,
         "kad.publishNote" => handle_kad_publish_note(state, req.params).await,
         "kad.bootstrapFromUrl" => handle_kad_bootstrap_from_url(state, req.params).await,
-        // Motor híbrido automático eD2K ⇄ Kad ⇄ BitTorrent sin indexadores
-        "hybrid.status" => handle_hybrid_status(state).await,
-        "hybrid.searchDht" => handle_hybrid_search_dht(state, req.params).await,
-        "hybrid.listBridges" => handle_hybrid_list_bridges(state, req.params).await,
-        "hybrid.discoverForDownload" => handle_hybrid_discover_for_download(state, req.params).await,
         // "events.subscribe" es interceptado en rpc::server::handle_socket —
         // modifica el filtro de temas por sesión, no el estado del daemon.
         #[cfg(any(feature = "debug-rpc", feature = "lab-tools"))]

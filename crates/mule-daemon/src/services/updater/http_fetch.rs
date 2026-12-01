@@ -32,8 +32,8 @@ pub async fn fetch_validated_response(
     let mut current_url = raw_url.trim().to_string();
 
     for _hop in 0..=MAX_UPDATE_REDIRECTS {
-        let target =
-            parse_fetch_url(&current_url).map_err(|e| UpdaterError::NetworkBlocked(e.to_string()))?;
+        let target = parse_fetch_url(&current_url)
+            .map_err(|e| UpdaterError::NetworkBlocked(e.to_string()))?;
 
         let resolved: Vec<IpAddr> = match target.literal_ip {
             Some(ip) => vec![ip],

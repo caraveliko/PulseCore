@@ -96,26 +96,20 @@ pub async fn handle_transmission_rpc(
                     .and_then(|b| String::from_utf8(b).ok())
                     .map(|creds| {
                         let (user, pass) = creds.split_once(':').unwrap_or((&creds, ""));
-                        pass == expected_token || user == expected_token || (is_loopback_bind && pass.is_empty())
+                        pass == expected_token
+                            || user == expected_token
+                            || (is_loopback_bind && pass.is_empty())
                     })
                     .unwrap_or(false)
             } else {
                 false
             };
             if !valid {
-                return (
-                    StatusCode::UNAUTHORIZED,
-                    "<h1>401: Unauthorized</h1>",
-                )
-                    .into_response();
+                return (StatusCode::UNAUTHORIZED, "<h1>401: Unauthorized</h1>").into_response();
             }
         }
     } else if !is_loopback_bind && !expected_token.is_empty() {
-        return (
-            StatusCode::UNAUTHORIZED,
-            "<h1>401: Unauthorized</h1>",
-        )
-            .into_response();
+        return (StatusCode::UNAUTHORIZED, "<h1>401: Unauthorized</h1>").into_response();
     }
 
     // 1. Aplicar comprobación de cabecera CSRF (X-Transmission-Session-Id)
@@ -522,7 +516,10 @@ fn url_decode(s: &str) -> String {
                 i += 1;
             }
             b'%' if i + 2 < s_bytes.len() => {
-                if let Ok(b) = u8::from_str_radix(std::str::from_utf8(&s_bytes[i + 1..i + 3]).unwrap_or(""), 16) {
+                if let Ok(b) = u8::from_str_radix(
+                    std::str::from_utf8(&s_bytes[i + 1..i + 3]).unwrap_or(""),
+                    16,
+                ) {
                     bytes.push(b);
                     i += 3;
                 } else {
@@ -575,7 +572,9 @@ fn parse_padded_magnet_to_ed2k(magnet: &str) -> Option<String> {
         if hash_40.len() == 40 && hash_40.ends_with("00000000") {
             let ed2k_hash = &hash_40[..32];
             if ed2k_hash.chars().all(|c| c.is_ascii_hexdigit()) {
-                return Some(format!("ed2k://|file|{file_name}|{file_size}|{ed2k_hash}|/"));
+                return Some(format!(
+                    "ed2k://|file|{file_name}|{file_size}|{ed2k_hash}|/"
+                ));
             }
         }
     }
@@ -593,42 +592,12 @@ async fn handle_torrent_add(
         .and_then(|arr| arr.first())
         .and_then(|v| v.as_str());
 
-    // 1. Comprobar si hay carga útil de .torrent codificada en Base64 (metainfo)
-    if let Some(metainfo_b64) = args["metainfo"].as_str() {
-        if let Ok(bytes) = BASE64.decode(metainfo_b64.as_bytes()) {
-            let engine = match state.torrent_engine().await {
-                Ok(eng) => eng,
-                Err(e) => {
-                    return TransmissionResponse::error(
-                        format!("Failed to start torrent engine: {e}"),
-                        tag,
-                    )
-                }
-            };
-            let target_dest = download_dir.map(PathBuf::from);
-            match engine
-                .add_bytes(bytes, target_dest, category.map(String::from))
-                .await
-            {
-                Ok(snap) => {
-                    let torrent_info = json!({
-                        "id": (snap.id as i64) + TORRENT_ID_OFFSET,
-                        "name": snap.name,
-                        "hashString": snap.info_hash.to_lowercase()
-                    });
-                    return TransmissionResponse::success(
-                        json!({ "torrent-added": torrent_info }),
-                        tag,
-                    );
-                }
-                Err(e) => {
-                    return TransmissionResponse::error(
-                        format!("Torrent rejected or invalid .torrent metainfo: {e}"),
-                        tag,
-                    );
-                }
-            }
-        }
+    // Los archivos .torrent (metainfo) ya no están soportados; solo se admiten enlaces magnet: y ed2k://
+    if args["metainfo"].as_str().is_some() {
+        return TransmissionResponse::error(
+            "Los archivos .torrent ya no están soportados; utiliza enlaces magnet: o ed2k://",
+            tag,
+        );
     }
 
     let filename = match args["filename"].as_str() {
@@ -644,7 +613,10 @@ async fn handle_torrent_add(
     // 2. Comprobar URI magnet eD2k con relleno (compatibilidad con amutorrent / Torznab)
     let link_str = if let Some(ed2k_link) = parse_padded_magnet_to_ed2k(filename) {
         ed2k_link
-    } else if filename.starts_with("magnet:") || filename.contains("xt=urn:btih:") || filename.ends_with(".torrent") {
+    } else if filename.starts_with("magnet:")
+        || filename.contains("xt=urn:btih:")
+        || filename.ends_with(".torrent")
+    {
         let engine = match state.torrent_engine().await {
             Ok(eng) => eng,
             Err(e) => {
@@ -733,10 +705,7 @@ async fn handle_torrent_add(
             }
         }
     } else {
-        return TransmissionResponse::error(
-            "Expected ed2k://, magnet:, or .torrent URL",
-            tag,
-        );
+        return TransmissionResponse::error("Expected ed2k://, magnet:, or .torrent URL", tag);
     };
 
     let target_dest = download_dir
@@ -773,10 +742,7 @@ async fn handle_torrent_add(
                     "name": d.snapshot.file_name,
                     "hashString": d.snapshot.ed2k_hash.to_lowercase()
                 });
-                TransmissionResponse::success(
-                    json!({ "torrent-duplicate": torrent_info }),
-                    tag,
-                )
+                TransmissionResponse::success(json!({ "torrent-duplicate": torrent_info }), tag)
             } else {
                 TransmissionResponse::error(err_msg, tag)
             }
@@ -893,10 +859,7 @@ fn match_torrent_generic(id: i64, hash: &str, ids_val: &Value) -> bool {
     }
 }
 
-fn match_torrent_id(
-    d: &crate::services::downloads::DownloadDetail,
-    ids_val: &Value,
-) -> bool {
+fn match_torrent_id(d: &crate::services::downloads::DownloadDetail, ids_val: &Value) -> bool {
     let numeric_id = uuid_to_transmission_id(&d.snapshot.id);
     let hash_lower = d.snapshot.ed2k_hash.to_lowercase();
     let uuid_str = d.snapshot.id.to_string();

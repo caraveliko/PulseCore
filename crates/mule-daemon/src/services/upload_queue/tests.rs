@@ -21,7 +21,16 @@ async fn force_new_client_paces_slot_opens_below_100kbs() {
     // (`curUploadSlots < MIN_UP_CLIENTS_ALLOWED → true`).
     for i in 0..2 {
         let (state, _) = mgr
-            .request_upload_slot(&format!("c{i}"), &format!("c{i}"), "h", "f", 1.0, "normal", false, None)
+            .request_upload_slot(
+                &format!("c{i}"),
+                &format!("c{i}"),
+                "h",
+                "f",
+                1.0,
+                "normal",
+                false,
+                None,
+            )
             .await
             .unwrap();
         assert_eq!(state, UploadSlotState::Uploading);
@@ -128,11 +137,29 @@ async fn userhash_key_dedups_across_ips_and_release_by_address_works() {
     let mgr = UploadManager::new();
     mgr.set_max_active(1);
     // El mismo userhash reconectando desde una IP diferente representa al mismo cliente.
-    mgr.request_upload_slot("uh:AA", "1.1.1.1:49662", "h", "f", 1.0, "normal", false, None)
-        .await
-        .unwrap();
+    mgr.request_upload_slot(
+        "uh:AA",
+        "1.1.1.1:49662",
+        "h",
+        "f",
+        1.0,
+        "normal",
+        false,
+        None,
+    )
+    .await
+    .unwrap();
     let (state, _) = mgr
-        .request_upload_slot("uh:AA", "2.2.2.2:49662", "h", "f", 1.0, "normal", false, None)
+        .request_upload_slot(
+            "uh:AA",
+            "2.2.2.2:49662",
+            "h",
+            "f",
+            1.0,
+            "normal",
+            false,
+            None,
+        )
         .await
         .unwrap();
     assert_eq!(state, UploadSlotState::Uploading);
@@ -381,7 +408,16 @@ async fn accept_new_client_caps_slots_by_configured_upload_speed() {
     for i in 0..4 {
         unpaced(&mgr);
         let (state, _) = mgr
-            .request_upload_slot(&format!("c{i}"), &format!("c{i}"), "h", "f", 1.0, "normal", false, None)
+            .request_upload_slot(
+                &format!("c{i}"),
+                &format!("c{i}"),
+                "h",
+                "f",
+                1.0,
+                "normal",
+                false,
+                None,
+            )
             .await
             .unwrap();
         assert_eq!(state, UploadSlotState::Uploading);
@@ -534,12 +570,7 @@ async fn rotation_notify_fires_on_timeover_eviction() {
         .await
         .expect("la rotation doit signaler le dispatcher");
     // Descriptor consumido — cesan las notificaciones para esta sesión.
-    assert!(mgr
-        .rotation_notifies
-        .lock()
-        .await
-        .get("c1")
-        .is_none());
+    assert!(mgr.rotation_notifies.lock().await.get("c1").is_none());
 }
 
 /// La promoción avisa al despachador (`notify`) que emite
@@ -598,9 +629,18 @@ async fn soft_limit_admits_only_above_average_combined_score() {
     // Llena el límite suave con clientes de alta puntuación
     // (veryhigh=18 × 10.0 créditos → combinado 1800).
     for i in 0..10 {
-        mgr.request_upload_slot(&format!("q{i}"), &format!("q{i}"), "h", "f", 10.0, "veryhigh", false, None)
-            .await
-            .unwrap();
+        mgr.request_upload_slot(
+            &format!("q{i}"),
+            &format!("q{i}"),
+            "h",
+            "f",
+            10.0,
+            "veryhigh",
+            false,
+            None,
+        )
+        .await
+        .unwrap();
     }
     assert_eq!(mgr.waiting_len().await, 10);
     // Combinado bajo (normal ×1.0 = 70 < 1800) → rechazo.
@@ -704,14 +744,16 @@ async fn auto_up_priority_tracks_uploader_count() {
     }
     mgr.update_auto_up_prio(&active, "haa");
     assert_eq!(
-        mgr.auto_up_prio.read().unwrap()["haa"], 6,
+        mgr.auto_up_prio.read().unwrap()["haa"],
+        6,
         ">20 uploaders → low"
     );
 
     active.remove("f0");
     mgr.update_auto_up_prio(&active, "haa");
     assert_eq!(
-        mgr.auto_up_prio.read().unwrap()["haa"], 7,
+        mgr.auto_up_prio.read().unwrap()["haa"],
+        7,
         "20 uploaders → normal"
     );
 
@@ -720,14 +762,16 @@ async fn auto_up_priority_tracks_uploader_count() {
     }
     mgr.update_auto_up_prio(&active, "haa");
     assert_eq!(
-        mgr.auto_up_prio.read().unwrap()["haa"], 7,
+        mgr.auto_up_prio.read().unwrap()["haa"],
+        7,
         "2 uploaders → encore normal"
     );
 
     active.remove("f19");
     mgr.update_auto_up_prio(&active, "haa");
     assert_eq!(
-        mgr.auto_up_prio.read().unwrap()["haa"], 9,
+        mgr.auto_up_prio.read().unwrap()["haa"],
+        9,
         "≤1 uploader → high"
     );
 }
@@ -1004,7 +1048,11 @@ async fn add_next_connect_promotes_on_reconnect() {
         let old = q.iter().find(|e| e.client_key == "old").unwrap();
         assert!(old.add_next_connect);
         // "new" fue promocionado a la ranura liberada.
-        assert!(mgr.active_snapshots().await.iter().any(|s| s.client_address == "new"));
+        assert!(mgr
+            .active_snapshots()
+            .await
+            .iter()
+            .any(|s| s.client_address == "new"));
     }
 
     // Reconexión de "old": ranura inmediata a pesar de que la cola esté llena.
@@ -1112,4 +1160,3 @@ async fn smart_slot_focus_limits_slot_count_at_high_bandwidth() {
         assert!(mgr.can_open_slot(&active, now));
     }
 }
-

@@ -70,9 +70,7 @@ pub enum UpdateStatusSnapshot {
         staging_path: String,
     },
     /// Se ha producido un fallo durante la comprobación, descarga o verificación.
-    Error {
-        message: String,
-    },
+    Error { message: String },
 }
 
 /// Información real del entorno de ejecución para mostrar diagnósticos y elegir actualizaciones.
@@ -378,7 +376,9 @@ impl UpdaterService {
                 "Resolviendo manifiesto del canal Beta desde GitHub Releases"
             );
             let api_resp =
-                match fetch_validated_response(&api_url, MANIFEST_FETCH_TIMEOUT, network_policy).await {
+                match fetch_validated_response(&api_url, MANIFEST_FETCH_TIMEOUT, network_policy)
+                    .await
+                {
                     Ok(resp) => resp,
                     Err(err) => {
                         let msg = err.to_string();
@@ -415,21 +415,26 @@ impl UpdaterService {
             "Comprobando actualizaciones de Pulse Core"
         );
 
-        let mut response =
-            match fetch_validated_response(&url, MANIFEST_FETCH_TIMEOUT, network_policy).await {
-                Ok(resp) => resp,
-                Err(err) => {
-                    let msg = match &err {
+        let mut response = match fetch_validated_response(
+            &url,
+            MANIFEST_FETCH_TIMEOUT,
+            network_policy,
+        )
+        .await
+        {
+            Ok(resp) => resp,
+            Err(err) => {
+                let msg = match &err {
                         UpdaterError::HttpStatus { status: 404, .. } => {
                             "No se encontró ningún manifiesto oficial publicado (HTTP 404). Si compilas en Linux, puedes subir tu propio binario desde la pestaña de actualización local.".to_string()
                         }
                         _ => err.to_string(),
                     };
-                    tracing::warn!("{msg}");
-                    self.set_error_status(msg).await;
-                    return Err(err);
-                }
-            };
+                tracing::warn!("{msg}");
+                self.set_error_status(msg).await;
+                return Err(err);
+            }
+        };
 
         if let Some(len) = response.content_length() {
             if len > MAX_UPDATE_PAYLOAD_BYTES as u64 {
@@ -485,10 +490,8 @@ impl UpdaterService {
             Some(a) => a.clone(),
             None => {
                 let err = UpdaterError::UnsupportedPlatform(triple.to_string());
-                self.set_error_status(format!(
-                    "Plataforma no soportada en esta versión: {triple}"
-                ))
-                .await;
+                self.set_error_status(format!("Plataforma no soportada en esta versión: {triple}"))
+                    .await;
                 return Err(err);
             }
         };
@@ -634,12 +637,9 @@ impl UpdaterService {
         );
 
         let pubkey_hex = self.public_key_hex.read().await.clone();
-        if let Err(err) = verify_payload(
-            &payload_bytes,
-            &asset.sha256,
-            &asset.signature,
-            &pubkey_hex,
-        ) {
+        if let Err(err) =
+            verify_payload(&payload_bytes, &asset.sha256, &asset.signature, &pubkey_hex)
+        {
             self.set_error_status(err.to_string()).await;
             return Err(err);
         }

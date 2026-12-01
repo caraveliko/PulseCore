@@ -44,10 +44,12 @@ async fn test_inter_daemon_loopback_transfer_and_interruption_resumption() {
     let _source_lock = DirectoryLock::acquire(dir_source.path()).unwrap();
     let mut engine = LabSourceEngine::new();
     engine.host_file(fixture_hash.0, "fixture_9728000.mkv", fixture_bytes.clone());
-    let source_service =
-        LabSourceService::start_with_block_limit(engine.clone(), Some(INITIAL_INTERRUPT_MAX_BLOCKS))
-            .await
-            .unwrap();
+    let source_service = LabSourceService::start_with_block_limit(
+        engine.clone(),
+        Some(INITIAL_INTERRUPT_MAX_BLOCKS),
+    )
+    .await
+    .unwrap();
     let source_addr = source_service.local_addr();
 
     // 3. Iniciar daemon de cliente (Daemon B)

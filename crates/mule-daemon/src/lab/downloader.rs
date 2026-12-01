@@ -245,5 +245,3 @@ pub async fn run_lab_download(
         Err("eD2K hash mismatch".into())
     }
 }
-
-

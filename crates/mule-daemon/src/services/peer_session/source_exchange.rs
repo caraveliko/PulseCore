@@ -1194,7 +1194,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         // Archivo raro, nunca consultado → permitido.
         assert!(is_source_request_allowed(&env, ip, &fh, 3, 1, 360, &caps));
@@ -1221,7 +1221,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         // `GetMaxSourcePerFileSoft` alcanzado → sin petición.
         assert!(!is_source_request_allowed(
@@ -1628,7 +1628,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         let (mut our_end, mut peer_end) = socket_pair().await;
         let peer_addr: SocketAddr = "85.25.13.99:49662".parse().unwrap();
@@ -1669,7 +1669,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         let (mut our_end, mut peer_end) = socket_pair().await;
         let req = Ed2kRequestSources::new_v1(file_hash);
@@ -1706,7 +1706,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         let (mut our_end, mut peer_end) = socket_pair().await;
         let peer_addr: SocketAddr = "85.25.13.99:49662".parse().unwrap();
@@ -1747,7 +1747,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         let (mut our_end, mut peer_end) = socket_pair().await;
         // Hash desconocido: eMule no responde (`ListenSocket.cpp:1192-1199`).
@@ -1793,7 +1793,7 @@ mod tests {
             sx2: true,
             complete_source: false,
             multipacket: MultiPacketLevel::None,
-        file_identifiers: false,
+            file_identifiers: false,
         };
         let (mut our_end, mut peer_end) = socket_pair().await;
         let req = Ed2kRequestSources::new_v2(file_hash);

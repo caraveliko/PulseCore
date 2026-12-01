@@ -382,8 +382,7 @@ fn test_budget_mutation_and_validation() {
     };
     assert!(manager.set_budgets(max_ok).is_ok());
     let over_cap = ResourceBudgets {
-        max_active_peer_connections:
-            mule_network_policy::MAX_PEER_CONNECTIONS_CAP + 1,
+        max_active_peer_connections: mule_network_policy::MAX_PEER_CONNECTIONS_CAP + 1,
         ..Default::default()
     };
     let err = manager.set_budgets(over_cap).unwrap_err();

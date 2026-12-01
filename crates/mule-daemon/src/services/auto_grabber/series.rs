@@ -95,7 +95,10 @@ impl AutoGrabber {
                     .db()
                     .set_season_monitored(&item.id, target_season, true, now);
             }
-            dl_svc.db().get_episodes_for_media(&item.id).unwrap_or_default()
+            dl_svc
+                .db()
+                .get_episodes_for_media(&item.id)
+                .unwrap_or_default()
         };
 
         let active_downloading = episodes
@@ -174,7 +177,10 @@ impl AutoGrabber {
         if only_episode_id.is_none() {
             let mut eps_by_season: HashMap<u32, Vec<EpisodeItem>> = HashMap::new();
             for ep in &wanted_eps {
-                eps_by_season.entry(ep.season_number).or_default().push(ep.clone());
+                eps_by_season
+                    .entry(ep.season_number)
+                    .or_default()
+                    .push(ep.clone());
             }
 
             let mut candidate_seasons: Vec<u32> = eps_by_season
@@ -248,9 +254,9 @@ impl AutoGrabber {
                             continue;
                         }
                         if ag_state.is_release_blacklisted(&item.id, &r.hash, &r.title)
-                            || season_eps
-                                .iter()
-                                .any(|ep| ag_state.is_release_blacklisted(&ep.id, &r.hash, &r.title))
+                            || season_eps.iter().any(|ep| {
+                                ag_state.is_release_blacklisted(&ep.id, &r.hash, &r.title)
+                            })
                         {
                             continue;
                         }
@@ -347,7 +353,9 @@ impl AutoGrabber {
                         {
                             let dl_svc = state.downloads.lock().await;
                             for sep in season_eps {
-                                if covered_nums.is_empty() || covered_nums.contains(&sep.episode_number) {
+                                if covered_nums.is_empty()
+                                    || covered_nums.contains(&sep.episode_number)
+                                {
                                     let _ = dl_svc.db().update_episode_status(
                                         &sep.id,
                                         "downloading",
@@ -412,7 +420,8 @@ impl AutoGrabber {
 
                         for sep in season_eps {
                             if handled_ep_ids.contains(&sep.id) {
-                                let ep_diag = ag_state.diagnostics.entry(sep.id.clone()).or_default();
+                                let ep_diag =
+                                    ag_state.diagnostics.entry(sep.id.clone()).or_default();
                                 ep_diag.last_search_ms = now;
                                 ep_diag.consecutive_empty_searches = 0;
                                 ep_diag.next_eligible_search_ms = 0;
@@ -485,7 +494,9 @@ impl AutoGrabber {
             for alt_title in ext_details.alternative_titles.iter().take(4) {
                 let clean_alt = strip_trailing_year_suffix(alt_title);
                 if !clean_alt.is_empty()
-                    && !base_queries.iter().any(|q| q.eq_ignore_ascii_case(clean_alt))
+                    && !base_queries
+                        .iter()
+                        .any(|q| q.eq_ignore_ascii_case(clean_alt))
                 {
                     base_queries.push(clean_alt.to_string());
                 }
@@ -571,8 +582,14 @@ impl AutoGrabber {
                         return Vec::new();
                     }
                     let mut ep_queries = vec![
-                        format!("{search_title} S{:02}E{:02}", ep.season_number, ep.episode_number),
-                        format!("{search_title} {}x{:02}", ep.season_number, ep.episode_number),
+                        format!(
+                            "{search_title} S{:02}E{:02}",
+                            ep.season_number, ep.episode_number
+                        ),
+                        format!(
+                            "{search_title} {}x{:02}",
+                            ep.season_number, ep.episode_number
+                        ),
                     ];
                     if ep.episode_number >= 100 {
                         ep_queries.push(format!(
@@ -629,319 +646,333 @@ impl AutoGrabber {
                     }
                 }
 
-            let total_candidates = all_releases.len();
-            let sources_summary = super::summarize_release_sources(&all_releases);
-            let mut rejection_counts: HashMap<String, usize> = HashMap::new();
-            let mut valid_releases = Vec::new();
+                let total_candidates = all_releases.len();
+                let sources_summary = super::summarize_release_sources(&all_releases);
+                let mut rejection_counts: HashMap<String, usize> = HashMap::new();
+                let mut valid_releases = Vec::new();
 
-            for r in all_releases {
-                if ag_state.is_release_blacklisted(&ep.id, &r.hash, &r.title) {
-                    *rejection_counts
-                        .entry("En lista negra (descartada)".to_string())
-                        .or_insert(0) += 1;
-                    continue;
-                }
-                if r.is_rejected {
-                    let reason = r
-                        .rejection_reason
-                        .clone()
-                        .unwrap_or_else(|| "Calidad/idioma no válido".to_string());
-                    *rejection_counts.entry(reason).or_insert(0) += 1;
-                    continue;
-                }
-                let ep_meta_key = format!("S{:02}E{:02}", ep.season_number, ep.episode_number);
-                let abs_num = if ext_details.is_anime {
-                    ext_details
-                        .episode_meta
-                        .get(&ep_meta_key)
-                        .and_then(|m| m.absolute_episode_number)
-                } else {
-                    None
-                };
-                if !matches_release_with_options(
-                    &r.title,
-                    &item.title,
-                    item.original_title.as_deref(),
-                    &alt_refs,
-                    item.year,
-                    false,
-                    Some((ep.season_number, ep.episode_number)),
-                    abs_num,
-                ) {
-                    *rejection_counts
-                        .entry("No coincide serie o número de episodio".to_string())
-                        .or_insert(0) += 1;
-                    continue;
-                }
-                if r.score < 15 {
-                    *rejection_counts
-                        .entry("Puntuación insuficiente".to_string())
-                        .or_insert(0) += 1;
-                    continue;
-                }
-                valid_releases.push(r);
-            }
-
-            valid_releases.sort_by(|a, b| {
-                b.score
-                    .cmp(&a.score)
-                    .then_with(|| b.sources.cmp(&a.sources))
-            });
-
-            let valid_count = valid_releases.len();
-            let mut top_reasons: Vec<(String, usize)> = rejection_counts.into_iter().collect();
-            top_reasons.sort_by_key(|a| std::cmp::Reverse(a.1));
-            let formatted_reasons: Vec<String> = top_reasons
-                .iter()
-                .take(3)
-                .map(|(r, c)| format!("{c}× {r}"))
-                .collect();
-
-            let ep_label = format!("{} S{:02}E{:02}", item.title, ep.season_number, ep.episode_number);
-            super::emit_autograb_progress(
-                state,
-                "evaluated",
-                &ep_label,
-                &format!(
-                    "{total_candidates} candidatas analizadas → {valid_count} válidas{}",
-                    if formatted_reasons.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" ({})", formatted_reasons.iter().take(2).cloned().collect::<Vec<_>>().join(" · "))
+                for r in all_releases {
+                    if ag_state.is_release_blacklisted(&ep.id, &r.hash, &r.title) {
+                        *rejection_counts
+                            .entry("En lista negra (descartada)".to_string())
+                            .or_insert(0) += 1;
+                        continue;
                     }
-                ),
-                65,
-                Some(json!({
-                    "sources": sources_summary,
-                    "totalCandidates": total_candidates,
-                    "validCandidates": valid_count,
-                    "topRejections": formatted_reasons,
-                })),
-            );
-
-            if let Some(best) = valid_releases.into_iter().next() {
-                let target_dest = {
-                    let dl_svc = state.downloads.lock().await;
-                    dl_svc
-                        .get_setting("default_download_directory")
-                        .ok()
-                        .flatten()
-                        .map(PathBuf::from)
-                        .unwrap_or_else(|| state.config.default_download_dir.clone())
-                };
-
-                let grabbed_dl_id = if best.protocol == "ed2k" {
-                    let mut dl_svc = state.downloads.lock().await;
-                    match dl_svc.add_ed2k_link(
-                        &best.link,
-                        &target_dest,
-                        AllocationPolicy::SparseIfSupported,
-                        Some("tv".to_string()),
+                    if r.is_rejected {
+                        let reason = r
+                            .rejection_reason
+                            .clone()
+                            .unwrap_or_else(|| "Calidad/idioma no válido".to_string());
+                        *rejection_counts.entry(reason).or_insert(0) += 1;
+                        continue;
+                    }
+                    let ep_meta_key = format!("S{:02}E{:02}", ep.season_number, ep.episode_number);
+                    let abs_num = if ext_details.is_anime {
+                        ext_details
+                            .episode_meta
+                            .get(&ep_meta_key)
+                            .and_then(|m| m.absolute_episode_number)
+                    } else {
+                        None
+                    };
+                    if !matches_release_with_options(
+                        &r.title,
+                        &item.title,
+                        item.original_title.as_deref(),
+                        &alt_refs,
+                        item.year,
+                        false,
+                        Some((ep.season_number, ep.episode_number)),
+                        abs_num,
                     ) {
-                        Ok(snap) => Some(snap.id.to_string()),
-                        Err(e) => {
-                            warn!(
+                        *rejection_counts
+                            .entry("No coincide serie o número de episodio".to_string())
+                            .or_insert(0) += 1;
+                        continue;
+                    }
+                    if r.score < 15 {
+                        *rejection_counts
+                            .entry("Puntuación insuficiente".to_string())
+                            .or_insert(0) += 1;
+                        continue;
+                    }
+                    valid_releases.push(r);
+                }
+
+                valid_releases.sort_by(|a, b| {
+                    b.score
+                        .cmp(&a.score)
+                        .then_with(|| b.sources.cmp(&a.sources))
+                });
+
+                let valid_count = valid_releases.len();
+                let mut top_reasons: Vec<(String, usize)> = rejection_counts.into_iter().collect();
+                top_reasons.sort_by_key(|a| std::cmp::Reverse(a.1));
+                let formatted_reasons: Vec<String> = top_reasons
+                    .iter()
+                    .take(3)
+                    .map(|(r, c)| format!("{c}× {r}"))
+                    .collect();
+
+                let ep_label = format!(
+                    "{} S{:02}E{:02}",
+                    item.title, ep.season_number, ep.episode_number
+                );
+                super::emit_autograb_progress(
+                    state,
+                    "evaluated",
+                    &ep_label,
+                    &format!(
+                        "{total_candidates} candidatas analizadas → {valid_count} válidas{}",
+                        if formatted_reasons.is_empty() {
+                            String::new()
+                        } else {
+                            format!(
+                                " ({})",
+                                formatted_reasons
+                                    .iter()
+                                    .take(2)
+                                    .cloned()
+                                    .collect::<Vec<_>>()
+                                    .join(" · ")
+                            )
+                        }
+                    ),
+                    65,
+                    Some(json!({
+                        "sources": sources_summary,
+                        "totalCandidates": total_candidates,
+                        "validCandidates": valid_count,
+                        "topRejections": formatted_reasons,
+                    })),
+                );
+
+                if let Some(best) = valid_releases.into_iter().next() {
+                    let target_dest = {
+                        let dl_svc = state.downloads.lock().await;
+                        dl_svc
+                            .get_setting("default_download_directory")
+                            .ok()
+                            .flatten()
+                            .map(PathBuf::from)
+                            .unwrap_or_else(|| state.config.default_download_dir.clone())
+                    };
+
+                    let grabbed_dl_id = if best.protocol == "ed2k" {
+                        let mut dl_svc = state.downloads.lock().await;
+                        match dl_svc.add_ed2k_link(
+                            &best.link,
+                            &target_dest,
+                            AllocationPolicy::SparseIfSupported,
+                            Some("tv".to_string()),
+                        ) {
+                            Ok(snap) => Some(snap.id.to_string()),
+                            Err(e) => {
+                                warn!(
                                 "[AUTO_GRAB] Failed to add eD2k link for '{}' S{:02}E{:02}: {e}",
                                 item.title, ep.season_number, ep.episode_number
                             );
-                            None
-                        }
-                    }
-                } else if let Ok(torrent_engine) = state.torrent_engine().await {
-                    match torrent_engine
-                        .add_url(&best.link, Some(target_dest), Some("tv".to_string()))
-                        .await
-                    {
-                        Ok(snap) => Some(snap.info_hash),
-                        Err(e) => {
-                            warn!(
-                                "[AUTO_GRAB] Failed to add torrent for '{}' S{:02}E{:02}: {e}",
-                                item.title, ep.season_number, ep.episode_number
-                            );
-                            None
-                        }
-                    }
-                } else {
-                    None
-                };
-
-                if let Some(dl_id_str) = grabbed_dl_id {
-                    let covered_ep_nums =
-                        extract_tv_episode_numbers(&best.title, ep.season_number);
-                    {
-                        let dl_svc = state.downloads.lock().await;
-                        let _ = dl_svc.db().update_episode_status(
-                            &ep.id,
-                            "downloading",
-                            None,
-                            Some(&dl_id_str),
-                            now,
-                        );
-                        handled_ep_ids.insert(ep.id.clone());
-
-                        // Si la versión cubre múltiples episodios (ej.: S01E01-E03 o Cap.101_102), vincular todos los episodios cubiertos
-                        for covered_num in covered_ep_nums {
-                            if covered_num != ep.episode_number {
-                                if let Some(other_ep) = episodes.iter().find(|e| {
-                                    e.season_number == ep.season_number
-                                        && e.episode_number == covered_num
-                                        && e.status == "wanted"
-                                }) {
-                                    let _ = dl_svc.db().update_episode_status(
-                                        &other_ep.id,
-                                        "downloading",
-                                        None,
-                                        Some(&dl_id_str),
-                                        now,
-                                    );
-                                    handled_ep_ids.insert(other_ep.id.clone());
-                                }
+                                None
                             }
                         }
-                        let _ = dl_svc.db().update_media_status(
-                            &item.id,
-                            "downloading",
-                            None,
-                            now,
-                        );
-                    }
+                    } else if let Ok(torrent_engine) = state.torrent_engine().await {
+                        match torrent_engine
+                            .add_url(&best.link, Some(target_dest), Some("tv".to_string()))
+                            .await
+                        {
+                            Ok(snap) => Some(snap.info_hash),
+                            Err(e) => {
+                                warn!(
+                                    "[AUTO_GRAB] Failed to add torrent for '{}' S{:02}E{:02}: {e}",
+                                    item.title, ep.season_number, ep.episode_number
+                                );
+                                None
+                            }
+                        }
+                    } else {
+                        None
+                    };
 
-                    info!(
+                    if let Some(dl_id_str) = grabbed_dl_id {
+                        let covered_ep_nums =
+                            extract_tv_episode_numbers(&best.title, ep.season_number);
+                        {
+                            let dl_svc = state.downloads.lock().await;
+                            let _ = dl_svc.db().update_episode_status(
+                                &ep.id,
+                                "downloading",
+                                None,
+                                Some(&dl_id_str),
+                                now,
+                            );
+                            handled_ep_ids.insert(ep.id.clone());
+
+                            // Si la versión cubre múltiples episodios (ej.: S01E01-E03 o Cap.101_102), vincular todos los episodios cubiertos
+                            for covered_num in covered_ep_nums {
+                                if covered_num != ep.episode_number {
+                                    if let Some(other_ep) = episodes.iter().find(|e| {
+                                        e.season_number == ep.season_number
+                                            && e.episode_number == covered_num
+                                            && e.status == "wanted"
+                                    }) {
+                                        let _ = dl_svc.db().update_episode_status(
+                                            &other_ep.id,
+                                            "downloading",
+                                            None,
+                                            Some(&dl_id_str),
+                                            now,
+                                        );
+                                        handled_ep_ids.insert(other_ep.id.clone());
+                                    }
+                                }
+                            }
+                            let _ =
+                                dl_svc
+                                    .db()
+                                    .update_media_status(&item.id, "downloading", None, now);
+                        }
+
+                        info!(
                         "[AUTO_GRAB] Grabbed episode '{}' S{:02}E{:02} via {} (hash: {}, score: {})",
                         item.title, ep.season_number, ep.episode_number, best.protocol, best.hash, best.score
                     );
-                    super::emit_autograb_progress(
-                        state,
-                        "grabbed",
-                        &ep_label,
-                        &format!(
-                            "Capturado '{}' [{} · {} · {} pts · {} fuentes]",
-                            best.title, best.quality, best.language, best.score, best.sources
-                        ),
-                        90,
-                        Some(json!({
-                            "sources": sources_summary,
-                            "protocol": best.protocol,
+                        super::emit_autograb_progress(
+                            state,
+                            "grabbed",
+                            &ep_label,
+                            &format!(
+                                "Capturado '{}' [{} · {} · {} pts · {} fuentes]",
+                                best.title, best.quality, best.language, best.score, best.sources
+                            ),
+                            90,
+                            Some(json!({
+                                "sources": sources_summary,
+                                "protocol": best.protocol,
+                                "release": best.title,
+                                "quality": best.quality,
+                                "language": best.language,
+                                "score": best.score,
+                                "peerSources": best.sources,
+                                "indexerName": best.indexer_name,
+                            })),
+                        );
+
+                        ag_state.active_grabs.insert(
+                            dl_id_str.clone(),
+                            ActiveGrabTracker {
+                                download_id: dl_id_str.clone(),
+                                target_id: ep.id.clone(),
+                                media_id: item.id.clone(),
+                                is_episode: true,
+                                hash: best.hash.clone(),
+                                release_title: best.title.clone(),
+                                protocol: best.protocol.clone(),
+                                quality: best.quality.clone(),
+                                language: best.language.clone(),
+                                score: best.score,
+                                started_at_ms: now,
+                                last_progress_bytes: 0,
+                                last_progress_at_ms: now,
+                                is_upgrade: false,
+                            },
+                        );
+
+                        let msg = format!(
+                            "S{:02}E{:02}: Seleccionada '{}' [{} · {} · {} pts]",
+                            ep.season_number,
+                            ep.episode_number,
+                            best.title,
+                            best.quality,
+                            best.language,
+                            best.score
+                        );
+                        let ep_diag = ag_state.diagnostics.entry(ep.id.clone()).or_default();
+                        ep_diag.last_search_ms = now;
+                        ep_diag.consecutive_empty_searches = 0;
+                        ep_diag.next_eligible_search_ms = 0;
+                        ep_diag.total_candidates = total_candidates;
+                        ep_diag.valid_candidates = valid_count;
+                        ep_diag.last_status = "grabbed".to_string();
+                        ep_diag.summary_message = msg.clone();
+                        ep_diag.top_rejection_reasons = formatted_reasons;
+                        ep_diag.grabbed_title = Some(best.title.clone());
+                        ep_diag.grabbed_quality = Some(best.quality.clone());
+                        ep_diag.grabbed_language = Some(best.language.clone());
+                        ep_diag.grabbed_score = Some(best.score);
+
+                        let show_diag = ag_state.diagnostics.entry(item.id.clone()).or_default();
+                        show_diag.last_search_ms = now;
+                        show_diag.last_status = "grabbed".to_string();
+                        show_diag.summary_message = msg;
+
+                        grabbed_episodes.push(json!({
+                            "series": item.title,
+                            "season": ep.season_number,
+                            "episode": ep.episode_number,
                             "release": best.title,
                             "quality": best.quality,
                             "language": best.language,
                             "score": best.score,
-                            "peerSources": best.sources,
-                            "indexerName": best.indexer_name,
-                        })),
-                    );
+                            "protocol": best.protocol,
+                            "downloadId": dl_id_str
+                        }));
+                        continue;
+                    }
+                }
 
-                    ag_state.active_grabs.insert(
-                        dl_id_str.clone(),
-                        ActiveGrabTracker {
-                            download_id: dl_id_str.clone(),
-                            target_id: ep.id.clone(),
-                            media_id: item.id.clone(),
-                            is_episode: true,
-                            hash: best.hash.clone(),
-                            release_title: best.title.clone(),
-                            protocol: best.protocol.clone(),
-                            quality: best.quality.clone(),
-                            language: best.language.clone(),
-                            score: best.score,
-                            started_at_ms: now,
-                            last_progress_bytes: 0,
-                            last_progress_at_ms: now,
-                            is_upgrade: false,
-                        },
-                    );
-
-                    let msg = format!(
-                        "S{:02}E{:02}: Seleccionada '{}' [{} · {} · {} pts]",
-                        ep.season_number, ep.episode_number, best.title, best.quality, best.language, best.score
-                    );
+                // Ninguna versión encontrada para este episodio
+                let (ep_status, ep_msg) = {
                     let ep_diag = ag_state.diagnostics.entry(ep.id.clone()).or_default();
                     ep_diag.last_search_ms = now;
-                    ep_diag.consecutive_empty_searches = 0;
-                    ep_diag.next_eligible_search_ms = 0;
                     ep_diag.total_candidates = total_candidates;
-                    ep_diag.valid_candidates = valid_count;
-                    ep_diag.last_status = "grabbed".to_string();
-                    ep_diag.summary_message = msg.clone();
-                    ep_diag.top_rejection_reasons = formatted_reasons;
-                    ep_diag.grabbed_title = Some(best.title.clone());
-                    ep_diag.grabbed_quality = Some(best.quality.clone());
-                    ep_diag.grabbed_language = Some(best.language.clone());
-                    ep_diag.grabbed_score = Some(best.score);
+                    ep_diag.valid_candidates = 0;
+                    ep_diag.consecutive_empty_searches =
+                        ep_diag.consecutive_empty_searches.saturating_add(1);
+                    ep_diag.next_eligible_search_ms =
+                        Self::compute_next_backoff_ms(now, ep_diag.consecutive_empty_searches);
+                    ep_diag.top_rejection_reasons = formatted_reasons.clone();
+                    ep_diag.last_status = if total_candidates == 0 {
+                        "no_results".to_string()
+                    } else {
+                        "rejected_all".to_string()
+                    };
+                    ep_diag.summary_message = if total_candidates == 0 {
+                        format!(
+                            "S{:02}E{:02}: 0 resultados en la red (Backoff activo)",
+                            ep.season_number, ep.episode_number
+                        )
+                    } else {
+                        format!(
+                            "S{:02}E{:02}: {} analizadas, todas descartadas ({})",
+                            ep.season_number,
+                            ep.episode_number,
+                            total_candidates,
+                            formatted_reasons.join(" · ")
+                        )
+                    };
+                    (ep_diag.last_status.clone(), ep_diag.summary_message.clone())
+                };
 
-                    let show_diag = ag_state.diagnostics.entry(item.id.clone()).or_default();
-                    show_diag.last_search_ms = now;
-                    show_diag.last_status = "grabbed".to_string();
-                    show_diag.summary_message = msg;
-
-                    grabbed_episodes.push(json!({
-                        "series": item.title,
-                        "season": ep.season_number,
-                        "episode": ep.episode_number,
-                        "release": best.title,
-                        "quality": best.quality,
-                        "language": best.language,
-                        "score": best.score,
-                        "protocol": best.protocol,
-                        "downloadId": dl_id_str
-                    }));
-                    continue;
+                let show_diag = ag_state.diagnostics.entry(item.id.clone()).or_default();
+                show_diag.last_search_ms = now;
+                show_diag.total_candidates = total_candidates;
+                if show_diag.last_status != "grabbed" {
+                    show_diag.last_status = ep_status;
+                    show_diag.summary_message = ep_msg.clone();
+                    show_diag.top_rejection_reasons = formatted_reasons;
                 }
-            }
-
-            // Ninguna versión encontrada para este episodio
-            let (ep_status, ep_msg) = {
-                let ep_diag = ag_state.diagnostics.entry(ep.id.clone()).or_default();
-                ep_diag.last_search_ms = now;
-                ep_diag.total_candidates = total_candidates;
-                ep_diag.valid_candidates = 0;
-                ep_diag.consecutive_empty_searches =
-                    ep_diag.consecutive_empty_searches.saturating_add(1);
-                ep_diag.next_eligible_search_ms =
-                    Self::compute_next_backoff_ms(now, ep_diag.consecutive_empty_searches);
-                ep_diag.top_rejection_reasons = formatted_reasons.clone();
-                ep_diag.last_status = if total_candidates == 0 {
-                    "no_results".to_string()
-                } else {
-                    "rejected_all".to_string()
-                };
-                ep_diag.summary_message = if total_candidates == 0 {
-                    format!(
-                        "S{:02}E{:02}: 0 resultados en la red (Backoff activo)",
-                        ep.season_number, ep.episode_number
-                    )
-                } else {
-                    format!(
-                        "S{:02}E{:02}: {} analizadas, todas descartadas ({})",
-                        ep.season_number,
-                        ep.episode_number,
-                        total_candidates,
-                        formatted_reasons.join(" · ")
-                    )
-                };
-                (ep_diag.last_status.clone(), ep_diag.summary_message.clone())
-            };
-
-            let show_diag = ag_state.diagnostics.entry(item.id.clone()).or_default();
-            show_diag.last_search_ms = now;
-            show_diag.total_candidates = total_candidates;
-            if show_diag.last_status != "grabbed" {
-                show_diag.last_status = ep_status;
-                show_diag.summary_message = ep_msg.clone();
-                show_diag.top_rejection_reasons = formatted_reasons;
-            }
-            super::emit_autograb_progress(
-                state,
-                "no_match",
-                &ep_label,
-                &ep_msg,
-                85,
-                Some(json!({
-                    "sources": sources_summary,
-                    "totalCandidates": total_candidates,
-                    "validCandidates": 0,
-                })),
-            );
+                super::emit_autograb_progress(
+                    state,
+                    "no_match",
+                    &ep_label,
+                    &ep_msg,
+                    85,
+                    Some(json!({
+                        "sources": sources_summary,
+                        "totalCandidates": total_candidates,
+                        "validCandidates": 0,
+                    })),
+                );
             }
         }
 

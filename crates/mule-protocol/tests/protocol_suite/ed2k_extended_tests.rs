@@ -9,16 +9,6 @@
 //! `OP_CHATCAPTCHAREQ`/`RES` (0xA5/0xA6).
 //! Solo local: sin red, sin escrituras en ficheros.
 
-use mule_protocol::ed2k::{
-    Ed2kChangeSlot, Ed2kDecoder, Ed2kEncoder, Ed2kFileIdentifier, Ed2kHashSetAnswer,
-    Ed2kHashSetAnswer2, Ed2kHashSetReq2, Ed2kMessage, Ed2kMultiPacketFileRef,
-    Ed2kMultiPacketRequest, Ed2kMultiPacketSubRequest, Ed2kPortTest, Ed2kQueueRank,
-    Ed2kQueueRanking, Ed2kAichPartHashSet, Ed2kChatMessage, Ed2kMultiPacketAnswer,
-    Ed2kMultiPacketSubAnswer, Ed2kRequestExtInfo, OP_HASHSETREQUEST2, OP_MESSAGE,
-    OP_MULTIPACKET, OP_MULTIPACKETANSWER, OP_MULTIPACKETANSWER_EXT2, OP_MULTIPACKET_EXT,
-    OP_MULTIPACKET_EXT2, OP_QUEUERANKING, OP_REQFILENAME, OP_REQUESTSOURCES,
-    OP_SETREQFILEID_EMULE, PR_ED2K, PR_EMULE,
-};
 use mule_protocol::ed2k::decoder::{
     decode_hashset_request2, decode_message, decode_multipacket_request, decode_queue_ranking,
 };
@@ -27,6 +17,15 @@ use mule_protocol::ed2k::encoder::{
     encode_multipacket_request, encode_queue_ranking,
 };
 use mule_protocol::ed2k::Ed2kLimits;
+use mule_protocol::ed2k::{
+    Ed2kAichPartHashSet, Ed2kChangeSlot, Ed2kChatMessage, Ed2kDecoder, Ed2kEncoder,
+    Ed2kFileIdentifier, Ed2kHashSetAnswer, Ed2kHashSetAnswer2, Ed2kHashSetReq2, Ed2kMessage,
+    Ed2kMultiPacketAnswer, Ed2kMultiPacketFileRef, Ed2kMultiPacketRequest,
+    Ed2kMultiPacketSubAnswer, Ed2kMultiPacketSubRequest, Ed2kPortTest, Ed2kQueueRank,
+    Ed2kQueueRanking, Ed2kRequestExtInfo, OP_HASHSETREQUEST2, OP_MESSAGE, OP_MULTIPACKET,
+    OP_MULTIPACKETANSWER, OP_MULTIPACKETANSWER_EXT2, OP_MULTIPACKET_EXT, OP_MULTIPACKET_EXT2,
+    OP_QUEUERANKING, OP_REQFILENAME, OP_REQUESTSOURCES, OP_SETREQFILEID_EMULE, PR_ED2K, PR_EMULE,
+};
 
 use crate::common::fixtures::seeded_hash;
 
@@ -311,7 +310,10 @@ fn multipacket_extinfo_version2_with_complete_sources() {
         }
         other => panic!("unexpected {other:?}"),
     }
-    assert_eq!(req.sub_requests[1], Ed2kMultiPacketSubRequest::RequestSources);
+    assert_eq!(
+        req.sub_requests[1],
+        Ed2kMultiPacketSubRequest::RequestSources
+    );
 }
 
 #[test]
@@ -463,14 +465,7 @@ fn req_filename_ext_info_matches_negotiated_version() {
     let hash = hash16(0x40);
 
     // v0: solo hash (heredado)
-    let pkt = encode_req_filename(
-        &limits(),
-        &hash,
-        &PartAvailabilityMask::empty(),
-        0,
-        0,
-    )
-    .unwrap();
+    let pkt = encode_req_filename(&limits(), &hash, &PartAvailabilityMask::empty(), 0, 0).unwrap();
     assert_eq!(pkt.protocol, PR_ED2K);
     assert_eq!(pkt.opcode, OP_REQFILENAME);
     assert_eq!(pkt.payload.len(), 16);

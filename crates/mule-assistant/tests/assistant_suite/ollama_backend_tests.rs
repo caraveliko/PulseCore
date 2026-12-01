@@ -81,7 +81,10 @@ fn scripted_ndjson() -> String {
 /// Captura del cuerpo de la petición recibida por el servidor simulado.
 type CapturedBody = Arc<Mutex<Option<Value>>>;
 
-async fn fake_chat(State(captured): State<CapturedBody>, Json(body): Json<Value>) -> impl IntoResponse {
+async fn fake_chat(
+    State(captured): State<CapturedBody>,
+    Json(body): Json<Value>,
+) -> impl IntoResponse {
     *captured.lock().unwrap() = Some(body);
     axum::response::Response::builder()
         .header("content-type", "application/x-ndjson")
@@ -178,5 +181,8 @@ async fn test_ollama_http_error() {
     let backend = OllamaBackend::new(&config).unwrap();
     let res = backend.chat(&[], &[], &|_| true).await;
     let err = res.unwrap_err().to_string();
-    assert!(err.contains("404"), "statut HTTP attendu dans l'erreur : {err}");
+    assert!(
+        err.contains("404"),
+        "statut HTTP attendu dans l'erreur : {err}"
+    );
 }

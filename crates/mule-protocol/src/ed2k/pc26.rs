@@ -227,7 +227,10 @@ mod tests {
                 | PC26_CAP_IPV6
                 | PC26_CAP_UDP_HOLE_PUNCH,
             ed25519_pubkey: Some([0x42u8; 32]),
-            ipv6_endpoint: Some(([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 39735)),
+            ipv6_endpoint: Some((
+                [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                39735,
+            )),
             quic_port: Some(39738),
         };
 

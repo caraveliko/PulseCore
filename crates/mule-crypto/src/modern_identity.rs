@@ -101,8 +101,8 @@ impl ModernIdentityKey {
     /// Genera un par de claves Ed25519 nuevo en memoria utilizando el CSPRNG del sistema.
     pub fn generate() -> Result<Self, ModernIdentityError> {
         let rng = SystemRandom::new();
-        let doc = Ed25519KeyPair::generate_pkcs8(&rng)
-            .map_err(|_| ModernIdentityError::KeyGeneration)?;
+        let doc =
+            Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| ModernIdentityError::KeyGeneration)?;
         Self::from_pkcs8(doc.as_ref())
     }
 

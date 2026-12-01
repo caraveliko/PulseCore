@@ -16,8 +16,7 @@ use std::path::Path;
 use mule_core::model::SharedFile;
 use mule_protocol::ed2k::server::OfferedFile;
 use mule_protocol::ed2k::shared_files::{
-    offered_file_for_peer, OfferPeerContext, OP_INCOMPLETE_SHARED_FILES,
-    OP_OTHER_SHARED_FILES,
+    offered_file_for_peer, OfferPeerContext, OP_INCOMPLETE_SHARED_FILES, OP_OTHER_SHARED_FILES,
 };
 
 use crate::services::downloads::DownloadService;

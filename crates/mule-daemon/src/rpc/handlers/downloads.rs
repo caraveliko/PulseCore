@@ -226,7 +226,12 @@ pub async fn handle_add_ed2k_link(
             .add_ed2k_link(link, &target_dir, policy, category_id_opt)?;
 
     if let Some(prio) = params["priority"].as_str() {
-        if let Ok(updated) = state.downloads.lock().await.set_priority(&snapshot.id, prio) {
+        if let Ok(updated) = state
+            .downloads
+            .lock()
+            .await
+            .set_priority(&snapshot.id, prio)
+        {
             snapshot = updated;
         }
     }
@@ -653,7 +658,9 @@ pub async fn handle_retry_connection(
             if u == id {
                 let _ = engine.pause(t.id).await;
                 let _ = engine.resume(t.id).await;
-                return Ok(json!({ "id": id.to_string(), "status": "downloading", "restarted": true }));
+                return Ok(
+                    json!({ "id": id.to_string(), "status": "downloading", "restarted": true }),
+                );
             }
         }
     }

@@ -419,7 +419,8 @@ fn test_english_unknown_and_foreign_releases_strictly_rejected_and_bilingual_mat
 
 #[test]
 fn test_ali_g_who_iz_i_matches_spanish_slang_release() {
-    let cand = "Ali G Kien es yo (2026) [(Who Iz I) m1080p h264 AC3 5.1 Spa Eng +EAC3 Spa +Sub yamil].mkv";
+    let cand =
+        "Ali G Kien es yo (2026) [(Who Iz I) m1080p h264 AC3 5.1 Spa Eng +EAC3 Spa +Sub yamil].mkv";
     assert!(matches_release(
         cand,
         "Ali G: Who Iz I?",
@@ -545,18 +546,25 @@ fn test_spanish_title_variants_for_roan_and_luna() {
 
     let luna_variants =
         spanish_title_search_variants("A Trip to the Moon", Some("Le Voyage dans la Lune"));
-    assert!(luna_variants.iter().any(|v| v.to_lowercase().contains("viaje")));
+    assert!(luna_variants
+        .iter()
+        .any(|v| v.to_lowercase().contains("viaje")));
 }
 
 #[test]
 fn test_series_with_disambiguation_year_suffix_and_the_body_2026() {
     assert_eq!(strip_trailing_year_suffix("The Body (2026)"), "The Body");
     assert_eq!(strip_trailing_year_suffix("1923"), "1923");
-    assert_eq!(strip_trailing_year_suffix("The Office (US)"), "The Office (US)");
+    assert_eq!(
+        strip_trailing_year_suffix("The Office (US)"),
+        "The Office (US)"
+    );
 
     let body_variants = spanish_title_search_variants("The Body (2026)", None);
     assert!(
-        body_variants.iter().any(|v| v.eq_ignore_ascii_case("El cuerpo")),
+        body_variants
+            .iter()
+            .any(|v| v.eq_ignore_ascii_case("El cuerpo")),
         "Se esperaba la variante 'El cuerpo', obtenido: {body_variants:?}"
     );
 
@@ -656,9 +664,15 @@ fn test_strict_castilian_confidence_and_filter() {
     };
 
     let rel_verified = make_rel("Dune.Parte.Dos.2024.1080p.Castellano.x265.mkv", "Prowlarr");
-    let rel_group = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.by.Bryan_122.mkv", "Prowlarr");
+    let rel_group = make_rel(
+        "Dune.Parte.Dos.2024.1080p.Spanish.by.Bryan_122.mkv",
+        "Prowlarr",
+    );
     let rel_indexer = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.mkv", "DonTorrent");
-    let rel_dual = make_rel("Dune.Parte.Dos.2024.1080p.Dual.Spanish.English.mkv", "Prowlarr");
+    let rel_dual = make_rel(
+        "Dune.Parte.Dos.2024.1080p.Dual.Spanish.English.mkv",
+        "Prowlarr",
+    );
     let rel_possible = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.mkv", "1337x");
     let rel_vose = make_rel("Dune.Parte.Dos.2024.1080p.VOSE.mkv", "1337x");
     let rel_latino = make_rel("Dune.Parte.Dos.2024.1080p.Latino.mkv", "1337x");
@@ -678,7 +692,12 @@ fn test_strict_castilian_confidence_and_filter() {
     assert!(!is_strict_castilian_release(&rel_vose));
     assert!(!is_strict_castilian_release(&rel_latino));
 
-    let mut batch = vec![rel_possible.clone(), rel_verified.clone(), rel_vose, rel_latino];
+    let mut batch = vec![
+        rel_possible.clone(),
+        rel_verified.clone(),
+        rel_vose,
+        rel_latino,
+    ];
     apply_strict_castilian_filter(&mut batch);
 
     assert!(!batch[0].is_rejected);
@@ -916,7 +935,10 @@ fn test_spaced_episode_synthetic_emule_qt_and_dual_lat_rejected() {
 fn rejects_s10e11_as_s01e11_and_s20e05_as_s02e05() {
     use super::matching::{extract_tv_episode_numbers, matches_release_with_options};
 
-    assert!(extract_tv_episode_numbers("South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv", 1).is_empty());
+    assert!(
+        extract_tv_episode_numbers("South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv", 1)
+            .is_empty()
+    );
     assert!(!matches_release_with_options(
         "South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv",
         "South Park",
@@ -964,6 +986,10 @@ fn accepts_spanish_t1_complete_season_pack_for_south_park() {
         "1080p-es",
         "es",
     );
-    assert!(!res.is_rejected, "pack rechazado: {:?}", res.rejection_reason);
+    assert!(
+        !res.is_rejected,
+        "pack rechazado: {:?}",
+        res.rejection_reason
+    );
     assert!(res.score >= 25, "puntuación insuficiente: {}", res.score);
 }

@@ -1450,11 +1450,7 @@ client.on('connected', () => {
         refreshKadContacts().catch(e => console.error('Scheduler refreshKadContacts error:', e));
       } else if (activeTab === 'tab-servers') {
         const activePanel = document.querySelector('.view-panel.active');
-        if (activePanel && activePanel.id === 'tab-hybrid') {
-          if (typeof refreshHybridView === 'function') {
-            refreshHybridView().catch(e => console.error('Scheduler refreshHybridView error:', e));
-          }
-        } else if (activePanel && activePanel.id === 'tab-kad') {
+        if (activePanel && activePanel.id === 'tab-kad') {
           refreshKad().catch(e => console.error('Scheduler refreshKad error:', e));
           refreshKadContacts().catch(e => console.error('Scheduler refreshKadContacts error:', e));
         } else {

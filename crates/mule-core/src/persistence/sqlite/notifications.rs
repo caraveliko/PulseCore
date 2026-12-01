@@ -179,7 +179,12 @@ mod tests {
         let mut db = Database::open_in_memory().unwrap();
 
         let n1 = db
-            .insert_notification(&sample_record("downloadCompleted", "downloads", "Primera", 1000))
+            .insert_notification(&sample_record(
+                "downloadCompleted",
+                "downloads",
+                "Primera",
+                1000,
+            ))
             .unwrap();
         let n2 = db
             .insert_notification(&sample_record("mediaReady", "media", "Segunda", 2000))
@@ -192,7 +197,9 @@ mod tests {
         assert_eq!(db.count_unread_notifications().unwrap(), 3);
 
         // Orden descendente por marca de tiempo.
-        let all = db.list_notifications(&NotificationFilter::default()).unwrap();
+        let all = db
+            .list_notifications(&NotificationFilter::default())
+            .unwrap();
         assert_eq!(all.len(), 3);
         assert_eq!(all[0].id, n3.id);
         assert_eq!(all[2].id, n1.id);
@@ -226,7 +233,9 @@ mod tests {
         // Podar manteniendo solo las 2 más recientes (n3 y n2).
         let pruned = db.prune_old_notifications(2).unwrap();
         assert_eq!(pruned, 1);
-        let remaining = db.list_notifications(&NotificationFilter::default()).unwrap();
+        let remaining = db
+            .list_notifications(&NotificationFilter::default())
+            .unwrap();
         assert_eq!(remaining.len(), 2);
         assert_eq!(remaining[0].id, n3.id);
         assert_eq!(remaining[1].id, n2.id);

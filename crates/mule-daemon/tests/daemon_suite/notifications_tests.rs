@@ -161,7 +161,11 @@ async fn test_notifications_rpc_crud_event_and_secret_masking() {
 
     let list_media = handle_request(
         &state,
-        make_req(3, "notifications.list", Some(json!({ "category": "media" }))),
+        make_req(
+            3,
+            "notifications.list",
+            Some(json!({ "category": "media" })),
+        ),
         &mut auth,
     )
     .await
@@ -331,7 +335,11 @@ async fn test_external_channels_loopback_delivery_and_retries() {
     // 1. Telegram
     let tg_res = handle_request(
         &state,
-        make_req(2, "notifications.test", Some(json!({ "channel": "telegram" }))),
+        make_req(
+            2,
+            "notifications.test",
+            Some(json!({ "channel": "telegram" })),
+        ),
         &mut auth,
     )
     .await
@@ -355,7 +363,11 @@ async fn test_external_channels_loopback_delivery_and_retries() {
     // 3. Discord
     let disc_res = handle_request(
         &state,
-        make_req(4, "notifications.test", Some(json!({ "channel": "discord" }))),
+        make_req(
+            4,
+            "notifications.test",
+            Some(json!({ "channel": "discord" })),
+        ),
         &mut auth,
     )
     .await
@@ -368,7 +380,11 @@ async fn test_external_channels_loopback_delivery_and_retries() {
     capture.fail_next_webhook_count.store(1, Ordering::SeqCst);
     let wh_res = handle_request(
         &state,
-        make_req(5, "notifications.test", Some(json!({ "channel": "webhook" }))),
+        make_req(
+            5,
+            "notifications.test",
+            Some(json!({ "channel": "webhook" })),
+        ),
         &mut auth,
     )
     .await
@@ -403,10 +419,8 @@ async fn test_external_channels_loopback_delivery_and_retries() {
     assert_eq!(disc_json["username"], "Pulse Core");
     assert!(disc_json["embeds"].as_array().unwrap().len() == 1);
 
-    let wh_reqs: Vec<&CapturedHttpRequest> = reqs
-        .iter()
-        .filter(|r| r.path == "/retry-webhook")
-        .collect();
+    let wh_reqs: Vec<&CapturedHttpRequest> =
+        reqs.iter().filter(|r| r.path == "/retry-webhook").collect();
     assert_eq!(wh_reqs.len(), 2, "Debe haber 1 reintento tras el 500");
     assert_eq!(wh_reqs[1].pulse_token.as_deref(), Some("hdr-secret-99"));
     let wh_json: Value = serde_json::from_str(&wh_reqs[1].body).expect("JSON Webhook");
@@ -430,8 +444,7 @@ async fn test_external_channels_loopback_delivery_and_retries() {
 #[tokio::test]
 async fn test_security_ssrf_and_kill_switch_block_external_delivery() {
     let (mock_addr, capture) = spawn_mock_http_server().await;
-    let (state, _dir) =
-        rpc_state_with_profile("tok-sec", NetworkProfile::PublicEd2kKadPreview);
+    let (state, _dir) = rpc_state_with_profile("tok-sec", NetworkProfile::PublicEd2kKadPreview);
     let mut auth = true;
 
     // 1. Perfil público debe rechazar destinos loopback o metadata cloud sin emitir tráfico.
@@ -456,7 +469,11 @@ async fn test_security_ssrf_and_kill_switch_block_external_delivery() {
 
         let res = handle_request(
             &state,
-            make_req(2, "notifications.test", Some(json!({ "channel": "webhook" }))),
+            make_req(
+                2,
+                "notifications.test",
+                Some(json!({ "channel": "webhook" })),
+            ),
             &mut auth,
         )
         .await
@@ -464,7 +481,10 @@ async fn test_security_ssrf_and_kill_switch_block_external_delivery() {
         .result
         .expect("res test ssrf");
         assert_eq!(res["ok"], false);
-        assert!(res["error"].as_str().unwrap_or("").contains("prohibited") || res["error"].as_str().unwrap_or("").contains("política"));
+        assert!(
+            res["error"].as_str().unwrap_or("").contains("prohibited")
+                || res["error"].as_str().unwrap_or("").contains("política")
+        );
     }
 
     assert!(
@@ -474,9 +494,13 @@ async fn test_security_ssrf_and_kill_switch_block_external_delivery() {
 
     // 2. En LocalLab pero con interruptor de corte (kill switch) activo -> bloqueado.
     state.network_policy.set_profile(NetworkProfile::LocalLab);
-    handle_request(&state, make_req(3, "network.disconnectAll", None), &mut auth)
-        .await
-        .expect("disconnectAll");
+    handle_request(
+        &state,
+        make_req(3, "network.disconnectAll", None),
+        &mut auth,
+    )
+    .await
+    .expect("disconnectAll");
 
     handle_request(
         &state,

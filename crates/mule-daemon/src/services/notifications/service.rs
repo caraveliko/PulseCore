@@ -39,13 +39,15 @@ impl NotificationService {
     /// Crea el servicio cargando la configuración JSON persistida en SQLite si existe.
     pub fn new_from_setting(raw_json: Option<&str>) -> Self {
         let cfg = match raw_json {
-            Some(raw) if !raw.trim().is_empty() => match serde_json::from_str::<NotificationConfig>(raw) {
-                Ok(parsed) => parsed,
-                Err(err) => {
-                    warn!("Configuración de notificaciones inválida en SQLite, usando valores predeterminados: {err}");
-                    NotificationConfig::default()
+            Some(raw) if !raw.trim().is_empty() => {
+                match serde_json::from_str::<NotificationConfig>(raw) {
+                    Ok(parsed) => parsed,
+                    Err(err) => {
+                        warn!("Configuración de notificaciones inválida en SQLite, usando valores predeterminados: {err}");
+                        NotificationConfig::default()
+                    }
                 }
-            },
+            }
             _ => NotificationConfig::default(),
         };
 
@@ -170,11 +172,12 @@ impl NotificationService {
 
         let (hour, minute) = current_local_hour_minute();
         let in_quiet = is_within_quiet_hours(&cfg.quiet_hours, hour, minute);
-        let allow_external =
-            cfg.external_enabled && (!in_quiet || (cfg.quiet_hours.allow_critical && input.severity.is_critical()));
+        let allow_external = cfg.external_enabled
+            && (!in_quiet || (cfg.quiet_hours.allow_critical && input.severity.is_critical()));
 
         if allow_external {
-            self.spawn_external_dispatch(state, cfg, saved.clone()).await;
+            self.spawn_external_dispatch(state, cfg, saved.clone())
+                .await;
         }
 
         Ok(Some(saved))
@@ -195,7 +198,8 @@ impl NotificationService {
                 severity: NotificationSeverity::Info.as_str().to_string(),
                 category: NotificationCategory::System.as_str().to_string(),
                 title: "Prueba de notificaciones".to_string(),
-                body: "El centro de notificaciones de Pulse Core funciona correctamente.".to_string(),
+                body: "El centro de notificaciones de Pulse Core funciona correctamente."
+                    .to_string(),
                 metadata_json: None,
                 is_read: false,
                 created_at_unix_ms: now_ms(),
@@ -229,8 +233,9 @@ impl NotificationService {
             severity: NotificationSeverity::Success.as_str().to_string(),
             category: NotificationCategory::System.as_str().to_string(),
             title: "Prueba de Pulse Core".to_string(),
-            body: "Este es un aviso de verificación enviado desde la configuración de notificaciones."
-                .to_string(),
+            body:
+                "Este es un aviso de verificación enviado desde la configuración de notificaciones."
+                    .to_string(),
             metadata_json: None,
             is_read: false,
             created_at_unix_ms: now_ms(),

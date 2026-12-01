@@ -18,10 +18,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
 use mule_core::kad::{KadContact, KadId};
-use mule_network_policy::{ConnectionPurpose, CancellationToken};
+use mule_network_policy::{CancellationToken, ConnectionPurpose};
 use mule_protocol::ed2k::{
-    Ed2kDecoder, Ed2kEncoder, Ed2kHello, OP_BUDDYPING, OP_BUDDYPONG, OP_CALLBACK,
-    OP_HELLO_ANSWER, PR_ED2K, PR_EMULE,
+    Ed2kDecoder, Ed2kEncoder, Ed2kHello, OP_BUDDYPING, OP_BUDDYPONG, OP_CALLBACK, OP_HELLO_ANSWER,
+    PR_ED2K, PR_EMULE,
 };
 use mule_protocol::framing::PacketCodec;
 
@@ -96,7 +96,9 @@ impl KadService {
     ) -> Result<SocketAddr, String> {
         let tcp_port = self.ed2k_tcp_port.load(Ordering::Relaxed);
         if tcp_port == 0 {
-            return Err("Puerto TCP eD2K local desconocido; no se puede solicitar compañero".to_string());
+            return Err(
+                "Puerto TCP eD2K local desconocido; no se puede solicitar compañero".to_string(),
+            );
         }
 
         let local_id = self.local_id();
@@ -121,7 +123,9 @@ impl KadService {
         let permit = self
             .policy_mgr
             .request_tcp_connect(buddy_tcp_addr, ConnectionPurpose::KadNode)
-            .map_err(|e| format!("Política de red denegó enlace compañero TCP a {buddy_tcp_addr}: {e}"))?;
+            .map_err(|e| {
+                format!("Política de red denegó enlace compañero TCP a {buddy_tcp_addr}: {e}")
+            })?;
 
         let raw_stream = tokio::select! {
             _ = cancel_token.cancelled() => {
@@ -238,7 +242,11 @@ impl KadService {
             .map_err(|e| format!("Error enviando OP_BUDDYPING inicial a {buddy_tcp_addr}: {e}"))?;
 
         let state_arc = Arc::clone(&self.outgoing_buddy);
-        let inbound_arc = self.inbound_listener.read().unwrap_or_else(|p| p.into_inner()).clone();
+        let inbound_arc = self
+            .inbound_listener
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
         let policy_cancel = permit.cancellation_token().clone();
 
         {
@@ -353,7 +361,12 @@ impl KadService {
     /// Si este nodo está tras cortafuegos TCP (sin IP pública HighID) y no posee compañero activo,
     /// intenta negociar `KADEMLIA_FINDBUDDY_REQ` con contactos verificados adecuados.
     pub async fn ensure_outgoing_buddy(&self, cancel_token: CancellationToken) {
-        if self.public_ipv4.read().unwrap_or_else(|p| p.into_inner()).is_some() {
+        if self
+            .public_ipv4
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some()
+        {
             return;
         }
         let tcp_firewalled = {

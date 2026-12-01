@@ -28,7 +28,8 @@ fn test_tools_schema_integrity() {
 
 #[tokio::test]
 async fn test_mcp_client_e2e_with_daemon() {
-    let (addr, token, _dir) = spawn_test_daemon("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef").await;
+    let (addr, token, _dir) =
+        spawn_test_daemon("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef").await;
     let url = format!("ws://{addr}/rpc");
 
     // 1. Conectar y realizar saludo inicial (handshake)

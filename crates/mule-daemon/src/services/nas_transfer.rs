@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
-use std::path::Path;
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 use tracing::{debug, info};
 
 /// Tamaño de los búferes de transferencia para montajes de red NFS (128 KiB = 131 072 bytes),
@@ -148,7 +148,8 @@ where
 
         // Regulación de tasa (pacing)
         if target_rate_bps > 0 {
-            let expected_elapsed = std::time::Duration::from_secs_f64(transferred as f64 / target_rate_bps as f64);
+            let expected_elapsed =
+                std::time::Duration::from_secs_f64(transferred as f64 / target_rate_bps as f64);
             let actual_elapsed = t_start.elapsed();
             if expected_elapsed > actual_elapsed {
                 let sleep_duration = expected_elapsed - actual_elapsed;

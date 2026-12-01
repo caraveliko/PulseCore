@@ -152,10 +152,40 @@ mod tests {
             deleted_at_ms: 1000,
         }];
 
-        assert!(is_media_excluded(&exclusions, "tv", "Naruto (2002)", None, None));
-        assert!(is_media_excluded(&exclusions, "tv", "Otro Nombre", Some(78857), None));
-        assert!(is_media_excluded(&exclusions, "tv", "Otro Nombre", None, Some(46260)));
-        assert!(!is_media_excluded(&exclusions, "movie", "Naruto", Some(78857), Some(46260)));
-        assert!(!is_media_excluded(&exclusions, "tv", "Naruto Shippuden", None, None));
+        assert!(is_media_excluded(
+            &exclusions,
+            "tv",
+            "Naruto (2002)",
+            None,
+            None
+        ));
+        assert!(is_media_excluded(
+            &exclusions,
+            "tv",
+            "Otro Nombre",
+            Some(78857),
+            None
+        ));
+        assert!(is_media_excluded(
+            &exclusions,
+            "tv",
+            "Otro Nombre",
+            None,
+            Some(46260)
+        ));
+        assert!(!is_media_excluded(
+            &exclusions,
+            "movie",
+            "Naruto",
+            Some(78857),
+            Some(46260)
+        ));
+        assert!(!is_media_excluded(
+            &exclusions,
+            "tv",
+            "Naruto Shippuden",
+            None,
+            None
+        ));
     }
 }

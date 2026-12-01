@@ -292,7 +292,12 @@ mod tests {
         // 3 partes verificadas (~29,2 MiB) + una parte corrupta (~9,7 MiB)
         // → proporción ≈ 25 % < 32 %: sospechoso pero no expulsado.
         for part in 0..3 {
-            bb.received_data(part, part as u64 * 9_728_000, (part as u64 + 1) * 9_728_000, "1.2.3.4:49662");
+            bb.received_data(
+                part,
+                part as u64 * 9_728_000,
+                (part as u64 + 1) * 9_728_000,
+                "1.2.3.4:49662",
+            );
             bb.verified_data(part, part as u64 * 9_728_000, (part as u64 + 1) * 9_728_000);
         }
         bb.received_data(3, 3 * 9_728_000, 4 * 9_728_000, "1.2.3.4:49662");
@@ -302,7 +307,12 @@ mod tests {
         // Con 2 partes verificadas solamente: ~33 % > 32 % → expulsado.
         let mut bb2 = CorruptionBlackBox::default();
         for part in 0..2 {
-            bb2.received_data(part, part as u64 * 9_728_000, (part as u64 + 1) * 9_728_000, "1.2.3.4:49662");
+            bb2.received_data(
+                part,
+                part as u64 * 9_728_000,
+                (part as u64 + 1) * 9_728_000,
+                "1.2.3.4:49662",
+            );
             bb2.verified_data(part, part as u64 * 9_728_000, (part as u64 + 1) * 9_728_000);
         }
         bb2.received_data(2, 2 * 9_728_000, 3 * 9_728_000, "1.2.3.4:49662");

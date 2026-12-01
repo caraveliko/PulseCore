@@ -15,9 +15,8 @@ pub use kad::{
 
 pub use error::CoreError;
 pub use model::{
-    DhtTorrentCatalogEntry, DhtTorrentFileEntry, Download, DownloadCategory, DownloadStatus,
-    Ed2kServer, HistoryEntry, HistoryFilter, HistoryStats, HybridBridgeRecord, HybridBridgeStatus,
-    HybridCatalogStats, NotificationFilter, NotificationRecord, PeerSource, PeerSourceOrigin,
+    Download, DownloadCategory, DownloadStatus, Ed2kServer, HistoryEntry, HistoryFilter,
+    HistoryStats, NotificationFilter, NotificationRecord, PeerSource, PeerSourceOrigin,
     PeerSourceStatus, ServerFilterStatus,
 };
 pub use persistence::{

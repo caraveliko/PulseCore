@@ -195,10 +195,7 @@ impl Session {
         };
 
         for _round in 0..self.config.max_tool_rounds {
-            let turn = self
-                .backend
-                .chat(&self.history, &self.tools, &sink)
-                .await?;
+            let turn = self.backend.chat(&self.history, &self.tools, &sink).await?;
 
             if let Some(m) = &turn.metrics {
                 debug!(
@@ -272,12 +269,7 @@ impl Session {
             match rx.await {
                 Ok(true) => {}
                 _ => {
-                    self.push_tool_outcome(
-                        &call.name,
-                        true,
-                        "annulé par l'utilisateur",
-                        events,
-                    );
+                    self.push_tool_outcome(&call.name, true, "annulé par l'utilisateur", events);
                     return;
                 }
             }
@@ -303,7 +295,8 @@ impl Session {
         });
 
         // El modelo recibe la versión compactada/truncada.
-        let compacted = tools_bridge::compact_tool_result(&result, self.config.tool_result_max_chars);
+        let compacted =
+            tools_bridge::compact_tool_result(&result, self.config.tool_result_max_chars);
         self.history.push(ChatMessage::tool(&call.name, compacted));
     }
 

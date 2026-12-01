@@ -577,8 +577,8 @@ impl Ed2kLoopbackClient {
                 self.ready_parts.push_back(part);
             }
 
-            let stream_done = status == flate2::Status::StreamEnd
-                || entry.consumed >= compressed_size as u64;
+            let stream_done =
+                status == flate2::Status::StreamEnd || entry.consumed >= compressed_size as u64;
             if stream_done {
                 self.zstreams.remove(&key);
                 break;
@@ -1254,8 +1254,7 @@ impl Ed2kTestPeer {
                                     bytes::Bytes::from(v)
                                 };
 
-                                let resp_bytes = if self.mode
-                                    == TestPeerMode::SendingPartCompressed
+                                let resp_bytes = if self.mode == TestPeerMode::SendingPartCompressed
                                 {
                                     encode_compressed_block(
                                         &encoder,
@@ -1272,9 +1271,7 @@ impl Ed2kTestPeer {
                                     };
                                     vec![encoder
                                         .encode_to_bytes(&Ed2kMessage::SendingPart(sending_part))
-                                        .map_err(|e| {
-                                            Ed2kSessionError::Malformed(e.to_string())
-                                        })?]
+                                        .map_err(|e| Ed2kSessionError::Malformed(e.to_string()))?]
                                 };
                                 for frame in resp_bytes {
                                     stream.write_all(&frame).await.map_err(|e| {

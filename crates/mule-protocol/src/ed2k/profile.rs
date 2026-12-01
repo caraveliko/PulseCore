@@ -66,7 +66,7 @@ impl Ed2kCompatibilityProfile {
             Self::Emule072a | Self::Emule050a | Self::Amule233 => {
                 Some(super::opcodes::OP_REQUESTPARTS_EMULE)
             } // 0x47
-            Self::LegacyEdonkey => Some(super::opcodes::OP_REQUESTPARTS),                    // 0x4B
+            Self::LegacyEdonkey => Some(super::opcodes::OP_REQUESTPARTS), // 0x4B
             Self::UnknownStrict => None,
         }
     }
@@ -79,7 +79,7 @@ impl Ed2kCompatibilityProfile {
             Self::Emule072a | Self::Emule050a | Self::Amule233 => {
                 Some(super::opcodes::OP_SETREQFILEID_EMULE)
             } // 0x4F
-            Self::LegacyEdonkey => Some(super::opcodes::OP_FILESTATUSREQ),                   // 0x49
+            Self::LegacyEdonkey => Some(super::opcodes::OP_FILESTATUSREQ), // 0x49
             Self::UnknownStrict => None,
         }
     }

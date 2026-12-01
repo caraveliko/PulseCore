@@ -5,9 +5,9 @@
 //! de usuario, créditos, listas de servidores, nodos Kad y descargas en curso
 //! hacia eMule-Rust.
 
-use std::path::Path;
 use mule_daemon::services::DownloadService;
 use mule_daemon::services::IdentityService;
+use std::path::Path;
 
 pub struct ImportSummary {
     pub identity_imported: bool,
@@ -62,14 +62,25 @@ pub fn run_import_amule(
         if !dry_run {
             match IdentityService::import_emule_identity(
                 data_dir,
-                if cryptkey_path.is_file() { Some(&cryptkey_path) } else { None },
-                if preferences_path.is_file() { Some(&preferences_path) } else { None },
+                if cryptkey_path.is_file() {
+                    Some(&cryptkey_path)
+                } else {
+                    None
+                },
+                if preferences_path.is_file() {
+                    Some(&preferences_path)
+                } else {
+                    None
+                },
                 true,
             ) {
                 Ok(rep) => {
                     summary.identity_imported = rep.key_imported || rep.userhash_imported;
                     summary.user_hash = rep.userhash;
-                    println!("OK (UserHash: {})", summary.user_hash.as_deref().unwrap_or(""));
+                    println!(
+                        "OK (UserHash: {})",
+                        summary.user_hash.as_deref().unwrap_or("")
+                    );
                 }
                 Err(e) => println!("Error: {e}"),
             }
@@ -192,7 +203,9 @@ pub fn run_import_amule(
                         })
                         .collect();
                     summary.servers_imported = servers.len();
-                    let _ = mule_core::persistence::sqlite::servers::upsert_servers(&mut conn, &servers);
+                    let _ = mule_core::persistence::sqlite::servers::upsert_servers(
+                        &mut conn, &servers,
+                    );
                     println!("OK ({} servidores importados)", servers.len());
                 } else {
                     println!("OK (copiado server.met)");
@@ -279,7 +292,9 @@ pub fn run_import_amule(
         let target_data = temp_dir.join(part_data_name);
 
         let data_size = if part_data_file.is_file() {
-            std::fs::metadata(&part_data_file).map(|m| m.len()).unwrap_or(0)
+            std::fs::metadata(&part_data_file)
+                .map(|m| m.len())
+                .unwrap_or(0)
         } else {
             0
         };
@@ -308,11 +323,35 @@ pub fn run_import_amule(
     println!("\n=======================================================");
     println!("🎉 RESUMEN DE MIGRACIÓN AMULE -> EMULE-RUST");
     println!("=======================================================");
-    println!(" • Identidad eMule:   {}", if summary.identity_imported { "✅ Preservada (RSA + UserHash)" } else { "⚪ No encontrada" });
-    println!(" • Créditos Clientes: ✅ {} clientes", summary.clients_imported);
-    println!(" • Amigos:            ✅ {} contactos", summary.friends_imported);
-    println!(" • Nodos Kad DHT:     {}", if summary.nodes_imported { "✅ Copiado nodes.dat" } else { "⚪ No encontrado" });
-    println!(" • Descargas Temp:    ✅ {} archivos en curso ({:.2} MB)", summary.parts_migrated, summary.total_part_bytes as f64 / (1024.0 * 1024.0));
+    println!(
+        " • Identidad eMule:   {}",
+        if summary.identity_imported {
+            "✅ Preservada (RSA + UserHash)"
+        } else {
+            "⚪ No encontrada"
+        }
+    );
+    println!(
+        " • Créditos Clientes: ✅ {} clientes",
+        summary.clients_imported
+    );
+    println!(
+        " • Amigos:            ✅ {} contactos",
+        summary.friends_imported
+    );
+    println!(
+        " • Nodos Kad DHT:     {}",
+        if summary.nodes_imported {
+            "✅ Copiado nodes.dat"
+        } else {
+            "⚪ No encontrado"
+        }
+    );
+    println!(
+        " • Descargas Temp:    ✅ {} archivos en curso ({:.2} MB)",
+        summary.parts_migrated,
+        summary.total_part_bytes as f64 / (1024.0 * 1024.0)
+    );
     println!("=======================================================\n");
     println!("💡 Cuando arranques `mule-daemon`, recuperará automáticamente");
     println!("   todas las descargas en progreso sin tener que volver a bajarlas!");

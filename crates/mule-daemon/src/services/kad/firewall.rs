@@ -270,12 +270,16 @@ impl KadService {
         let _permit = self
             .policy_mgr
             .request_tcp_connect(addr, ConnectionPurpose::Ed2kPeer)
-            .map_err(|e| CandidateTestError::PreProbe(format!("policy denied connect to {addr}: {e}")))?;
+            .map_err(|e| {
+                CandidateTestError::PreProbe(format!("policy denied connect to {addr}: {e}"))
+            })?;
 
         let mut stream = tokio::time::timeout(FW_TCP_CONNECT_TIMEOUT, TcpStream::connect(addr))
             .await
             .map_err(|_| CandidateTestError::PreProbe(format!("TCP connect to {addr} timed out")))?
-            .map_err(|e| CandidateTestError::PreProbe(format!("TCP connect to {addr} refused: {e}")))?;
+            .map_err(|e| {
+                CandidateTestError::PreProbe(format!("TCP connect to {addr} refused: {e}"))
+            })?;
 
         // OP_HELLO — el par remoto comprueba nuestra versión Kad anunciada
         // (bits 0-3 de MiscOptions2) antes de aceptar OP_FWCHECKUDPREQ.
@@ -305,7 +309,9 @@ impl KadService {
             let read_res = tokio::time::timeout_at(deadline, stream.read(&mut raw_buf))
                 .await
                 .map_err(|_| {
-                    CandidateTestError::PreProbe("handshake timed out waiting for OP_HELLO_ANSWER".to_string())
+                    CandidateTestError::PreProbe(
+                        "handshake timed out waiting for OP_HELLO_ANSWER".to_string(),
+                    )
                 })?
                 .map_err(|e| {
                     CandidateTestError::PreProbe(format!("read error during handshake: {e}"))

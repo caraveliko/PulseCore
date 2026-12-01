@@ -9,7 +9,9 @@ use super::*;
 impl UploadManager {
     /// Número de ranuras que ocupan actualmente una ranura de subida completa — las ranuras
     /// de goteo (trickle) se excluyen (eMule solo cuenta subidas a velocidad normal).
-    pub(super) fn uploading_count(active: &std::collections::HashMap<String, UploadSessionSnapshot>) -> usize {
+    pub(super) fn uploading_count(
+        active: &std::collections::HashMap<String, UploadSessionSnapshot>,
+    ) -> usize {
         active
             .values()
             .filter(|s| s.state == UploadSlotState::Uploading)
@@ -28,7 +30,10 @@ impl UploadManager {
             .values()
             .filter(|s| {
                 s.file_hash.eq_ignore_ascii_case(lower_hash)
-                    && matches!(s.state, UploadSlotState::Uploading | UploadSlotState::Trickle)
+                    && matches!(
+                        s.state,
+                        UploadSlotState::Uploading | UploadSlotState::Trickle
+                    )
             })
             .count();
         if count > 20 {
@@ -50,11 +55,19 @@ impl UploadManager {
         file_hash: &str,
     ) -> u32 {
         let key = file_hash.to_lowercase();
-        if let Some(&v) = self.auto_up_prio.read().unwrap_or_else(|p| p.into_inner()).get(&key) {
+        if let Some(&v) = self
+            .auto_up_prio
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&key)
+        {
             return v;
         }
         let v = Self::compute_auto_up_prio(active, &key);
-        self.auto_up_prio.write().unwrap_or_else(|p| p.into_inner()).insert(key, v);
+        self.auto_up_prio
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(key, v);
         v
     }
 
@@ -67,21 +80,41 @@ impl UploadManager {
         file_hash: &str,
     ) {
         let key = file_hash.to_lowercase();
-        if !self.auto_up_prio.read().unwrap_or_else(|p| p.into_inner()).contains_key(&key) {
+        if !self
+            .auto_up_prio
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .contains_key(&key)
+        {
             return;
         }
         let v = Self::compute_auto_up_prio(active, &key);
-        self.auto_up_prio.write().unwrap_or_else(|p| p.into_inner()).insert(key, v);
+        self.auto_up_prio
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(key, v);
     }
 
     /// El archivo vuelve a prioridad manual: sale del registro automático y
     /// reescribe `file_prio_num`/`auto_prio` en las entradas de cola correspondientes
     /// (la prioridad del archivo es una propiedad del archivo compartido, común
     /// a todos los clientes que lo solicitan).
-    pub(super) fn clear_auto_file(&self, q: &mut VecDeque<QueuedUpload>, file_hash: &str, manual_num: u32) {
+    pub(super) fn clear_auto_file(
+        &self,
+        q: &mut VecDeque<QueuedUpload>,
+        file_hash: &str,
+        manual_num: u32,
+    ) {
         let key = file_hash.to_lowercase();
-        if self.auto_up_prio.write().unwrap_or_else(|p| p.into_inner()).remove(&key).is_none()
-            && !q.iter().any(|e| e.auto_prio && e.file_hash.eq_ignore_ascii_case(file_hash))
+        if self
+            .auto_up_prio
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(&key)
+            .is_none()
+            && !q
+                .iter()
+                .any(|e| e.auto_prio && e.file_hash.eq_ignore_ascii_case(file_hash))
         {
             return;
         }
@@ -181,7 +214,12 @@ impl UploadManager {
         active: &std::collections::HashMap<String, UploadSessionSnapshot>,
         now: i64,
     ) -> bool {
-        if !self.uss_gate.read().unwrap_or_else(|p| p.into_inner()).load(Ordering::SeqCst) {
+        if !self
+            .uss_gate
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .load(Ordering::SeqCst)
+        {
             return false;
         }
         let uploading = Self::uploading_count(active);
@@ -245,5 +283,4 @@ impl UploadManager {
             .sum();
         total_bps < PROMOTION_UNPACED_BPS
     }
-
 }

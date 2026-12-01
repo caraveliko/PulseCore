@@ -186,7 +186,9 @@ impl SwarmCoordinator {
                     if let Err(e) = self.state.kad.udp().start(addr).await {
                         tracing::warn!("Swarm self-healing: Kad UDP start failed on {addr}: {e}");
                     } else {
-                        tracing::info!("Swarm self-healing: successfully revived Kad UDP on {addr}");
+                        tracing::info!(
+                            "Swarm self-healing: successfully revived Kad UDP on {addr}"
+                        );
                     }
                 }
             }
@@ -275,7 +277,8 @@ impl SwarmCoordinator {
                     Ok(Ok(computed)) => {
                         if computed.root_hash.0 == expected_hash {
                             state_clone.set_completion_stage(id, Some(("reconstructing", None)));
-                            if let Some(snap) = state_clone.downloads.lock().await.get_download(&id) {
+                            if let Some(snap) = state_clone.downloads.lock().await.get_download(&id)
+                            {
                                 state_clone.broadcast_download_update(snap);
                             }
 
@@ -285,7 +288,8 @@ impl SwarmCoordinator {
                             };
                             match prep {
                                 Ok((temp_path, target_path, snap)) => {
-                                    state_clone.set_completion_stage(id, Some(("queued_copy", Some(0.0))));
+                                    state_clone
+                                        .set_completion_stage(id, Some(("queued_copy", Some(0.0))));
                                     state_clone.broadcast_download_update(snap.clone());
                                     tracing::info!(
                                         "Download {id} ('{}') verified eD2K hash ({}) - State: Completing (copying asynchronously to NAS/destination: {})",
@@ -299,40 +303,59 @@ impl SwarmCoordinator {
                                             "Download {id} ('{}') queued in FIFO for NAS transfer (waiting for single-thread disk lock)...",
                                             snap.file_name
                                         );
-                                        let permit = state_bg.nas_transfer_semaphore.acquire().await;
+                                        let permit =
+                                            state_bg.nas_transfer_semaphore.acquire().await;
                                         match permit {
                                             Ok(_permit) => {
                                                 {
-                                                    let mut active_lock = state_bg.active_nas_transfer_id.lock().await;
+                                                    let mut active_lock = state_bg
+                                                        .active_nas_transfer_id
+                                                        .lock()
+                                                        .await;
                                                     *active_lock = Some(id);
                                                 }
                                                 // Pre-flight space check on destination
-                                                let parent_dir = target_path.parent().unwrap_or(&target_path);
-                                                let free_target = fs4::available_space(parent_dir).ok();
-                                                let file_size = std::fs::metadata(&temp_path).map(|m| m.len()).unwrap_or(0);
+                                                let parent_dir =
+                                                    target_path.parent().unwrap_or(&target_path);
+                                                let free_target =
+                                                    fs4::available_space(parent_dir).ok();
+                                                let file_size = std::fs::metadata(&temp_path)
+                                                    .map(|m| m.len())
+                                                    .unwrap_or(0);
                                                 if let Some(free) = free_target {
-                                                    if file_size > 0 && free < file_size.saturating_add(50 * 1024 * 1024) {
+                                                    if file_size > 0
+                                                        && free
+                                                            < file_size
+                                                                .saturating_add(50 * 1024 * 1024)
+                                                    {
                                                         tracing::error!(
                                                             "Download {id}: Insufficient space on NAS destination (needs {} bytes, available: {} bytes)",
                                                             file_size,
                                                             free
                                                         );
                                                         state_bg.set_completion_stage(id, None);
-                                                        let mut dl_guard = state_bg.downloads.lock().await;
+                                                        let mut dl_guard =
+                                                            state_bg.downloads.lock().await;
                                                         if let Ok(snap) = dl_guard.update_status(
                                                             &id,
                                                             mule_core::model::DownloadStatus::Failed,
                                                         ) {
                                                             state_bg.broadcast_download_update(snap);
                                                         }
-                                                        let mut active_lock = state_bg.active_nas_transfer_id.lock().await;
+                                                        let mut active_lock = state_bg
+                                                            .active_nas_transfer_id
+                                                            .lock()
+                                                            .await;
                                                         *active_lock = None;
                                                         return;
                                                     }
                                                 }
 
                                                 // Transmitir actualización indicando que esta descarga está escribiendo activamente en el NAS
-                                                state_bg.set_completion_stage(id, Some(("copying", Some(0.0))));
+                                                state_bg.set_completion_stage(
+                                                    id,
+                                                    Some(("copying", Some(0.0))),
+                                                );
                                                 if let Some(mut cur_snap) = {
                                                     let dl_guard = state_bg.downloads.lock().await;
                                                     dl_guard.get_download(&id)
@@ -369,17 +392,29 @@ impl SwarmCoordinator {
                                                 .await;
 
                                                 {
-                                                    let mut active_lock = state_bg.active_nas_transfer_id.lock().await;
+                                                    let mut active_lock = state_bg
+                                                        .active_nas_transfer_id
+                                                        .lock()
+                                                        .await;
                                                     *active_lock = None;
                                                 }
 
                                                 match final_res {
                                                     Ok(Ok(final_path)) => {
-                                                        let mut dl_guard = state_bg.downloads.lock().await;
-                                                        match dl_guard.commit_finalize(&id, final_path.clone()) {
+                                                        let mut dl_guard =
+                                                            state_bg.downloads.lock().await;
+                                                        match dl_guard.commit_finalize(
+                                                            &id,
+                                                            final_path.clone(),
+                                                        ) {
                                                             Ok(snap) => {
-                                                                state_bg.set_completion_stage(id, Some(("organizing", Some(1.0))));
-                                                                state_bg.broadcast_download_update(snap.clone());
+                                                                state_bg.set_completion_stage(
+                                                                    id,
+                                                                    Some(("organizing", Some(1.0))),
+                                                                );
+                                                                state_bg.broadcast_download_update(
+                                                                    snap.clone(),
+                                                                );
                                                                 tracing::info!(
                                                                     "Download {id} ('{}') successfully finished copying to NAS and finalized",
                                                                     snap.file_name
@@ -400,14 +435,23 @@ impl SwarmCoordinator {
                                                                             tracing::warn!("[ORGANIZER] Instant organize failed for {id_str}: {e}");
                                                                         }
                                                                     }
-                                                                    state_org.set_completion_stage(id, None);
-                                                                    if let Some(done_snap) = state_org.downloads.lock().await.get_download(&id) {
+                                                                    state_org.set_completion_stage(
+                                                                        id, None,
+                                                                    );
+                                                                    if let Some(done_snap) =
+                                                                        state_org
+                                                                            .downloads
+                                                                            .lock()
+                                                                            .await
+                                                                            .get_download(&id)
+                                                                    {
                                                                         state_org.broadcast_download_update(done_snap);
                                                                     }
                                                                 });
                                                             }
                                                             Err(e) => {
-                                                                state_bg.set_completion_stage(id, None);
+                                                                state_bg
+                                                                    .set_completion_stage(id, None);
                                                                 tracing::error!("Failed to commit finalize for download {id}: {e}");
                                                             }
                                                         }
@@ -415,7 +459,8 @@ impl SwarmCoordinator {
                                                     Ok(Err(e)) => {
                                                         state_bg.set_completion_stage(id, None);
                                                         tracing::error!("Failed to copy download {id} to destination/NAS: {e}");
-                                                        let mut dl_guard = state_bg.downloads.lock().await;
+                                                        let mut dl_guard =
+                                                            state_bg.downloads.lock().await;
                                                         if let Ok(snap) = dl_guard.update_status(
                                                             &id,
                                                             mule_core::model::DownloadStatus::Failed,
@@ -438,7 +483,9 @@ impl SwarmCoordinator {
                                 }
                                 Err(e) => {
                                     state_clone.set_completion_stage(id, None);
-                                    tracing::error!("Failed to prepare finalize for download {id}: {e}");
+                                    tracing::error!(
+                                        "Failed to prepare finalize for download {id}: {e}"
+                                    );
                                     let maybe_snap = {
                                         let dl_guard = state_clone.downloads.lock().await;
                                         dl_guard.get_download(&id)
@@ -533,7 +580,8 @@ impl SwarmCoordinator {
                                     let now_ms = std::time::SystemTime::now()
                                         .duration_since(std::time::UNIX_EPOCH)
                                         .unwrap_or_default()
-                                        .as_millis() as i64;
+                                        .as_millis()
+                                        as i64;
                                     let _ = dl_guard.update_peer_source_status(
                                         &hex::encode(expected_hash),
                                         &addr,
@@ -644,22 +692,23 @@ impl SwarmCoordinator {
         // 1. Mantener rastreadores de actividad para todas las descargas elegibles
         let eligible_ids: std::collections::HashSet<uuid::Uuid> =
             eligible_downloads.iter().map(|d| d.id).collect();
-        self.download_trackers.retain(|id, _| eligible_ids.contains(id));
+        self.download_trackers
+            .retain(|id, _| eligible_ids.contains(id));
 
         for dl in &eligible_downloads {
             let is_currently_active = dl.status.to_lowercase() == "downloading"
                 || dl.status.to_lowercase() == "waitingforsources"
                 || dl.status.to_lowercase() == "waiting_for_sources";
 
-            let tracker = self
-                .download_trackers
-                .entry(dl.id)
-                .or_insert_with(|| DownloadActivityTracker {
-                    last_received_bytes: dl.received_bytes,
-                    last_progress_time: now_instant,
-                    activated_at: now_instant,
-                    cooldown_until: None,
-                });
+            let tracker =
+                self.download_trackers
+                    .entry(dl.id)
+                    .or_insert_with(|| DownloadActivityTracker {
+                        last_received_bytes: dl.received_bytes,
+                        last_progress_time: now_instant,
+                        activated_at: now_instant,
+                        cooldown_until: None,
+                    });
 
             // Check if rotation cooldown has expired
             if let Some(until) = tracker.cooldown_until {
@@ -683,13 +732,17 @@ impl SwarmCoordinator {
                 .await;
 
             // Comprobación de avance: si llegaron bytes, tasa > 0, o conectado activamente a pares en cola, reiniciar temporizador de estancamiento y limpiar enfriamiento
-            if dl.received_bytes > tracker.last_received_bytes || dl.download_rate_bps > 0 || active_peers > 0 {
+            if dl.received_bytes > tracker.last_received_bytes
+                || dl.download_rate_bps > 0
+                || active_peers > 0
+            {
                 tracker.last_received_bytes = dl.received_bytes;
                 tracker.last_progress_time = now_instant;
                 tracker.cooldown_until = None;
             } else if is_currently_active && tracker.cooldown_until.is_none() {
                 // Si ha estado activa con 0 bytes transferidos Y 0 pares conectados por más tiempo que STALL_TIMEOUT:
-                let stall_duration = now_instant.saturating_duration_since(tracker.last_progress_time);
+                let stall_duration =
+                    now_instant.saturating_duration_since(tracker.last_progress_time);
                 let time_active = now_instant.saturating_duration_since(tracker.activated_at);
 
                 if stall_duration >= SMART_QUEUE_STALL_TIMEOUT
@@ -727,7 +780,9 @@ impl SwarmCoordinator {
                 .get(&dl.id)
                 .map(|t| {
                     let in_cd = t.cooldown_until.map(|u| now_instant < u).unwrap_or(false);
-                    let stall = if dl.download_rate_bps == 0 && t.last_received_bytes == dl.received_bytes {
+                    let stall = if dl.download_rate_bps == 0
+                        && t.last_received_bytes == dl.received_bytes
+                    {
                         Some(now_instant.saturating_duration_since(t.last_progress_time))
                     } else {
                         None
@@ -1172,7 +1227,8 @@ impl SwarmCoordinator {
             // `maxsourceperfile`). Solo el límite global de conexiones
             // (`connect_budget`, `maxconnections` de eMule), el límite global
             // por ciclo y el ritmo por archivo acotan los nuevos intentos.
-            let global_remaining = MAX_GLOBAL_CONNECT_PER_TICK.saturating_sub(global_connected_this_tick);
+            let global_remaining =
+                MAX_GLOBAL_CONNECT_PER_TICK.saturating_sub(global_connected_this_tick);
             if global_remaining == 0 {
                 break;
             }
@@ -1619,5 +1675,4 @@ impl SwarmCoordinator {
             }
         }
     }
-
 }

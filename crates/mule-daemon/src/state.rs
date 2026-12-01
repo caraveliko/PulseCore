@@ -192,8 +192,6 @@ pub struct AppState {
         Arc<tokio::sync::RwLock<Option<Arc<crate::services::quic_transport::QuicPeerTransport>>>>,
     /// Número de clientes WebSocket conectados actualmente (suspende `StatsTick` cuando es 0).
     pub ws_client_count: Arc<std::sync::atomic::AtomicUsize>,
-    /// Motor híbrido autónomo eD2K ⇄ Kad ⇄ BitTorrent sin indexadores (Sabueso DHT + fusión real).
-    pub hybrid: crate::services::HybridSwarmService,
 }
 
 impl AppState {
@@ -421,8 +419,7 @@ impl AppState {
             .ok()
             .flatten()
             .and_then(|s| {
-                crate::services::updater::service::normalize_update_channel(&s)
-                    .map(str::to_string)
+                crate::services::updater::service::normalize_update_channel(&s).map(str::to_string)
             })
             .unwrap_or_else(|| config.update_channel.clone());
         let persisted_auto_update = downloads
@@ -767,7 +764,6 @@ impl AppState {
             notifications,
             quic_transport: Arc::new(tokio::sync::RwLock::new(None)),
             ws_client_count,
-            hybrid: crate::services::HybridSwarmService::new(),
         }
     }
 
@@ -870,7 +866,12 @@ impl AppState {
     }
 
     /// Devuelve `true` si la ruta coincide con un directorio local predeterminado (`.../media/<subdir>`).
-    pub fn is_default_local_media_subdir(&self, candidate: &Path, default_dl_dir: &Path, default_subdir: &str) -> bool {
+    pub fn is_default_local_media_subdir(
+        &self,
+        candidate: &Path,
+        default_dl_dir: &Path,
+        default_subdir: &str,
+    ) -> bool {
         let local_1 = default_dl_dir.join("media").join(default_subdir);
         let local_2 = self
             .config
@@ -962,8 +963,8 @@ impl AppState {
         });
 
         if let Some(dir) = explicit_dir {
-            let shadowed_by_nas =
-                nas_root.is_some() && self.is_default_local_media_subdir(&dir, &dl_dir, default_subdir);
+            let shadowed_by_nas = nas_root.is_some()
+                && self.is_default_local_media_subdir(&dir, &dl_dir, default_subdir);
             if !shadowed_by_nas {
                 return dir;
             }
@@ -1395,7 +1396,11 @@ impl AppState {
     /// de identidad: oyente entrante (hellos + desafíos SUI), identidad
     /// de cortafuegos Kad, tabla de enrutamiento Kad (KadID derivado del user_hash).
     /// Las sesiones ya establecidas conservan su identidad de origen.
-    pub(crate) async fn propagate_identity(&self, new_id: crate::services::IdentityService, reason: &str) {
+    pub(crate) async fn propagate_identity(
+        &self,
+        new_id: crate::services::IdentityService,
+        reason: &str,
+    ) {
         let user_hash = new_id.user_hash();
         let pubkey = new_id.has_key().then(|| new_id.public_key_bytes().to_vec());
         {

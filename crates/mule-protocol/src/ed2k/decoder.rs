@@ -19,10 +19,10 @@ use super::opcodes::{
 };
 use super::packet::{
     Ed2kAichAnswer, Ed2kAichFileHashReq, Ed2kAichFileHashRes, Ed2kAichRequest, Ed2kEmuleInfo,
-    Ed2kFileReqAnsNoFile, Ed2kFileStatus, Ed2kFileStatusReq, Ed2kHashSetAnswer,
-    Ed2kHashSetAnswer2, Ed2kHashSetReq, Ed2kHashSetReq2, Ed2kQueueRank, Ed2kQueueRanking,
-    Ed2kHello, Ed2kHelloAnswer, Ed2kMessage, Ed2kPublicKey, Ed2kRequestParts, Ed2kSecIdentState,
-    Ed2kSendingPart, Ed2kSignature,
+    Ed2kFileReqAnsNoFile, Ed2kFileStatus, Ed2kFileStatusReq, Ed2kHashSetAnswer, Ed2kHashSetAnswer2,
+    Ed2kHashSetReq, Ed2kHashSetReq2, Ed2kHello, Ed2kHelloAnswer, Ed2kMessage, Ed2kPublicKey,
+    Ed2kQueueRank, Ed2kQueueRanking, Ed2kRequestParts, Ed2kSecIdentState, Ed2kSendingPart,
+    Ed2kSignature,
 };
 use super::profile::Ed2kCompatibilityProfile;
 use super::protocol::{is_valid_ed2k_protocol, PR_ED2K, PR_EMULE, PR_EMULE_COMPRESSED};
@@ -50,9 +50,9 @@ pub use status::{
     decode_file_req_ans_no_file, decode_file_status, decode_file_status_req_with_profile,
 };
 pub use transfers::{
-    decode_compressed_part, decode_compressed_part_i64, decode_hashset_answer, decode_hashset_request,
-    decode_request_parts_i64, decode_request_parts_with_profile, decode_sending_part,
-    decode_sending_part_i64,
+    decode_compressed_part, decode_compressed_part_i64, decode_hashset_answer,
+    decode_hashset_request, decode_request_parts_i64, decode_request_parts_with_profile,
+    decode_sending_part, decode_sending_part_i64,
 };
 
 /// Decodificador de red de solo lectura para tramas del protocolo eD2K.

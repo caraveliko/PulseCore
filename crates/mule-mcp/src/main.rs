@@ -81,9 +81,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // el protocolo MCP JSON-RPC. Una capa de archivo JSONL (misma rotación diaria
     // que el daemon, <workdir>/logs/mcp.<fecha>.log) conserva trazas duraderas
     // sin contaminar stdio; se omite si el directorio de trabajo no es escribible.
-    let workdir = cli.workdir.clone().unwrap_or_else(|| {
-        mule_daemon::WorkDirectoryResolver::resolve(None, None).workdir
-    });
+    let workdir = cli
+        .workdir
+        .clone()
+        .unwrap_or_else(|| mule_daemon::WorkDirectoryResolver::resolve(None, None).workdir);
     let logs_dir = workdir.join("logs");
     let file_layer = (|| {
         std::fs::create_dir_all(&logs_dir).ok()?;
@@ -117,9 +118,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| "mule_mcp=info".into()),
         )
-        .with(
-            tracing_subscriber::fmt::layer().with_writer(std::io::stderr),
-        )
+        .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr))
         .with(file_layer)
         .init();
 

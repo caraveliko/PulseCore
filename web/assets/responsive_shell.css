@@ -1739,6 +1739,37 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
     padding: 10px 10px calc(var(--bottom-nav-height) + 18px + var(--safe-bottom)) 10px;
   }
 
+  /* Ajuste fluido de tarjetas y cuadrículas al ancho de smartphone sin cortes */
+  .card,
+  .media-card,
+  .movie-card,
+  .episode-card,
+  .srv-card-item,
+  .live-dl-card,
+  .smart-profile-card,
+  .usage-mode-card,
+  .metric-card,
+  .media-info-panel,
+  .media-card-body,
+  .movie-info {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .media-card-meta,
+  .movie-meta {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .episodes-cards-grid,
+  .media-info-grid-2col,
+  .card-grid,
+  .srv-cards-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
   /* Barra inferior fija para el pulgar */
   .mobile-bottom-nav {
     position: fixed;
@@ -2796,13 +2827,13 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   font-size: 0.72rem;
 }
 
-/* Modo rail (68px): apilar velocidades en vertical sin desbordar */
+/* Modo rail (68px): alinear con los botones de 44px y apilar velocidades en vertical sin desbordar */
 body.sidebar-collapsed .sidebar-footer .smart-status-pill {
-  width: 56px;
-  padding: 7px 3px;
+  width: 44px;
+  padding: 7px 2px;
   border-radius: 12px;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   overflow: hidden;
 }
 
@@ -2817,20 +2848,21 @@ body.sidebar-collapsed .sidebar-footer .smart-status-text {
 body.sidebar-collapsed .sidebar-footer .smart-status-speeds {
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 0.65rem;
+  gap: 3px;
+  font-size: 0.62rem;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   line-height: 1.15;
 }
 
 @media (max-width: 1120px) and (min-width: 769px) {
   body:not(.sidebar-expanded-overlay) .sidebar-footer .smart-status-pill {
-    width: 56px;
-    padding: 7px 3px;
+    width: 44px;
+    padding: 7px 2px;
     border-radius: 12px;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     overflow: hidden;
   }
 
@@ -2845,9 +2877,10 @@ body.sidebar-collapsed .sidebar-footer .smart-status-speeds {
   body:not(.sidebar-expanded-overlay) .sidebar-footer .smart-status-speeds {
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    font-size: 0.65rem;
+    gap: 3px;
+    font-size: 0.62rem;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     line-height: 1.15;
   }

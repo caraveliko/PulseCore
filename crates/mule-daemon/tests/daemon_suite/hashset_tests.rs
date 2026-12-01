@@ -108,7 +108,8 @@ fn evict_corrupted_parts_resets_to_downloading() {
     // Llenar la parte 0 por completo y la parte 1 parcialmente
     svc.inject_range(&snap.id, 0, &vec![0u8; 9_728_000], None)
         .unwrap();
-    svc.inject_range(&snap.id, 9_728_000, &[0u8; 10], None).unwrap();
+    svc.inject_range(&snap.id, 9_728_000, &[0u8; 10], None)
+        .unwrap();
     assert_eq!(svc.get_covered_len(&snap.id), Some(9_728_000 + 10));
 
     // Descartar la parte 0

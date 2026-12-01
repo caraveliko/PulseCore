@@ -42,10 +42,6 @@
       title: 'Red P2P · Kademlia',
       sub: 'Nodos DHT y estado de cortafuegos',
     },
-    'tab-hybrid': {
-      title: 'Red P2P · Motor Híbrido',
-      sub: 'Puente DHT y fusiones BitTorrent / eD2k',
-    },
     'tab-shares': {
       title: 'Compartidos',
       sub: 'Carpetas locales y ficheros publicados',
@@ -97,7 +93,7 @@
       if (shellTarget) {
         isActive = shellTarget === route;
       } else if (tabTarget === 'tab-servers') {
-        isActive = route === 'tab-servers' || route === 'tab-kad' || route === 'tab-hybrid';
+        isActive = route === 'tab-servers' || route === 'tab-kad';
       } else if (tabTarget) {
         isActive = tabTarget === route;
       }
@@ -156,7 +152,7 @@
 
     if (normalized === 'simple') {
       const route = getCurrentShellRoute();
-      if (route === 'tab-servers' || route === 'tab-kad' || route === 'tab-hybrid' || route === 'tab-shares' || route === 'tab-logs') {
+      if (route === 'tab-servers' || route === 'tab-kad' || route === 'tab-shares' || route === 'tab-logs') {
         window.navigateShell('media-library');
       }
     }
@@ -474,8 +470,8 @@
       || (window.innerWidth <= 1120 && window.innerWidth > 768 && !document.body.classList.contains('sidebar-expanded-overlay'));
     const smartDown = document.getElementById('smart-status-down');
     const smartUp = document.getElementById('smart-status-up');
-    if (smartDown) smartDown.textContent = isRail ? `↓${formatCompactRailSpeed(downVal)}` : `↓ ${downVal}`;
-    if (smartUp) smartUp.textContent = isRail ? `↑${formatCompactRailSpeed(upVal)}` : `↑ ${upVal}`;
+    if (smartDown) smartDown.textContent = isRail ? `↓ ${formatCompactRailSpeed(downVal)}` : `↓ ${downVal}`;
+    if (smartUp) smartUp.textContent = isRail ? `↑ ${formatCompactRailSpeed(upVal)}` : `↑ ${upVal}`;
     const smartPill = document.getElementById('smart-status-pill');
     if (smartPill) smartPill.title = `Estado del servidor y redes · ↓ ${downVal} · ↑ ${upVal}`;
 

@@ -360,7 +360,10 @@ fn verify_root_from_hashset(file_hash: &Ed2kHash, part_hashes: &[Ed2kHash]) -> b
     }
 }
 
-fn read_hash16<R: Read>(cr: &mut CountingReader<R>, context: &'static str) -> Result<Ed2kHash, MetError> {
+fn read_hash16<R: Read>(
+    cr: &mut CountingReader<R>,
+    context: &'static str,
+) -> Result<Ed2kHash, MetError> {
     let bytes = cr.read_exact_bytes(16, context)?;
     let mut h = [0u8; 16];
     h.copy_from_slice(&bytes);

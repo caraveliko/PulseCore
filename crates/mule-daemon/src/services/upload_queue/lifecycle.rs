@@ -90,9 +90,10 @@ impl UploadManager {
             // Primer cliente conectado, no bloqueado y no activo ya — al
             // estar la cola ordenada por puntuación, es el mejor candidato.
             // Los clientes desconectados no pueden recibir `ACCEPTUPLOADREQ`.
-            let Some(idx) = q.iter().position(|e| {
-                e.connected && !e.banned && !active.contains_key(&e.client_key)
-            }) else {
+            let Some(idx) = q
+                .iter()
+                .position(|e| e.connected && !e.banned && !active.contains_key(&e.client_key))
+            else {
                 break;
             };
             let next = q.remove(idx).expect("queue index in bounds");
@@ -337,12 +338,7 @@ impl UploadManager {
         &self,
         client_key: &str,
     ) -> Option<std::sync::Arc<tokio::sync::Notify>> {
-        if !self
-            .active_uploads
-            .lock()
-            .await
-            .contains_key(client_key)
-        {
+        if !self.active_uploads.lock().await.contains_key(client_key) {
             return None;
         }
         Some(
@@ -412,9 +408,7 @@ impl UploadManager {
                     // despachador suscrito emite OP_OUTOFPARTREQS (0x57) por
                     // el socket aún abierto para que el descargador
                     // vuelva a estar en cola en lugar de seguir esperando bloques.
-                    if let Some(n) =
-                        self.rotation_notifies.lock().await.remove(&victim)
-                    {
+                    if let Some(n) = self.rotation_notifies.lock().await.remove(&victim) {
                         n.notify_one();
                     }
                     // eMule: el cliente NO se reencola aquí — vuelve
@@ -538,9 +532,10 @@ impl UploadManager {
                 .unwrap_or(false)
         };
         // 1. Coincidencia exacta IP + puerto UDP (desambiguación NAT).
-        if let Some(pos) = q.iter().position(|e| {
-            same_ip(&e) && e.client_udp_port.is_some_and(|p| p == udp_port)
-        }) {
+        if let Some(pos) = q
+            .iter()
+            .position(|e| same_ip(&e) && e.client_udp_port.is_some_and(|p| p == udp_port))
+        {
             let entry = &q[pos];
             return if entry.file_hash.eq_ignore_ascii_case(&clean_hash) {
                 UdpRankLookup::Rank((pos + 1) as u32)

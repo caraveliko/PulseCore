@@ -84,8 +84,7 @@ pub(crate) async fn gather_file_request_inputs(
         (
             snap.as_ref().map(|d| d.total_bytes).unwrap_or(0),
             dl_svc.get_completed_ranges_by_hash(file_hash_str),
-            snap.as_ref()
-                .and_then(|s| dl_svc.trusted_aich_root(&s.id)),
+            snap.as_ref().and_then(|s| dl_svc.trusted_aich_root(&s.id)),
             snap.as_ref()
                 .and_then(|s| dl_svc.trusted_aich_root(&s.id))
                 .is_none(),
@@ -169,12 +168,10 @@ pub(crate) fn build_file_request_packets(
                 id.aich_hash = inputs.aich_root;
                 Ed2kMultiPacketFileRef::Identifier(id)
             }
-            MultiPacketLevel::Ext if inputs.file_size > 0 => {
-                Ed2kMultiPacketFileRef::HashAndSize {
-                    file_hash: inputs.file_hash,
-                    file_size: inputs.file_size,
-                }
-            }
+            MultiPacketLevel::Ext if inputs.file_size > 0 => Ed2kMultiPacketFileRef::HashAndSize {
+                file_hash: inputs.file_hash,
+                file_size: inputs.file_size,
+            },
             _ => Ed2kMultiPacketFileRef::Hash(inputs.file_hash),
         };
         // Sub-opcodes en el orden de eMule: REQFILENAME → SETREQFILEID →
@@ -212,30 +209,29 @@ pub(crate) fn build_file_request_packets(
     // Forma dividida (heredada) — mismo orden que la rama `else` de
     // `SendFileRequest`: REQFILENAME, SETREQFILEID, SOURCES, AICH.
     let mut packets = Vec::with_capacity(4);
-    let req_filename_pkt = if let (Some(mask), true) =
-        (inputs.our_part_status.as_ref(), inputs.peer_ext_req > 0)
-    {
-        mule_protocol::ed2k::encoder::encode_req_filename(
-            &encoder.limits,
-            &inputs.file_hash,
-            mask,
-            ext_info
-                .as_ref()
-                .and_then(|e| e.complete_sources)
-                .unwrap_or(0),
-            inputs.peer_ext_req,
-        )
-        .map_err(|e| enc_err("OP_REQFILENAME", e))?
-    } else {
-        encoder
-            .encode_file_status_req_with_opcode(
-                &mule_protocol::ed2k::Ed2kFileStatusReq {
-                    file_hash: inputs.file_hash,
-                },
-                mule_protocol::ed2k::OP_REQFILENAME,
+    let req_filename_pkt =
+        if let (Some(mask), true) = (inputs.our_part_status.as_ref(), inputs.peer_ext_req > 0) {
+            mule_protocol::ed2k::encoder::encode_req_filename(
+                &encoder.limits,
+                &inputs.file_hash,
+                mask,
+                ext_info
+                    .as_ref()
+                    .and_then(|e| e.complete_sources)
+                    .unwrap_or(0),
+                inputs.peer_ext_req,
             )
             .map_err(|e| enc_err("OP_REQFILENAME", e))?
-    };
+        } else {
+            encoder
+                .encode_file_status_req_with_opcode(
+                    &mule_protocol::ed2k::Ed2kFileStatusReq {
+                        file_hash: inputs.file_hash,
+                    },
+                    mule_protocol::ed2k::OP_REQFILENAME,
+                )
+                .map_err(|e| enc_err("OP_REQFILENAME", e))?
+        };
     packets.push(req_filename_pkt);
 
     if inputs.part_count > 1 {
@@ -277,8 +273,8 @@ pub(crate) fn build_file_request_packets(
 /// y `Some(vec![])` para respuestas malformadas (consumidas).
 pub(crate) fn expand_multipacket_answer(packet: &RawPacket) -> Option<Vec<RawPacket>> {
     use mule_protocol::ed2k::{
-        Ed2kMultiPacketSubAnswer, OP_AICHFILEHASHRES, OP_MULTIPACKETANSWER,
-        OP_MULTIPACKETANSWER_EXT2, OP_REQFILENAME_ANSWER, OP_FILESTATUS,
+        Ed2kMultiPacketSubAnswer, OP_AICHFILEHASHRES, OP_FILESTATUS, OP_MULTIPACKETANSWER,
+        OP_MULTIPACKETANSWER_EXT2, OP_REQFILENAME_ANSWER,
     };
     if packet.protocol != mule_protocol::ed2k::PR_EMULE
         || !matches!(
@@ -368,7 +364,10 @@ pub(crate) async fn send_file_request_packets(
         if let Err(e) = stream.write_all(&out_wire).await {
             return Err(PeerError::new(
                 PeerFailureReason::ConnectRefused,
-                format!("Failed to send file request (opcode 0x{:02X}): {e}", pkt.opcode),
+                format!(
+                    "Failed to send file request (opcode 0x{:02X}): {e}",
+                    pkt.opcode
+                ),
             ));
         }
     }

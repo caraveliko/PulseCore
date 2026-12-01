@@ -62,7 +62,14 @@ async fn test_kad_outgoing_buddy_link_and_ping_pong_loopback() {
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
     loop {
-        let relay_has_buddy = relay.kad.udp().buddy_registry().lock().await.active.is_some();
+        let relay_has_buddy = relay
+            .kad
+            .udp()
+            .buddy_registry()
+            .lock()
+            .await
+            .active
+            .is_some();
         let (client_addr, client_pong) = client.kad.outgoing_buddy_status().await;
         if relay_has_buddy && client_addr == Some(relay_tcp_addr) && client_pong.is_some() {
             break;

@@ -26,7 +26,8 @@ pub fn discover_gateway_with_fallback() -> Result<Gateway, String> {
         Err(primary_err) => {
             debug!("Primary SSDP discovery on {primary_bind} failed: {primary_err}; trying fallback 0.0.0.0");
             let mut fallback_options = SearchOptions::default();
-            fallback_options.bind_addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0));
+            fallback_options.bind_addr =
+                SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0));
             fallback_options.timeout = Some(Duration::from_secs(4));
             search_gateway(fallback_options).map_err(|fallback_err| {
                 format!("UPnP discovery failed (primary: {primary_err}, fallback: {fallback_err})")

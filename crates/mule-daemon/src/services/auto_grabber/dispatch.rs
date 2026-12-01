@@ -49,7 +49,15 @@ impl AutoGrabber {
                     "{} S{:02}E{:02}",
                     item.title, ep.season_number, ep.episode_number
                 );
-                (false, item.title, incoming_dir, upgrading, ep.id, label, true)
+                (
+                    false,
+                    item.title,
+                    incoming_dir,
+                    upgrading,
+                    ep.id,
+                    label,
+                    true,
+                )
             } else {
                 let upgrading = item.status == "completed" && item.file_path.is_some();
                 let label = item.title.clone();
@@ -88,12 +96,10 @@ impl AutoGrabber {
                     now,
                 );
             } else {
-                let _ = dl_svc.db().update_media_status(
-                    media_id,
-                    "downloading",
-                    Some(&id_str),
-                    now,
-                );
+                let _ =
+                    dl_svc
+                        .db()
+                        .update_media_status(media_id, "downloading", Some(&id_str), now);
             }
 
             info!(
@@ -181,7 +187,10 @@ impl AutoGrabber {
         diag.grabbed_score = Some(release.score);
 
         if is_episode {
-            let show_diag = ag_state.diagnostics.entry(media_id.to_string()).or_default();
+            let show_diag = ag_state
+                .diagnostics
+                .entry(media_id.to_string())
+                .or_default();
             show_diag.last_search_ms = now;
             show_diag.last_status = "grabbed".to_string();
             show_diag.summary_message = format!("{target_label}: {summary}");
@@ -210,7 +219,10 @@ impl AutoGrabber {
             let mut ep_map = HashMap::new();
             for item in &items {
                 if item.media_type == "tv" {
-                    let eps = dl_svc.db().get_episodes_for_media(&item.id).unwrap_or_default();
+                    let eps = dl_svc
+                        .db()
+                        .get_episodes_for_media(&item.id)
+                        .unwrap_or_default();
                     ep_map.insert(item.id.clone(), eps);
                 }
             }
@@ -250,7 +262,10 @@ impl AutoGrabber {
                                         ep.id.clone(),
                                         item.id.clone(),
                                         true,
-                                        format!("{} S{:02}E{:02}", item.title, ep.season_number, ep.episode_number),
+                                        format!(
+                                            "{} S{:02}E{:02}",
+                                            item.title, ep.season_number, ep.episode_number
+                                        ),
                                         dl_id.clone(),
                                         ep.file_path.is_some(),
                                     ));
@@ -268,7 +283,9 @@ impl AutoGrabber {
         }
         let mut removed_dl_ids: HashSet<String> = HashSet::new();
 
-        for (target_id, media_id, is_episode, label, dl_id, has_existing_file) in downloading_targets {
+        for (target_id, media_id, is_episode, label, dl_id, has_existing_file) in
+            downloading_targets
+        {
             // Buscar en eD2k o BitTorrent
             let ed2k_match = ed2k_details
                 .iter()
@@ -311,26 +328,45 @@ impl AutoGrabber {
                     )
                 } else {
                     // Descarga no encontrada (eliminada manualmente) -> volver a poner el elemento en 'wanted' o 'completed'
-                    let fallback_status = if has_existing_file { "completed" } else { "wanted" };
+                    let fallback_status = if has_existing_file {
+                        "completed"
+                    } else {
+                        "wanted"
+                    };
                     let dl_svc = state.downloads.lock().await;
                     if is_episode {
-                        let _ = dl_svc.db().update_episode_status(&target_id, fallback_status, None, None, now);
+                        let _ = dl_svc.db().update_episode_status(
+                            &target_id,
+                            fallback_status,
+                            None,
+                            None,
+                            now,
+                        );
                     } else {
-                        let _ = dl_svc.db().update_media_status(&target_id, fallback_status, None, now);
+                        let _ =
+                            dl_svc
+                                .db()
+                                .update_media_status(&target_id, fallback_status, None, now);
                     }
                     ag_state.active_grabs.remove(&dl_id);
                     continue;
                 };
 
-            let tracker = ag_state.active_grabs.entry(dl_id.clone()).or_insert_with(|| {
-                ActiveGrabTracker {
+            let tracker = ag_state
+                .active_grabs
+                .entry(dl_id.clone())
+                .or_insert_with(|| ActiveGrabTracker {
                     download_id: dl_id.clone(),
                     target_id: target_id.clone(),
                     media_id: media_id.clone(),
                     is_episode,
                     hash: hash.clone(),
                     release_title: release_title.clone(),
-                    protocol: if is_ed2k { "ed2k".to_string() } else { "torrent".to_string() },
+                    protocol: if is_ed2k {
+                        "ed2k".to_string()
+                    } else {
+                        "torrent".to_string()
+                    },
                     quality: detect_quality_tag(&release_title).to_string(),
                     language: "Dual".to_string(),
                     score: 100,
@@ -338,8 +374,7 @@ impl AutoGrabber {
                     last_progress_bytes: received_bytes,
                     last_progress_at_ms: now,
                     is_upgrade: has_existing_file,
-                }
-            });
+                });
 
             if received_bytes > tracker.last_progress_bytes {
                 tracker.last_progress_bytes = received_bytes;
@@ -457,17 +492,26 @@ impl AutoGrabber {
                 ag_state.active_grabs.remove(&dl_id);
 
                 // 3. Volver a poner en 'wanted' (o 'completed' si era una mejora) y reiniciar el retroceso
-                let fallback_status = if has_existing_file { "completed" } else { "wanted" };
+                let fallback_status = if has_existing_file {
+                    "completed"
+                } else {
+                    "wanted"
+                };
                 {
                     let dl_svc = state.downloads.lock().await;
                     if is_episode {
-                        let _ = dl_svc
-                            .db()
-                            .update_episode_status(&target_id, fallback_status, None, None, now);
+                        let _ = dl_svc.db().update_episode_status(
+                            &target_id,
+                            fallback_status,
+                            None,
+                            None,
+                            now,
+                        );
                     } else {
-                        let _ = dl_svc
-                            .db()
-                            .update_media_status(&target_id, fallback_status, None, now);
+                        let _ =
+                            dl_svc
+                                .db()
+                                .update_media_status(&target_id, fallback_status, None, now);
                     }
                 }
 
@@ -568,8 +612,7 @@ impl AutoGrabber {
         let quality_below_cutoff = current_quality == "SD"
             || current_quality == "720p"
             || (wants_4k && current_quality != "2160p");
-        let language_below_cutoff =
-            current_language != "Castellano" && current_language != "Dual";
+        let language_below_cutoff = current_language != "Castellano" && current_language != "Dual";
 
         if quality_below_cutoff || language_below_cutoff {
             Some((current_quality, current_language, current_score))

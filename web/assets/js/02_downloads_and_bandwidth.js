@@ -766,8 +766,7 @@ async function refreshDownloads() {
       const dlRate = dl.downloadRateBps || dl.download_rate_bps || 0;
       const ulRate = dl.uploadRateBps || dl.upload_rate_bps || 0;
       if (typeof window.recordDownloadPerfSample === 'function') {
-        const hybridBtRate = (window.hybridActiveRatesByDownloadId && window.hybridActiveRatesByDownloadId[dl.id]) || 0;
-        window.recordDownloadPerfSample(dl.id, dlRate, hybridBtRate);
+        window.recordDownloadPerfSample(dl.id, dlRate, 0);
       }
       totalDown += dlRate;
       totalUp += ulRate;
@@ -1485,11 +1484,10 @@ function showSmartTooltip(targetEl, type, id) {
     const natText = document.getElementById('nat-pill')?.textContent || 'Abierto (OK)';
     html = `
       <div class="stt-header" style="color: #fbbf24;">🌐 Redes P2P y Enjambres Activos</div>
-      <div class="stt-desc">Estado unificado de servidores eDonkey2000, Kademlia DHT y BitTorrent.</div>
+      <div class="stt-desc">Estado unificado de servidores eDonkey2000 y Kademlia DHT.</div>
       <div class="stt-grid">
         <span class="stt-lbl">Servidor eD2k:</span><span class="stt-val" style="color: #22c55e;">${ed2kName} (${ed2kHigh})</span>
         <span class="stt-lbl">Red Kademlia:</span><span class="stt-val" style="color: #38bdf8;">Conectado (${kadNodes} nodos activos)</span>
-        <span class="stt-lbl">BitTorrent:</span><span class="stt-val" style="color: #c084fc;">DHT Activo</span>
         <span class="stt-lbl">Firewall / NAT:</span><span class="stt-val">${natText}</span>
       </div>
     `;

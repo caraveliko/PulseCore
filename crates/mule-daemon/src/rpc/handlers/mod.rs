@@ -5,7 +5,6 @@ pub mod categories;
 pub mod downloads;
 pub mod friends;
 pub mod history;
-pub mod hybrid;
 pub mod kad;
 pub mod lab;
 pub mod media;
@@ -15,9 +14,9 @@ pub mod servers;
 pub mod settings;
 pub mod shares;
 pub mod sources;
-pub mod upnp;
 pub mod updater;
 pub mod updater_upload;
+pub mod upnp;
 
 /// Serializa la carga útil de un manejador en `serde_json::Value`.
 /// Las cargas útiles de RPC son `Serialize` por construcción; en caso de fallo

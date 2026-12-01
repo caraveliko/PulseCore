@@ -120,14 +120,9 @@ async fn test_known_met_import_verify_rejects_mismatch() {
     std::fs::write(&met_path, &met_buf).unwrap();
 
     // verify=false confía en el registro (obsoleto).
-    let report = import_known_met(
-        &svc,
-        met_path.clone(),
-        incoming.path().to_path_buf(),
-        false,
-    )
-    .await
-    .unwrap();
+    let report = import_known_met(&svc, met_path.clone(), incoming.path().to_path_buf(), false)
+        .await
+        .unwrap();
     assert_eq!(report.imported, 1);
 
     // Reinicio: descartar el compartido importado; a continuación, verify=true debe rechazarlo.

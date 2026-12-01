@@ -141,7 +141,12 @@ pub fn is_allowed_host_header(host_header: &str) -> bool {
         host.split(':').next().unwrap_or("")
     };
     let lower = host_only.trim().to_ascii_lowercase();
-    if lower.is_empty() || lower == "localhost" || lower.ends_with(".local") || lower.ends_with(".lan") || lower.ends_with(".home") {
+    if lower.is_empty()
+        || lower == "localhost"
+        || lower.ends_with(".local")
+        || lower.ends_with(".lan")
+        || lower.ends_with(".home")
+    {
         return true;
     }
     // Permitir nombres de host locales cortos sin dominio público (ej.: "raspberry", "raspberrypi")
@@ -273,7 +278,11 @@ async fn embedded_asset_handler(
     axum::extract::Path(path): axum::extract::Path<String>,
 ) -> impl IntoResponse {
     let clean = path.trim_start_matches('/');
-    let target = if clean.is_empty() { "index.html" } else { clean };
+    let target = if clean.is_empty() {
+        "index.html"
+    } else {
+        clean
+    };
 
     match EmbeddedWebAssets::get(target) {
         Some(content) => {
@@ -658,4 +667,3 @@ mod tests {
         assert!(!is_loopback_ip("::ffff:192.168.1.50".parse().unwrap()));
     }
 }
-

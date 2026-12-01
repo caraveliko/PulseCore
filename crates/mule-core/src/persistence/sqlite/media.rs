@@ -156,7 +156,10 @@ pub fn find_episode_by_download_id(
 
 pub fn delete_media_item(conn: &Connection, id: &str) -> Result<bool, CoreError> {
     let affected = conn.execute("DELETE FROM media_library WHERE id = ?1", params![id])?;
-    let _ = conn.execute("DELETE FROM media_episodes WHERE media_id = ?1", params![id]);
+    let _ = conn.execute(
+        "DELETE FROM media_episodes WHERE media_id = ?1",
+        params![id],
+    );
     Ok(affected > 0)
 }
 
@@ -227,7 +230,8 @@ pub fn list_media_items(
                           quality_profile, root_folder, file_path, original_release_name,
                           release_date, digital_release_date, release_status,
                           download_id, created_at, updated_at
-                   FROM media_library WHERE 1=1".to_string();
+                   FROM media_library WHERE 1=1"
+        .to_string();
     let mut params_vec: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
 
     if let Some(t) = filter_type {
@@ -438,10 +442,7 @@ pub fn get_calendar_episodes(
     Ok(result)
 }
 
-pub fn insert_external_indexer(
-    conn: &Connection,
-    idx: &ExternalIndexer,
-) -> Result<(), CoreError> {
+pub fn insert_external_indexer(conn: &Connection, idx: &ExternalIndexer) -> Result<(), CoreError> {
     conn.execute(
         "INSERT INTO external_indexers (id, name, base_url, api_key, enabled, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
@@ -606,9 +607,8 @@ fn set_table_original_release_name(
     release_name: &str,
     now_ms: i64,
 ) -> Result<(), CoreError> {
-    let sql = format!(
-        "UPDATE {table} SET original_release_name = ?1, updated_at = ?2 WHERE id = ?3"
-    );
+    let sql =
+        format!("UPDATE {table} SET original_release_name = ?1, updated_at = ?2 WHERE id = ?3");
     conn.execute(&sql, params![release_name, now_ms, id])?;
     Ok(())
 }
@@ -674,9 +674,8 @@ pub fn list_subtitle_blacklist(
     conn: &Connection,
     media_key: &str,
 ) -> Result<Vec<(String, String)>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT provider, provider_sub_id FROM subtitle_blacklist WHERE media_key = ?1",
-    )?;
+    let mut stmt = conn
+        .prepare("SELECT provider, provider_sub_id FROM subtitle_blacklist WHERE media_key = ?1")?;
     let rows = stmt.query_map(params![media_key], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
     })?;

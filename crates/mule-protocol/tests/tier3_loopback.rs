@@ -308,10 +308,7 @@ async fn test_tier3_live_external_reference_loopback_handshake() {
                 // siguen una codificación distinta a la de eMule — se
                 // registran en el informe en lugar de imponer los valores de eMule.
                 report.record_tag("Version", &format!("{:?}", peer_info.version));
-                report.record_tag(
-                    "EmuleUdpPort",
-                    &format!("{:?}", peer_info.emule_udp_port),
-                );
+                report.record_tag("EmuleUdpPort", &format!("{:?}", peer_info.emule_udp_port));
                 report.record_tag(
                     "MiscOptions",
                     &format!(

@@ -41,8 +41,7 @@ pub const MAX_REQUEST_RANGES_PER_PACKET: usize = 3;
 /// puede solicitarse en paralelo para que el archivo termine a la velocidad de la
 /// fuente más rápida (`CPartFile::GetNextRequestedBlock` duplica los últimos
 /// fragmentos cerca de la finalización).
-const ENDGAME_REMAINING_BYTES: u64 =
-    ED2K_BLOCK_SIZE as u64 * MAX_REQUEST_RANGES_PER_PACKET as u64;
+const ENDGAME_REMAINING_BYTES: u64 = ED2K_BLOCK_SIZE as u64 * MAX_REQUEST_RANGES_PER_PACKET as u64;
 
 /// Número máximo de asignaciones simultáneas en vuelo permitidas para el mismo rango de bloque
 /// durante el fin de descarga (la primera copia que llega gana; el duplicado se descarta).
@@ -361,9 +360,12 @@ impl Ed2kDownloadSequencer {
                 if !self.is_part_available(edge) {
                     continue;
                 }
-                if let Some(block) =
-                    self.next_free_block_in_part64(edge, completed_ranges, in_flight_blocks, now_unix_ms)?
-                {
+                if let Some(block) = self.next_free_block_in_part64(
+                    edge,
+                    completed_ranges,
+                    in_flight_blocks,
+                    now_unix_ms,
+                )? {
                     return Ok(Some((edge, block)));
                 }
             }
@@ -399,9 +401,12 @@ impl Ed2kDownloadSequencer {
                 continue;
             }
 
-            if let Some(block) =
-                self.next_free_block_in_part64(part_idx, completed_ranges, in_flight_blocks, now_unix_ms)?
-            {
+            if let Some(block) = self.next_free_block_in_part64(
+                part_idx,
+                completed_ranges,
+                in_flight_blocks,
+                now_unix_ms,
+            )? {
                 let scarcity = scarcity_of(part_idx);
                 let replace = match &best {
                     None => true,
@@ -556,9 +561,9 @@ impl Ed2kDownloadSequencer {
             if block.start >= block.end {
                 continue;
             }
-            let in_flight = in_flight_blocks.iter().any(|ifb| {
-                !ifb.is_expired(now_unix_ms) && ifb.overlaps(block.start, block.end)
-            });
+            let in_flight = in_flight_blocks
+                .iter()
+                .any(|ifb| !ifb.is_expired(now_unix_ms) && ifb.overlaps(block.start, block.end));
             if !in_flight {
                 return Ok(Some(block));
             }
@@ -745,9 +750,12 @@ impl Ed2kDownloadSequencer {
                 if !self.is_part_available(edge) {
                     continue;
                 }
-                if let Some(block) =
-                    self.next_free_block_in_part(edge, completed_ranges, in_flight_blocks, now_unix_ms)?
-                {
+                if let Some(block) = self.next_free_block_in_part(
+                    edge,
+                    completed_ranges,
+                    in_flight_blocks,
+                    now_unix_ms,
+                )? {
                     return Ok(Some((edge, block)));
                 }
             }
@@ -779,9 +787,12 @@ impl Ed2kDownloadSequencer {
                 continue;
             }
 
-            if let Some(block) =
-                self.next_free_block_in_part(part_idx, completed_ranges, in_flight_blocks, now_unix_ms)?
-            {
+            if let Some(block) = self.next_free_block_in_part(
+                part_idx,
+                completed_ranges,
+                in_flight_blocks,
+                now_unix_ms,
+            )? {
                 let scarcity = scarcity_of(part_idx);
                 let replace = match &best {
                     None => true,

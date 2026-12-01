@@ -236,11 +236,7 @@ impl KBucketTable {
                 }
             }
             None => {
-                if let Some(rpos) = bucket
-                    .replacements
-                    .iter()
-                    .position(|c| &c.kad_id == kad_id)
-                {
+                if let Some(rpos) = bucket.replacements.iter().position(|c| &c.kad_id == kad_id) {
                     bucket.replacements.remove(rpos);
                     true
                 } else {
@@ -257,7 +253,11 @@ impl KBucketTable {
             return;
         };
         let bucket = &mut self.buckets[idx];
-        for c in bucket.contacts.iter_mut().chain(bucket.replacements.iter_mut()) {
+        for c in bucket
+            .contacts
+            .iter_mut()
+            .chain(bucket.replacements.iter_mut())
+        {
             if &c.kad_id == kad_id {
                 c.mark_seen(now_ms);
                 return;

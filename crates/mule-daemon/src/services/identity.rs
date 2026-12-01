@@ -190,16 +190,18 @@ impl IdentityService {
                 tracing::info!("[PC26] Identidad moderna Ed25519 cargada");
                 Some(*k)
             }
-            ModernIdentityLoad::Missing => match modern_identity::generate_and_save_modern_identity(data_dir) {
-                Ok(k) => {
-                    tracing::info!("[PC26] Identidad moderna Ed25519 generada");
-                    Some(k)
+            ModernIdentityLoad::Missing => {
+                match modern_identity::generate_and_save_modern_identity(data_dir) {
+                    Ok(k) => {
+                        tracing::info!("[PC26] Identidad moderna Ed25519 generada");
+                        Some(k)
+                    }
+                    Err(e) => {
+                        tracing::error!("[PC26] Fallo al generar pulse_identity.key: {}", e);
+                        None
+                    }
                 }
-                Err(e) => {
-                    tracing::error!("[PC26] Fallo al generar pulse_identity.key: {}", e);
-                    None
-                }
-            },
+            }
             ModernIdentityLoad::Invalid {
                 quarantine_path,
                 reason,
