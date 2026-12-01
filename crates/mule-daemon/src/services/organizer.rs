@@ -97,6 +97,108 @@ pub fn clean_movie_title(name: &str) -> String {
     words.join(" ")
 }
 
+/// Extrae el título de una serie a partir del nombre base de un archivo de episodio,
+/// cortando antes del marcador de temporada/episodio (`S01E01`, `1x01`, `Cap.101`, etc.).
+pub fn extract_series_title_from_stem(stem: &str) -> String {
+    let chars: Vec<(usize, char)> = stem
+        .char_indices()
+        .map(|(idx, c)| (idx, c.to_ascii_lowercase()))
+        .collect();
+    let n = chars.len();
+    let mut cut_byte: Option<usize> = None;
+
+    // 1. Buscar marcador `S(\d+)[._ -]?E(\d+)` en frontera de palabra
+    let mut i = 0;
+    while i < n {
+        let is_boundary = i == 0 || !chars[i - 1].1.is_alphanumeric();
+        if chars[i].1 == 's' && is_boundary {
+            let s_start = i + 1;
+            let mut s_end = s_start;
+            while s_end < n && chars[s_end].1.is_ascii_digit() {
+                s_end += 1;
+            }
+            if s_end > s_start && (s_end - s_start) <= 4 {
+                let mut e_idx = s_end;
+                if e_idx < n && matches!(chars[e_idx].1, '.' | '-' | '_' | ' ') {
+                    e_idx += 1;
+                }
+                if e_idx < n && chars[e_idx].1 == 'e' {
+                    let ep_start = e_idx + 1;
+                    let mut ep_end = ep_start;
+                    while ep_end < n && chars[ep_end].1.is_ascii_digit() {
+                        ep_end += 1;
+                    }
+                    if ep_end > ep_start
+                        && (ep_end - ep_start) <= 4
+                        && (ep_end == n || !chars[ep_end].1.is_alphanumeric())
+                    {
+                        cut_byte = Some(chars[i].0);
+                        break;
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+
+    // 2. Buscar marcador `(\d{1,2})x(\d{1,3})`
+    if cut_byte.is_none() {
+        i = 0;
+        while i < n {
+            if chars[i].1 == 'x' {
+                let mut s_start = i;
+                while s_start > 0 && chars[s_start - 1].1.is_ascii_digit() {
+                    s_start -= 1;
+                }
+                let s_len = i - s_start;
+                let is_boundary = s_start == 0 || !chars[s_start - 1].1.is_alphanumeric();
+                if (1..=2).contains(&s_len) && is_boundary {
+                    let ep_start = i + 1;
+                    let mut ep_end = ep_start;
+                    while ep_end < n && chars[ep_end].1.is_ascii_digit() {
+                        ep_end += 1;
+                    }
+                    let ep_len = ep_end - ep_start;
+                    if (1..=3).contains(&ep_len)
+                        && (ep_end == n || !chars[ep_end].1.is_alphanumeric())
+                    {
+                        cut_byte = Some(chars[s_start].0);
+                        break;
+                    }
+                }
+            }
+            i += 1;
+        }
+    }
+
+    // 3. Buscar marcadores textuales (`episodio`, `episode`, `capitulo`, `cap`) seguidos de dígitos
+    if cut_byte.is_none() {
+        let lower = stem.to_lowercase();
+        for marker in &["episodio", "episode", "capitulo", "cap"] {
+            if let Some(pos) = lower.find(marker) {
+                let prev_ok = pos == 0
+                    || !lower[..pos]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| c.is_alphanumeric());
+                if prev_ok {
+                    let rest = lower[pos + marker.len()..].trim_start_matches(['.', ' ', '_', '-']);
+                    if rest.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                        cut_byte = Some(pos);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    let prefix = match cut_byte {
+        Some(pos) => &stem[..pos],
+        None => stem,
+    };
+    clean_movie_title(prefix)
+}
+
 /// Comprueba si dos años opcionales son compatibles (tolerancia de ± 1 año cuando ambos existen).
 fn years_compatible(a: Option<u32>, b: Option<u32>) -> bool {
     match (a, b) {
@@ -1189,26 +1291,185 @@ impl MediaOrganizer {
                 .as_deref()
                 .map(crate::services::scorer::clean_title_tokens)
                 .unwrap_or_default();
-            let dl_svc = state.downloads.lock().await;
-            let db = dl_svc.db();
-            if let Ok(shows) = db.list_media_items(Some("tv"), None) {
-                let matched_show = shows.into_iter().find(|s| {
-                    [Some(s.title.as_str()), s.original_title.as_deref()]
-                        .into_iter()
-                        .flatten()
-                        .any(|ref_title| {
-                            let show_tokens =
-                                crate::services::scorer::clean_title_tokens(ref_title);
-                            tokens_contain_all(&file_tokens, &show_tokens)
-                                || tokens_contain_all(&parent_tokens, &show_tokens)
+            let mut matched_show = {
+                let dl_svc = state.downloads.lock().await;
+                let db = dl_svc.db();
+                db.list_media_items(Some("tv"), None)
+                    .ok()
+                    .and_then(|shows| {
+                        shows.into_iter().find(|s| {
+                            [Some(s.title.as_str()), s.original_title.as_deref()]
+                                .into_iter()
+                                .flatten()
+                                .any(|ref_title| {
+                                    let show_tokens =
+                                        crate::services::scorer::clean_title_tokens(ref_title);
+                                    tokens_contain_all(&file_tokens, &show_tokens)
+                                        || tokens_contain_all(&parent_tokens, &show_tokens)
+                                })
                         })
-                });
+                    })
+            };
 
-                if let Some(series) = matched_show {
-                    let existing_ep = db.get_episodes_for_media(&series.id).ok().and_then(|eps| {
-                        eps.into_iter().find(|e| e.season_number == s_num && e.episode_number == ep_num)
-                    });
-                    drop(dl_svc);
+            // Si la serie aún no está en la mediateca, intentar identificarla automáticamente en TVDB/TMDB
+            if matched_show.is_none() {
+                let mut parsed_series_title = extract_series_title_from_stem(&clean_stem);
+                if parsed_series_title.is_empty() && folder_season.is_none() {
+                    if let Some(ref pdir) = parent_dir_name {
+                        parsed_series_title = clean_movie_title(pdir);
+                    }
+                }
+                let parsed_year = extract_year(&clean_stem);
+
+                if !parsed_series_title.is_empty() {
+                    let effective_series_root = state.effective_series_dir().await;
+                    if let Ok(results) = state.media_metadata.search_shows(&parsed_series_title).await {
+                        let best = results.into_iter().find(|r| {
+                            titles_match_strictly(&parsed_series_title, &r.title, r.original_title.as_deref())
+                                && years_compatible(parsed_year, r.year)
+                        });
+                        if let Some(meta) = best {
+                            let episodes_to_insert = if let Some(tv_id) = meta.tvdb_id {
+                                state.media_metadata.get_show_episodes(tv_id).await.ok()
+                            } else {
+                                None
+                            };
+                            let id = Uuid::new_v4().to_string();
+                            let item = MediaItem {
+                                id: id.clone(),
+                                tmdb_id: meta.tmdb_id,
+                                tvdb_id: meta.tvdb_id,
+                                imdb_id: meta.imdb_id,
+                                media_type: "tv".to_string(),
+                                title: meta.title,
+                                original_title: meta.original_title,
+                                year: meta.year.or(parsed_year),
+                                overview: meta.overview,
+                                poster_path: meta.poster_url,
+                                backdrop_path: meta.backdrop_url,
+                                status: "downloading".to_string(),
+                                monitored: true,
+                                quality_profile: "1080p-es".to_string(),
+                                root_folder: effective_series_root.to_string_lossy().to_string(),
+                                file_path: None,
+                                original_release_name: None,
+                                release_date: None,
+                                digital_release_date: None,
+                                release_status: None,
+                                download_id: None,
+                                created_at: now,
+                                updated_at: now,
+                            };
+
+                            let mut dl_svc = state.downloads.lock().await;
+                            let exclusions =
+                                crate::services::media_exclusions::load_deleted_media_exclusions(&dl_svc);
+                            if crate::services::media_exclusions::is_media_excluded(
+                                &exclusions,
+                                "tv",
+                                &item.title,
+                                item.tvdb_id,
+                                item.tmdb_id,
+                            ) {
+                                warn!(
+                                    "[ORGANIZER] Serie '{}' excluida tras borrado manual; se omite '{}'",
+                                    item.title,
+                                    completed_file_path.display()
+                                );
+                                return Ok(None);
+                            }
+                            let _ = dl_svc.db().insert_media_item(&item);
+                            if let Some(eps) = episodes_to_insert {
+                                let ep_items: Vec<EpisodeItem> = eps
+                                    .into_iter()
+                                    .map(|(s, ep, ep_title, air_date)| EpisodeItem {
+                                        id: Uuid::new_v4().to_string(),
+                                        media_id: id.clone(),
+                                        season_number: s,
+                                        episode_number: ep,
+                                        title: ep_title,
+                                        air_date,
+                                        status: "wanted".to_string(),
+                                        monitored: true,
+                                        file_path: None,
+                                        original_release_name: None,
+                                        download_id: None,
+                                        created_at: now,
+                                        updated_at: now,
+                                    })
+                                    .collect();
+                                if !ep_items.is_empty() {
+                                    let _ = dl_svc.db_mut().insert_episodes_batch(&ep_items);
+                                }
+                            }
+                            matched_show = Some(item);
+                        }
+                    }
+
+                    if matched_show.is_none() && parsed_year.is_none() {
+                        warn!(
+                            "[ORGANIZER] No se pudo identificar '{}' como serie fiable (sin año ni coincidencia en TVDB/TMDB); se conserva en incoming",
+                            completed_file_path.display()
+                        );
+                        return Ok(None);
+                    }
+
+                    if matched_show.is_none() {
+                        let item = MediaItem {
+                            id: Uuid::new_v4().to_string(),
+                            tmdb_id: None,
+                            tvdb_id: None,
+                            imdb_id: None,
+                            media_type: "tv".to_string(),
+                            title: parsed_series_title,
+                            original_title: None,
+                            year: parsed_year,
+                            overview: None,
+                            poster_path: None,
+                            backdrop_path: None,
+                            status: "downloading".to_string(),
+                            monitored: true,
+                            quality_profile: "1080p-es".to_string(),
+                            root_folder: effective_series_root.to_string_lossy().to_string(),
+                            file_path: None,
+                            original_release_name: None,
+                            release_date: None,
+                            digital_release_date: None,
+                            release_status: None,
+                            download_id: None,
+                            created_at: now,
+                            updated_at: now,
+                        };
+                        let dl_svc = state.downloads.lock().await;
+                        let exclusions =
+                            crate::services::media_exclusions::load_deleted_media_exclusions(&dl_svc);
+                        if crate::services::media_exclusions::is_media_excluded(
+                            &exclusions,
+                            "tv",
+                            &item.title,
+                            item.tvdb_id,
+                            item.tmdb_id,
+                        ) {
+                            return Ok(None);
+                        }
+                        let _ = dl_svc.db().insert_media_item(&item);
+                        matched_show = Some(item);
+                    }
+                }
+            }
+
+            if let Some(series) = matched_show {
+                let existing_ep = {
+                    let dl_svc = state.downloads.lock().await;
+                    dl_svc
+                        .db()
+                        .get_episodes_for_media(&series.id)
+                        .ok()
+                        .and_then(|eps| {
+                            eps.into_iter()
+                                .find(|e| e.season_number == s_num && e.episode_number == ep_num)
+                        })
+                };
 
                     let effective_series_root = state.effective_series_dir().await;
                     let active_series_root = resolve_active_root_folder(
@@ -1296,6 +1557,12 @@ impl MediaOrganizer {
                             };
                             let _ = dl_svc.db().insert_episode(&ep_item);
                         }
+                        let all_eps = dl_svc.db().get_episodes_for_media(&series.id).unwrap_or_default();
+                        let remaining = all_eps.iter().filter(|e| e.monitored && e.status != "completed").count();
+                        if !all_eps.is_empty() && remaining == 0 {
+                            let _ = dl_svc.db().update_media_status(&series.id, "completed", None, now);
+                            info!("[ORGANIZER] Todos los episodios completados para '{}'; serie marcada como completada", series.title);
+                        }
                     }
 
                     info!("[ORGANIZER] Auto-organized manual download episode '{} S{:02}E{:02}' -> '{}'", series.title, s_num, ep_num, dest_str);
@@ -1316,9 +1583,10 @@ impl MediaOrganizer {
                     );
 
                     Self::notify_media_servers(state);
+                    let series_root_dir = active_series_root.join(&series_folder);
+                    write_nfo_and_artwork_if_enabled(state, &series_root_dir, &series, false).await;
                     return Ok(Some(dest_file));
                 }
-            }
         }
 
         // B. ¿Es una película?
@@ -2050,5 +2318,26 @@ mod tests {
         let dl_guard = state.downloads.lock().await;
         let movies = dl_guard.db().list_media_items(Some("movie"), None).unwrap();
         assert!(movies.is_empty(), "No debe haberse creado ninguna película falsa");
+    }
+
+    #[test]
+    fn test_extract_series_title_from_stem() {
+        assert_eq!(extract_series_title_from_stem("Devs.S01E01"), "Devs");
+        assert_eq!(
+            extract_series_title_from_stem("Devs.2020.S01E06.1080p.WEB-DL"),
+            "Devs"
+        );
+        assert_eq!(
+            extract_series_title_from_stem("The.Last.of.Us.S01E01.1080p"),
+            "The Last of Us"
+        );
+        assert_eq!(
+            extract_series_title_from_stem("South Park - 1x01 - Cartman"),
+            "South Park"
+        );
+        assert_eq!(
+            extract_series_title_from_stem("La.casa.del.dragon.Cap.101"),
+            "La casa del dragon"
+        );
     }
 }
