@@ -3,6 +3,21 @@
 Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.10] - 2026-12-02
+
+- **Interfaz Web responsiva, vista móvil y experiencia táctil (`web`)**:
+  - **Rediseño minimalista y navegación móvil**: barra lateral colapsable, barra inferior táctil (`#mobile-bottom-nav`), hojas modales inferiores (*bottom sheets*) e iconos SVG unificados (`pulse-icons.svg`).
+  - **Búsqueda y limpieza en móvil**: botón dedicado **«Buscar series o pelis»** en Filmoteca móvil y en estado vacío, eliminación de la barra de búsqueda local redundante en móvil (`<= 768px`) y unificación del indicador de estado en la barra superior.
+  - **Lista de Descargas y tarjetas responsivas**: corrección del desbordamiento de `.dl-unified-toolbar`, restauración de celdas Tamaño/Progreso/Velocidad/Fuentes frente a reglas heredadas de `base.css`, menús desplegables en columna vertical y botón `⋮` visible en cada fila para acceso táctil directo al menú de acciones.
+  - **Ficha cinematográfica (Películas y Series)**: adaptación móvil en columna con póster centrado, pestañas de temporadas desplazables horizontalmente, desactivación de `backdrop-filter` en botones dentro de modales en móvil para evitar fallos de composición GPU y rediseño de la barra de acciones con iconos SVG y jerarquía tonal real.
+  - **Adaptación táctil global (`@media (hover: none), (pointer: coarse)`)**: eliminación de *hover-cards* pegadas y pistas de teclado, objetivos táctiles ampliados (`>= 38-42px`) y respuesta visual `:active`.
+- **Metadatos multimedia y traducción automática (`mule-daemon`)**:
+  - Traducción automática al español mediante Google Translate (`gtx`) como motor principal y MyMemory como respaldo, junto con traducción por lotes de sinopsis de episodios (`translate_episode_overviews_in_place`) y detección ampliada de textos en inglés (`is_likely_english_text`).
+  - Autoidentificación de series nuevas en descargas manuales dentro del organizador.
+- **Simplificación de motor y refactorización estructural (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-protocol`)**:
+  - Eliminación del motor híbrido y simplificación de `mule-torrent` para conservar exclusivamente descargas `magnet:` sin *seeding*.
+  - División de `services/organizer.rs` y `rpc/handlers/settings/mod.rs` en submódulos cohesivos, migración a errores tipados con `thiserror` y limpieza de advertencias `clippy`/`rustdoc`.
+
 ## [0.4.10-beta.2] - 2026-12-02
 
 - **Interfaz Web responsiva, vista móvil y Auto-Grab (`web`)**:
