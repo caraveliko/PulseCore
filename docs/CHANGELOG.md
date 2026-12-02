@@ -5,18 +5,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [0.4.10] - 2026-12-02
 
+- **Eliminación del motor híbrido y simplificación de `mule-torrent` (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-mcp`, `web`)**:
+  - Retirada completa del motor híbrido BT⇄eD2K (`services/hybrid`, `rpc/handlers/hybrid.rs`, `hybrid_index.rs`, `dht_crawler`, `hybrid_io.rs`, `emule_hybrid_status` y `#tab-hybrid` en WebUI).
+  - Simplificación de `mule-torrent` para conservar exclusivamente descargas mediante enlaces `magnet:?`, rechazando `.torrent` y pausando automáticamente al completar para evitar *seeding*.
+- **AutoGrabber, búsqueda en servidores eD2K y clasificación multimedia (`mule-daemon`)**:
+  - Estado `Por estrenar` (*unreleased*), Auto-Grab inicial, integración de búsqueda en servidor eD2K y protección de colas QR.
+  - Mejora en captura de anime, prevención de clasificación de episodios como películas, emparejamiento de *packs* multiarchivo, deduplicación de escaneo y autoidentificación de series nuevas en descargas manuales.
+- **Metadatos y traducción automática al español (`mule-daemon`)**:
+  - Traducción automática mediante Google Translate (`gtx`) como motor principal y MyMemory como respaldo, traducción por lotes de sinopsis de episodios (`translate_episode_overviews_in_place`) y detección ampliada de inglés (`is_likely_english_text`).
 - **Interfaz Web responsiva, vista móvil y experiencia táctil (`web`)**:
-  - **Rediseño minimalista y navegación móvil**: barra lateral colapsable, barra inferior táctil (`#mobile-bottom-nav`), hojas modales inferiores (*bottom sheets*) e iconos SVG unificados (`pulse-icons.svg`).
-  - **Búsqueda y limpieza en móvil**: botón dedicado **«Buscar series o pelis»** en Filmoteca móvil y en estado vacío, eliminación de la barra de búsqueda local redundante en móvil (`<= 768px`) y unificación del indicador de estado en la barra superior.
-  - **Lista de Descargas y tarjetas responsivas**: corrección del desbordamiento de `.dl-unified-toolbar`, restauración de celdas Tamaño/Progreso/Velocidad/Fuentes frente a reglas heredadas de `base.css`, menús desplegables en columna vertical y botón `⋮` visible en cada fila para acceso táctil directo al menú de acciones.
-  - **Ficha cinematográfica (Películas y Series)**: adaptación móvil en columna con póster centrado, pestañas de temporadas desplazables horizontalmente, desactivación de `backdrop-filter` en botones dentro de modales en móvil para evitar fallos de composición GPU y rediseño de la barra de acciones con iconos SVG y jerarquía tonal real.
-  - **Adaptación táctil global (`@media (hover: none), (pointer: coarse)`)**: eliminación de *hover-cards* pegadas y pistas de teclado, objetivos táctiles ampliados (`>= 38-42px`) y respuesta visual `:active`.
-- **Metadatos multimedia y traducción automática (`mule-daemon`)**:
-  - Traducción automática al español mediante Google Translate (`gtx`) como motor principal y MyMemory como respaldo, junto con traducción por lotes de sinopsis de episodios (`translate_episode_overviews_in_place`) y detección ampliada de textos en inglés (`is_likely_english_text`).
-  - Autoidentificación de series nuevas en descargas manuales dentro del organizador.
-- **Simplificación de motor y refactorización estructural (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-protocol`)**:
-  - Eliminación del motor híbrido y simplificación de `mule-torrent` para conservar exclusivamente descargas `magnet:` sin *seeding*.
-  - División de `services/organizer.rs` y `rpc/handlers/settings/mod.rs` en submódulos cohesivos, migración a errores tipados con `thiserror` y limpieza de advertencias `clippy`/`rustdoc`.
+  - Rediseño minimalista con barra lateral colapsable, barra inferior móvil (`#mobile-bottom-nav`), hojas inferiores (*bottom sheets*), *Live Pill* con *drawer* de Auto-Grab, rediseño de Servidores eD2K e iconos SVG unificados (`pulse-icons.svg`).
+  - Botón **«Buscar series o pelis»** en Filmoteca móvil y estado vacío, eliminación de la barra de búsqueda local en móvil (`<= 768px`) y unificación del indicador de estado en la barra superior.
+  - Cola de Descargas móvil: `.dl-unified-toolbar` adaptable, restauración de celdas en tarjetas (`dl-cell-name`, `dl-cell-size`, `dl-cell-progress`, `dl-cell-speed`, `dl-cell-sources`), menús `.dl-status-menu` en columna vertical y botón `⋮` visible en cada fila.
+  - Ficha cinematográfica móvil en columna con póster centrado, pestañas de temporadas desplazables, desactivación de `backdrop-filter` en botones de modales móviles, barra de acciones con iconos SVG y jerarquía tonal real, y reglas táctiles globales (`@media (hover: none), (pointer: coarse)`).
+- **Refactorización estructural y calidad (`mule-daemon`, `mule-protocol`, `mule-assistant`, `mule-test-support`)**:
+  - División de `services/organizer.rs` y `rpc/handlers/settings/mod.rs` en submódulos cohesivos, errores tipados con `thiserror` (`HolePunchError`, `SrtError`), corrección de `clippy::needless_bool` en Windows y cumplimiento estricto de `cargo fmt --all` y `rustdoc -D warnings`.
 
 ## [0.4.10-beta.2] - 2026-12-02
 

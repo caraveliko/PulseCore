@@ -7,7 +7,7 @@
 **Reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con protocolo PC26, automatización multimedia nativa, centro de notificaciones e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
-[![Versión: v0.4.8](https://img.shields.io/badge/Versi%C3%B3n-v0.4.8-success.svg)](docs/CHANGELOG.md)
+[![Versión: v0.4.10](https://img.shields.io/badge/Versi%C3%B3n-v0.4.10-success.svg)](docs/CHANGELOG.md)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](README.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](docs/docker.md)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-1.80%2B-orange.svg)](Cargo.toml)
@@ -32,7 +32,7 @@ Está especialmente diseñado para **servidores domésticos, microservidores, NA
 
 > [![Advertencia](https://img.shields.io/badge/ADVERTENCIA-DESARROLLO%20ACTIVO-orange.svg)](README.md)
 >
-> **Estado actual del proyecto (`v0.4.8`):** El núcleo operativo y la infraestructura de servidor están completos y probados: identificación eD2K (MD4 + AICH + SUI V2/V3), perfil de transporte moderno `PC26` (`X25519 + ML-KEM-768`, `ChaCha20-Poly1305` y `QUIC`), endurecimiento de Kad DHT para WAN (defensa anti-Sybil y cliente *LowID Buddy*), política fija «Solo Vídeo», motor heurístico y lingüístico nativo para **español de España (`es-ES`)**, centro de notificaciones multicanal, actualizador híbrido con autoactualización configurable y *rollback* `O(1)`, guardián de montajes NFS/NAS, interfaz web dinámica con tarjetas 3D Flip, pipeline de finalización en 4 etapas y telemetría de ancho de banda en tiempo real. Actualmente seguimos afinando la contención de ancho de banda en descargas concurrentes masivas y la convergencia de fuentes en enjambres híbridos.
+> **Estado actual del proyecto (`v0.4.10`):** El núcleo operativo y la infraestructura de servidor están completos y probados: identificación eD2K (MD4 + AICH + SUI V2/V3), perfil de transporte moderno `PC26` (`X25519 + ML-KEM-768`, `ChaCha20-Poly1305` y `QUIC`), endurecimiento de Kad DHT para WAN (defensa anti-Sybil y cliente *LowID Buddy*), política fija «Solo Vídeo», motor heurístico y lingüístico nativo para **español de España (`es-ES`)** con traducción automática de sinopsis y episodios, soporte `magnet:` simplificado sin *seeding* (tras retirar el antiguo motor híbrido), centro de notificaciones multicanal, autoactualizador con *rollback* `O(1)`, guardián de montajes NFS/NAS, interfaz web responsiva y táctil con iconos SVG unificados, pipeline de finalización en 4 etapas y telemetría de ancho de banda en tiempo real.
 >
 > **Entornos validados:** Probado con éxito en estaciones de trabajo AMD Ryzen / Intel Core bajo Windows 10/11 x64, Linux x86_64 (Arch, Debian, Ubuntu) y procesadores ARM64 (Raspberry Pi 4 y 5 bajo Raspberry Pi OS, con consumos inferiores a ~45 MB de RAM en reposo).
 
