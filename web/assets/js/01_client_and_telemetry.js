@@ -364,6 +364,52 @@ function inferStorageLabel(pathStr, nfsInfo, fallbackLabel) {
   return fallbackLabel;
 }
 
+/**
+ * Actualiza un bloque de volumen en el widget lateral de almacenamiento (barra y anillo SVG).
+ */
+function updateSidebarDiskVolume(ids, label, vol, pct) {
+  const totalB = Number(vol.totalBytes || 0);
+  const freeB = Number(vol.freeBytes || 0);
+  const usedB = totalB > freeB ? totalB - freeB : 0;
+  const pctRound = Math.min(100, Math.max(0, Math.round(pct)));
+  const toneClass = pctRound >= 90 ? 'is-crit' : (pctRound >= 78 ? 'is-warn' : '');
+
+  const lblEl = document.getElementById(ids.label);
+  const freeEl = document.getElementById(ids.free);
+  const usedEl = document.getElementById(ids.used);
+  const pctEl = document.getElementById(ids.pct);
+  const fillEl = document.getElementById(ids.fill);
+  const ringFg = document.getElementById(ids.ringFg);
+  const ringTxt = document.getElementById(ids.ringTxt);
+
+  if (lblEl) lblEl.textContent = label;
+  if (freeEl) freeEl.textContent = `${formatBytes(freeB)} libre`;
+  if (usedEl) {
+    usedEl.textContent = totalB ? `${formatBytes(usedB)} / ${formatBytes(totalB)}` : `${formatBytes(freeB)} libre`;
+  }
+  if (pctEl) pctEl.textContent = `${pctRound}%`;
+  if (fillEl) {
+    fillEl.style.width = `${pctRound}%`;
+    fillEl.classList.remove('is-warn', 'is-crit');
+    if (toneClass) fillEl.classList.add(toneClass);
+  }
+  if (ringFg) {
+    const circ = 94.25;
+    ringFg.style.strokeDashoffset = String((circ - (circ * pctRound) / 100).toFixed(2));
+    ringFg.classList.remove('is-warn', 'is-crit');
+    if (toneClass) ringFg.classList.add(toneClass);
+  }
+  if (ringTxt) {
+    const gb = freeB / (1024 * 1024 * 1024);
+    ringTxt.textContent = gb >= 1000
+      ? `${(gb / 1024).toFixed(1)}T`
+      : (gb >= 1 ? `${Math.round(gb)}G` : `${Math.max(1, Math.round(freeB / (1024 * 1024)))}M`);
+  }
+
+  return `${label}${vol.path ? ' (' + vol.path + ')' : ''}: ${formatBytes(freeB)} libres` +
+    (totalB ? ` · Ocupado: ${formatBytes(usedB)} de ${formatBytes(totalB)} (${pctRound}%)` : '');
+}
+
 async function refreshStorage() {
   try {
     const res = await client.call('system.diskSpace');
@@ -412,6 +458,19 @@ async function refreshStorage() {
           const totalInfo = primaryVol.totalBytes ? ` de ${formatBytes(primaryVol.totalBytes)}` : '';
           hostMetricsEl.title = `Almacenamiento principal (${primaryVol.path}): ${formatBytes(primaryVol.freeBytes)} libres${totalInfo}`;
         }
+
+        // Indicador elegante en barra lateral (Local + Filmoteca/NAS si aplica)
+        window.__sbPrimaryDiskTip = updateSidebarDiskVolume({
+          label: 'sidebar-disk-label',
+          free: 'sidebar-disk-free',
+          used: 'sidebar-disk-used',
+          pct: 'sidebar-disk-pct',
+          fill: 'sidebar-disk-fill',
+          ringFg: 'sidebar-disk-ring-fg',
+          ringTxt: 'sidebar-disk-ring-text'
+        }, primaryLabel, primaryVol, primaryPct);
+        const sbDiskWidget = document.getElementById('sidebar-disk-widget');
+        if (sbDiskWidget) sbDiskWidget.title = window.__sbPrimaryDiskTip;
       }
 
       // 2. Segundo volumen de almacenamiento (solo visible si es distinto al primario o es montaje en red)
@@ -449,9 +508,31 @@ async function refreshStorage() {
         if (nasBox) {
           nasBox.title = `${storageLabel} (${nasTarget.path || ''}): ${freeStr} libres${totalStr ? ' de ' + totalStr : ''}`;
         }
+
+        const sbNasWrap = document.getElementById('sidebar-disk-nas-wrap');
+        const sbNasRailWrap = document.getElementById('sidebar-disk-nas-rail-wrap');
+        if (sbNasWrap) sbNasWrap.style.display = 'flex';
+        if (sbNasRailWrap) sbNasRailWrap.style.display = 'inline-flex';
+        const nasTip = updateSidebarDiskVolume({
+          label: 'sidebar-disk-nas-label',
+          free: 'sidebar-disk-nas-free',
+          used: 'sidebar-disk-nas-used',
+          pct: 'sidebar-disk-nas-pct',
+          fill: 'sidebar-disk-nas-fill',
+          ringFg: 'sidebar-disk-nas-ring-fg',
+          ringTxt: 'sidebar-disk-nas-ring-text'
+        }, storageLabel, nasTarget, pct);
+        const sbDiskWidget = document.getElementById('sidebar-disk-widget');
+        if (sbDiskWidget) {
+          sbDiskWidget.title = [window.__sbPrimaryDiskTip, nasTip].filter(Boolean).join('\n');
+        }
       } else {
         if (nasBox) nasBox.style.display = 'none';
         if (nasSep) nasSep.style.display = 'none';
+        const sbNasWrap = document.getElementById('sidebar-disk-nas-wrap');
+        const sbNasRailWrap = document.getElementById('sidebar-disk-nas-rail-wrap');
+        if (sbNasWrap) sbNasWrap.style.display = 'none';
+        if (sbNasRailWrap) sbNasRailWrap.style.display = 'none';
       }
     }
   } catch (e) { console.warn('[PulseCore] error en telemetría:', e); }

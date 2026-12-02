@@ -381,6 +381,7 @@ async function triggerScanDisk() {
   }
 }
 
+
 async function triggerRefreshMetadata() {
   const btn = document.getElementById('btn-media-metadata');
   const origHtml = btn ? btn.innerHTML : '';
@@ -404,6 +405,7 @@ async function triggerRefreshMetadata() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
 async function triggerAutoGrab() {
   const btn = document.getElementById('btn-media-autograb');
@@ -431,6 +433,7 @@ async function triggerAutoGrab() {
   }
 }
 
+
 async function triggerOrganize() {
   const btn = document.getElementById('btn-media-organize');
   const origHtml = btn ? btn.innerHTML : '';
@@ -453,6 +456,7 @@ async function triggerOrganize() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
 async function triggerCleanLibrary() {
   if (!(await appConfirm({
@@ -484,6 +488,7 @@ async function triggerCleanLibrary() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
     window.analyzeDuplicatesPreview = async function() {
   const btn = document.getElementById('btn-analyze-duplicates');
@@ -539,7 +544,8 @@ async function triggerCleanLibrary() {
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
-};
+}
+;
 
 window.executeDuplicatesCleanup = async function() {
   const box = document.getElementById('dup-preview-box');
@@ -650,11 +656,9 @@ async function addMediaSearchResult(idx, btnEl) {
 
 let pendingDeleteMediaId = null;
 let pendingDeleteMediaTitle = '';
-let pendingDeleteSeasonNumber = null;
 
 function deleteMediaItem(id, fallbackTitle) {
   pendingDeleteMediaId = id;
-  pendingDeleteSeasonNumber = null;
   const item = (typeof mediaLibraryItems !== 'undefined') ? mediaLibraryItems.find(m => m.id === id) : null;
   const title = (item && item.title) ? item.title : (fallbackTitle || 'Título');
   pendingDeleteMediaTitle = title;
@@ -708,61 +712,9 @@ function deleteMediaItem(id, fallbackTitle) {
   if (m) m.classList.add('active');
 }
 
-function deleteMediaSeason(id, seasonNumber, fallbackTitle) {
-  pendingDeleteMediaId = id;
-  pendingDeleteSeasonNumber = seasonNumber;
-  const item = (typeof mediaLibraryItems !== 'undefined') ? mediaLibraryItems.find(m => m.id === id) : null;
-  const baseTitle = (item && item.title) ? item.title : (fallbackTitle || 'Serie');
-  const title = `${baseTitle} — Temporada ${seasonNumber}`;
-  pendingDeleteMediaTitle = title;
-
-  const titleEl = document.getElementById('media-del-title');
-  if (titleEl) titleEl.textContent = title;
-  const metaEl = document.getElementById('media-del-meta');
-  if (metaEl) metaEl.textContent = `Eliminar solo los episodios de la Temporada ${seasonNumber}`;
-  const posterEl = document.getElementById('media-del-poster');
-  const pPath = item && (item.posterPath || item.poster_path);
-  if (posterEl) {
-    if (pPath) {
-      posterEl.src = pPath;
-      posterEl.style.display = 'block';
-    } else {
-      posterEl.style.display = 'none';
-    }
-  }
-
-  const chkCancel = document.getElementById('media-del-cancel-dls');
-  if (chkCancel) chkCancel.checked = true;
-  const chkDisk = document.getElementById('media-del-disk-files');
-  if (chkDisk) chkDisk.checked = false;
-
-  const promptEl = document.getElementById('media-del-prompt');
-  if (promptEl) promptEl.style.display = 'block';
-  const progWrap = document.getElementById('media-del-progress-wrap');
-  if (progWrap) progWrap.style.display = 'none';
-  const bar = document.getElementById('del-progress-bar');
-  if (bar) {
-    bar.style.width = '0%';
-    bar.style.background = 'linear-gradient(90deg, #ef4444, #f97316)';
-  }
-  const pct = document.getElementById('del-progress-pct');
-  if (pct) pct.textContent = '0%';
-  const icon = document.getElementById('del-icon-status');
-  if (icon) icon.textContent = '⏳';
-  const progTitle = document.getElementById('del-progress-title');
-  if (progTitle) progTitle.textContent = `Eliminando Temporada ${seasonNumber}...`;
-  const progStep = document.getElementById('del-progress-step');
-  if (progStep) progStep.textContent = 'Iniciando proceso...';
-
-  const m = document.getElementById('modal-media-delete');
-  if (m) m.classList.add('active');
-}
-window.deleteMediaSeason = deleteMediaSeason;
-
 async function executeMediaDeletion() {
   if (!pendingDeleteMediaId) return;
   const id = pendingDeleteMediaId;
-  const seasonNum = pendingDeleteSeasonNumber;
   const title = pendingDeleteMediaTitle;
   const cancelDownloads = document.getElementById('media-del-cancel-dls').checked;
   const deleteFiles = document.getElementById('media-del-disk-files').checked;
@@ -793,29 +745,14 @@ async function executeMediaDeletion() {
 
     updateProgress(65, deleteFiles ? 'Eliminando registros y borrando archivos de vídeo del disco/NAS...' : 'Eliminando registros de episodios y biblioteca SQLite...', 'Base de datos');
 
-    if (seasonNum !== null) {
-      await client.call('media.deleteSeason', {
-        mediaId: id,
-        seasonNumber: seasonNum,
-        cancelDownloads,
-        deleteFiles
-      });
-    } else {
-      await client.call('media.delete', {
-        id,
-        cancelDownloads,
-        deleteFiles
-      });
-    }
+    const res = await client.call('media.delete', {
+      id,
+      cancelDownloads,
+      deleteFiles
+    });
 
     updateProgress(90, 'Actualizando catálogo y sincronizando biblioteca...', 'Finalizando');
     await loadMediaLibrary();
-    if (seasonNum !== null && typeof openMediaDetail === 'function') {
-      const detailModal = document.getElementById('modal-media-detail');
-      if (detailModal && detailModal.classList.contains('active')) {
-        openMediaDetail(id);
-      }
-    }
     try { refreshDownloads(); } catch (e) { console.warn('[PulseCore] error al refrescar descargas:', e); }
 
     updateProgress(100, `¡"${title}" ha sido eliminado con éxito!`, 'Completado');
@@ -839,7 +776,6 @@ async function executeMediaDeletion() {
     }, 1500);
   } finally {
     pendingDeleteMediaId = null;
-    pendingDeleteSeasonNumber = null;
   }
 }
 window.deleteMediaItem = deleteMediaItem;
@@ -1048,6 +984,114 @@ async function grabSpecificRelease(idx) {
   }
 }
 
+/**
+ * Ejecuta una búsqueda P2P directa sin pasar por Filmoteca ni TMDB.
+ */
+async function execDirectP2pSearch() {
+  const input = document.getElementById('direct-p2p-search-input');
+  const wrap = document.getElementById('direct-p2p-results-wrap');
+  const tbody = document.getElementById('direct-p2p-results-body');
+  const statusEl = document.getElementById('direct-p2p-results-status');
+  const clearBtn = document.getElementById('btn-direct-p2p-clear');
+  const searchBtn = document.getElementById('btn-direct-p2p-search');
+  const q = (input?.value || '').trim();
+  if (!q || !wrap || !tbody) return;
+
+  wrap.style.display = 'block';
+  if (clearBtn) clearBtn.style.display = 'inline-flex';
+  if (searchBtn) searchBtn.disabled = true;
+  if (statusEl) statusEl.textContent = `Buscando "${q}" en eD2k, Kad y Torznab…`;
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 18px; color: var(--text-muted);">Buscando fuentes en la red P2P…</td></tr>';
+
+  try {
+    const releases = await client.call('media.searchReleases', {
+      query: q,
+      isMovie: true,
+      strictCastilian: false
+    });
+    const list = Array.isArray(releases) ? releases : [];
+    window.__directP2pResults = list;
+
+    if (list.length === 0) {
+      if (statusEl) statusEl.textContent = `Sin resultados para "${q}"`;
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 18px; color: var(--text-muted);">No se encontraron archivos para esta búsqueda.</td></tr>';
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = `${list.length} resultado(s) para "${q}"`;
+    tbody.innerHTML = list.slice(0, 50).map((r, idx) => {
+      const protoBadge = r.protocol === 'torrent'
+        ? '<span class="proto-badge proto-torrent">Torrent</span>'
+        : '<span class="proto-badge proto-ed2k">eD2k</span>';
+      const sizeStr = typeof formatBytes === 'function'
+        ? formatBytes(r.sizeBytes || 0)
+        : `${((r.sizeBytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
+      const sources = Number(r.sources || 0);
+      return `
+        <tr>
+          <td>
+            <div style="font-weight: 600; font-size: 0.82rem; word-break: break-word;">${escapeHtml(r.title || 'Archivo sin nombre')}</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(r.indexerName || 'P2P')}</div>
+          </td>
+          <td>${protoBadge}</td>
+          <td class="tabular-nums" style="font-family: var(--font-mono); font-size: 0.78rem;">${sizeStr}</td>
+          <td class="tabular-nums">${sources}</td>
+          <td style="text-align: right;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="grabDirectP2pResult(${idx})">⬇ Descargar</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'Error en la búsqueda P2P';
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 18px; color: #f85149;">Error buscando: ${escapeHtml(e.message || String(e))}</td></tr>`;
+  } finally {
+    if (searchBtn) searchBtn.disabled = false;
+  }
+}
+window.execDirectP2pSearch = execDirectP2pSearch;
+
+/**
+ * Añade un resultado de la búsqueda P2P directa a la cola de descargas.
+ */
+async function grabDirectP2pResult(idx) {
+  const item = (window.__directP2pResults || [])[idx];
+  if (!item || !item.link) return;
+
+  try {
+    await client.call('downloads.addEd2kLink', {
+      link: item.link,
+      categoryId: undefined,
+      priority: 'normal'
+    });
+    if (typeof showToast === 'function') {
+      showToast(`✅ Descarga añadida: ${item.title}`);
+    } else {
+      showToastNotification(`Descarga añadida: ${item.title}`, 'success', '⬇');
+    }
+    if (typeof refreshDownloads === 'function') refreshDownloads();
+  } catch (e) {
+    showToastNotification(`No se pudo añadir la descarga: ${e.message || e}`, 'error', '❌');
+  }
+}
+window.grabDirectP2pResult = grabDirectP2pResult;
+
+/**
+ * Limpia y oculta los resultados de la búsqueda P2P directa.
+ */
+function clearDirectP2pSearch() {
+  const input = document.getElementById('direct-p2p-search-input');
+  const wrap = document.getElementById('direct-p2p-results-wrap');
+  const tbody = document.getElementById('direct-p2p-results-body');
+  const clearBtn = document.getElementById('btn-direct-p2p-clear');
+  if (input) input.value = '';
+  if (tbody) tbody.innerHTML = '';
+  if (wrap) wrap.style.display = 'none';
+  if (clearBtn) clearBtn.style.display = 'none';
+  window.__directP2pResults = [];
+}
+window.clearDirectP2pSearch = clearDirectP2pSearch;
+
 async function triggerReplaceWrongLanguage(mediaId, episodeId, seasonNumber, label, autoGrab = true, skipConfirm = false) {
   const isSeasonScope = seasonNumber !== null && seasonNumber !== undefined && !episodeId;
   if (isSeasonScope && !skipConfirm) {
@@ -1132,7 +1176,7 @@ function getInitials(name) {
 function renderPersonCardHtml(person, highlightClass = '') {
   const initials = escapeHtml(getInitials(person.name));
   const avatarInner = person.photoUrl
-    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
+    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" width="64" height="64" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
     : initials;
   const roleText = person.role ? escapeHtml(person.role) : (person.department === 'acting' ? 'Reparto' : 'Equipo');
   return `
@@ -1196,13 +1240,10 @@ async function openMediaDetail(mediaId) {
   if (loadingEl) loadingEl.style.display = 'flex';
 
   const minDisplayTime = new Promise(r => setTimeout(r, 450));
-  const rpcTimeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('Tiempo de espera agotado al consultar la ficha')), 12000)
-  );
 
   try {
     const [res] = await Promise.all([
-      Promise.race([client.call('media.get', { id: mediaId }), rpcTimeout]),
+      client.call('media.get', { id: mediaId }),
       minDisplayTime
     ]);
     const item = res.item;
@@ -1380,39 +1421,74 @@ async function openMediaDetail(mediaId) {
         const safeTitleData = escapeHtml(item.title);
         const safeFilePathData = escapeHtml(item.filePath || '');
         const safeIdData = escapeHtml(item.id);
+        const trailerBtnHtml = details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener" title="Ver tráiler en español">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+            <span>Tráiler</span>
+          </a>` : '';
         actionsEl.style.display = 'flex';
-        actionsEl.innerHTML = `
-          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${item.status === 'completed' ? 'pc-refresh' : 'pc-bolt'}"></use></svg>
-            <span>${item.status === 'completed' ? 'Buscar Upgrade' : 'Auto-Grab Ahora'}</span>
+        actionsEl.innerHTML = item.status === 'completed' ? `
+          <button class="btn btn-primary media-act-primary" data-media-action="play-movie" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-subtitle="${escapeHtml(item.year ? String(item.year) : '')}" title="Reproducir película en el reproductor integrado">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
+            <span>Reproducir</span>
           </button>
-          ${(item.status === 'completed' || item.status === 'downloading') ? `
-          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
-            <span>Cambiar versión</span>
-            <span class="pc-chip pc-chip--es">ES</span>
-          </button>` : ''}
-          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
-            <span>Buscar fuentes</span>
+          ${trailerBtnHtml}
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
+            <span>Subtítulos</span>
           </button>
           <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
             <span>Carpeta</span>
           </button>
-          ${details.trailerYoutubeId ? `
-          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
-            <span>Tráiler</span>
-          </a>` : ''}
-          ${item.status === 'completed' ? `
-          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
-            <span>Subtítulos</span>
-          </button>` : ''}
-          <button class="btn btn-tone-danger" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <div class="media-actions-dropdown">
+            <button type="button" class="btn" onclick="event.stopPropagation(); this.parentElement.classList.toggle('is-open');" title="Gestionar fuentes, reemplazo o mejora de calidad">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+              <span>Fuentes y versión ▾</span>
+            </button>
+            <div class="media-actions-menu">
+              <button class="btn media-actions-menu-item" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+                <span>Buscar fuentes</span>
+              </button>
+              <button class="btn media-actions-menu-item" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+                <span>Cambiar versión</span>
+                <span class="pc-chip pc-chip--es" style="margin-left: auto;">ES</span>
+              </button>
+              <button class="btn media-actions-menu-item" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
+                <span>Buscar Upgrade</span>
+              </button>
+            </div>
+          </div>
+          <button class="btn media-actions-trash-btn" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}" title="Eliminar de la biblioteca" aria-label="Eliminar película">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
-            <span>Eliminar</span>
+          </button>
+        ` : `
+          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
+            <span>Auto-Grab Ahora</span>
+          </button>
+          ${trailerBtnHtml}
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          ${item.status === 'downloading' ? `
+          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir otra">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+            <span>Cambiar versión</span>
+          </button>` : ''}
+          <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          <button class="btn media-actions-trash-btn" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}" title="Eliminar de la biblioteca" aria-label="Eliminar película">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
           </button>
         `;
       }
@@ -1446,24 +1522,28 @@ async function openMediaDetail(mediaId) {
       }
 
       if (actionsEl) {
-        const safeId = escapeHtml(item.id);
         actionsEl.style.display = 'flex';
         actionsEl.innerHTML = `
-          <button class="btn btn-primary media-act-primary" data-media-id="${safeId}" data-title="${safeTitleAttr}" onclick="triggerSingleAutoGrab(this.dataset.mediaId, null, this.dataset.title)" title="Ejecutar AutoGrabber sobre capítulos pendientes">
+          <button class="btn btn-primary media-act-primary" onclick="triggerSingleAutoGrab('${item.id}', null, '${safeTitleAttr}')" title="Ejecutar AutoGrabber sobre capítulos pendientes">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
             <span>Auto-Grab Serie</span>
           </button>
-          <button class="btn btn-tone-info" data-media-id="${safeId}" data-title="${safeTitleAttr}" onclick="closeModal('modal-media-detail'); openReleasesModal(this.dataset.mediaId, this.dataset.title, false)" title="Buscar lanzamientos de la serie">
+          ${details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener" title="Ver tráiler en español">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+            <span>Tráiler</span>
+          </a>` : ''}
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <button class="btn btn-tone-info" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
             <span>Buscar fuentes</span>
           </button>
-          <button class="btn" data-media-id="${safeId}" data-title="${safeTitleAttr}" onclick="openDestinationFolder({ mediaId: this.dataset.mediaId, title: this.dataset.title })" title="Abrir carpeta de la serie en el servidor">
+          <button class="btn" onclick="openDestinationFolder({ mediaId: '${item.id}', title: '${safeTitleAttr}' })" title="Abrir carpeta de la serie en el servidor">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
             <span>Carpeta</span>
           </button>
-          <button class="btn btn-tone-danger" data-media-id="${safeId}" onclick="closeModal('modal-media-detail'); deleteMediaItem(this.dataset.mediaId)">
+          <button class="btn media-actions-trash-btn" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')" title="Eliminar serie" aria-label="Eliminar serie">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
-            <span>Eliminar serie</span>
           </button>
         `;
       }
@@ -1641,9 +1721,9 @@ function renderMovieSpecificPanels(item, details, subtitles, safeTitleAttr, auto
   const fileBoxEl = document.getElementById('movie-file-details-box');
 
   if (specsGridEl) {
-    const directors = (details.directors || []).filter(d => d.department === 'directing').map(d => escapeHtml(d.name)).join(', ') || 'No especificado';
-    const writers = (details.directors || []).filter(d => d.department === 'writing').map(d => escapeHtml(d.name)).join(', ') || '—';
-    const music = (details.directors || []).filter(d => d.department === 'music' || d.department === 'camera').map(d => `${escapeHtml(d.name)} (${escapeHtml(d.role)})`).join(', ') || '—';
+    const directors = (details.directors || []).filter(d => d.department === 'directing').map(d => d.name).join(', ') || 'No especificado';
+    const writers = (details.directors || []).filter(d => d.department === 'writing').map(d => d.name).join(', ') || '—';
+    const music = (details.directors || []).filter(d => d.department === 'music' || d.department === 'camera').map(d => `${d.name} (${d.role})`).join(', ') || '—';
     const extLinks = [];
     if (details.tmdbId || item.tmdbId) {
       const tid = details.tmdbId || item.tmdbId;
@@ -1756,63 +1836,26 @@ function initSeriesSeasonsAndEpisodes() {
     currentMediaDetailState.selectedSeason = seasons[0];
   }
 
-  const compactMode = seasons.length > 6;
   if (tabsEl) {
     tabsEl.innerHTML = seasons.map(s => {
       const st = seasonMap.get(s);
       const isComplete = st.total > 0 && st.completed === st.total;
       const isMuted = st.monitoredCount === 0 && !isComplete;
       const pct = st.total > 0 ? Math.round((st.completed / st.total) * 100) : 0;
-      const label = compactMode ? `T${s}` : `Temp. ${s}`;
       return `
         <button class="season-tab-btn ${s === currentMediaDetailState.selectedSeason ? 'active' : ''} ${isMuted ? 'is-muted' : ''} ${isComplete ? 'is-complete' : ''}"
                 id="season-tab-btn-${s}"
                 style="--season-pct: ${pct}%;"
-                title="Temporada ${s}: ${st.completed}/${st.total} completados"
                 onclick="selectSeriesSeason(${s})">
-          <span>${isMuted ? '🔕 ' : ''}${label}</span>
+          <span>${isMuted ? '🔕 ' : ''}Temp. ${s}</span>
           <span class="season-tab-count">${st.completed}/${st.total}${isComplete ? ' ✓' : ''}</span>
         </button>
       `;
     }).join('');
-    requestAnimationFrame(updateSeasonRailState);
-  }
-
-  const jumpEl = document.getElementById('series-season-jump');
-  if (jumpEl) {
-    if (seasons.length > 8) {
-      jumpEl.style.display = 'inline-block';
-      jumpEl.innerHTML = seasons
-        .map(s => {
-          const st = seasonMap.get(s);
-          return `<option value="${s}" ${s === currentMediaDetailState.selectedSeason ? 'selected' : ''}>Temporada ${s} (${st.completed}/${st.total})</option>`;
-        })
-        .join('');
-    } else {
-      jumpEl.style.display = 'none';
-    }
   }
 
   renderCurrentSeriesSeason();
 }
-
-function updateSeasonRailState() {
-  const tabsEl = document.getElementById('series-season-tabs');
-  const wrapEl = tabsEl && tabsEl.closest('.season-rail-wrap');
-  if (!tabsEl || !wrapEl) return;
-  const scrollable = tabsEl.scrollWidth > tabsEl.clientWidth + 6;
-  wrapEl.classList.toggle('is-scrollable', scrollable);
-  const activeBtn = tabsEl.querySelector('.season-tab-btn.active');
-  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-    activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }
-}
-
-function scrollSeasonRail(delta) {
-  const tabsEl = document.getElementById('series-season-tabs');
-  if (tabsEl) tabsEl.scrollBy({ left: delta, behavior: 'smooth' });
-}
-window.scrollSeasonRail = scrollSeasonRail;
 
 async function triggerSeasonAutoGrab(mediaId, seasonNumber, title) {
   startMediaOperation(
@@ -1886,16 +1929,7 @@ function selectSeriesSeason(seasonNumber) {
   const buttons = document.querySelectorAll('#series-season-tabs .season-tab-btn');
   buttons.forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById(`season-tab-btn-${seasonNumber}`);
-  if (activeBtn) {
-    activeBtn.classList.add('active');
-    if (typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
-  }
-  const jumpEl = document.getElementById('series-season-jump');
-  if (jumpEl && jumpEl.style.display !== 'none') {
-    jumpEl.value = String(seasonNumber);
-  }
+  if (activeBtn) activeBtn.classList.add('active');
   renderCurrentSeriesSeason();
 }
 window.selectSeriesSeason = selectSeriesSeason;
@@ -1943,7 +1977,6 @@ function renderCurrentSeriesSeason() {
           ${isSeasonMonitored ? `👁️ Omitir T.${selectedSeason} (Ya vista)` : `🔔 Activar T.${selectedSeason}`}
         </button>
         <button type="button" class="btn btn-sm" data-media-action="season-releases" data-close-detail="1" data-media-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title)}" data-season="${selectedSeason}" title="Buscar manualmente pack o episodios de la Temporada ${selectedSeason}">🔍 Pack / Fuentes T.${selectedSeason}</button>
-        <button type="button" class="btn btn-sm btn-tone-danger season-delete-btn" data-media-action="season-delete" data-media-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title)}" data-season="${selectedSeason}" title="Eliminar la Temporada ${selectedSeason} de la biblioteca (y opcionalmente sus archivos)">🗑️ Borrar T.${selectedSeason}</button>
       </div>
     `;
   }
@@ -1994,11 +2027,12 @@ function renderCurrentSeriesSeason() {
 
     return `
       <div class="episode-card ${cardStateClass}">
-        <div class="episode-thumb-wrap">
+        <div class="episode-thumb-wrap ${(ep.status === 'completed' && ep.filePath) ? 'is-playable' : ''}" ${(ep.status === 'completed' && ep.filePath) ? `data-media-action="play-episode" data-episode-id="${escapeHtml(ep.id)}" data-title="${escapeHtml(item.title)}" data-subtitle="${escapeHtml(epCode + (ep.title ? ' · ' + ep.title : ''))}" title="Reproducir ${epCode}"` : ''}>
           ${thumbUrl
-            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" loading="lazy" onerror="this.style.display='none'">`
+            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" width="160" height="90" loading="lazy" onerror="this.style.display='none'">`
             : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#475569; font-size:1.4rem;">📺</div>`
           }
+          ${(ep.status === 'completed' && ep.filePath) ? `<div class="episode-thumb-play-overlay"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>` : ''}
           <span class="episode-code-badge">${epCode}</span>
           ${runtimeBadge}
         </div>
@@ -2341,3 +2375,12 @@ async function triggerAutoSubtitles() {
   }
 }
 
+
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.media-actions-dropdown')) {
+    document.querySelectorAll('.media-actions-dropdown.is-open').forEach((el) => {
+      el.classList.remove('is-open');
+    });
+  }
+});

@@ -33,6 +33,7 @@ pub mod quic_transport;
 pub mod scorer;
 pub mod server_session;
 pub mod server_udp;
+pub mod spanish_trailer;
 pub mod streaming_watcher;
 pub mod subtitles;
 pub mod swarm_coordinator;

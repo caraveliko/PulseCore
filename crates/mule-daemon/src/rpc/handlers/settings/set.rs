@@ -835,6 +835,92 @@ pub async fn handle_settings_set(
             keys.push("opensubtitlesApiKey");
         }
     }
+    if let Some(val) = params.get("playerAccelMode") {
+        let mode = val
+            .as_str()
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'playerAccelMode'"))?
+            .trim()
+            .to_ascii_lowercase();
+        if !["auto", "software", "vaapi", "nvenc", "qsv", "v4l2m2m"].contains(&mode.as_str()) {
+            return Err(JsonRpcError::invalid_params("'playerAccelMode' no válido"));
+        }
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("player_accel_mode", &mode)?;
+        keys.push("playerAccelMode");
+    }
+    if let Some(val) = params.get("playerMaxQuality") {
+        let q = val
+            .as_str()
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'playerMaxQuality'"))?
+            .trim()
+            .to_ascii_lowercase();
+        if !["original", "1080p", "720p", "480p"].contains(&q.as_str()) {
+            return Err(JsonRpcError::invalid_params(
+                "'playerMaxQuality' debe ser 'original', '1080p', '720p' o '480p'",
+            ));
+        }
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("player_max_quality", &q)?;
+        keys.push("playerMaxQuality");
+    }
+    if let Some(val) = params.get("playerDefaultAspect") {
+        let aspect = val
+            .as_str()
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'playerDefaultAspect'"))?
+            .trim()
+            .to_ascii_lowercase();
+        if !["contain", "cover", "fill"].contains(&aspect.as_str()) {
+            return Err(JsonRpcError::invalid_params(
+                "'playerDefaultAspect' debe ser 'contain', 'cover' o 'fill'",
+            ));
+        }
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("player_default_aspect", &aspect)?;
+        keys.push("playerDefaultAspect");
+    }
+    if let Some(val) = params.get("playerSubtitleSize") {
+        let sz = val
+            .as_str()
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'playerSubtitleSize'"))?
+            .trim()
+            .to_ascii_lowercase();
+        if !["small", "medium", "large"].contains(&sz.as_str()) {
+            return Err(JsonRpcError::invalid_params(
+                "'playerSubtitleSize' debe ser 'small', 'medium' o 'large'",
+            ));
+        }
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("player_subtitle_size", &sz)?;
+        keys.push("playerSubtitleSize");
+    }
+    for (camel, snake) in [
+        ("playerResumeEnabled", "player_resume_enabled"),
+        ("playerAutoPlayNext", "player_auto_play_next"),
+    ] {
+        if let Some(val) = params.get(camel) {
+            let enabled = val
+                .as_bool()
+                .ok_or_else(|| JsonRpcError::invalid_params(&format!("Invalid '{camel}'")))?;
+            state
+                .downloads
+                .lock()
+                .await
+                .set_setting(snake, if enabled { "1" } else { "0" })?;
+            keys.push(camel);
+        }
+    }
     if let Some(val) = params.get("updateChannel") {
         let raw_channel = val
             .as_str()

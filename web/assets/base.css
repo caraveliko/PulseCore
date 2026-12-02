@@ -82,6 +82,15 @@ body {
   overflow: hidden;
   letter-spacing: -0.01em;
 }
+a:not(.btn) {
+  color: #38bdf8;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+a:not(.btn):hover {
+  color: #7dd3fc;
+  text-decoration: underline;
+}
 header {
   height: var(--header-height);
   min-height: var(--header-height);
@@ -218,23 +227,38 @@ main {
 }
 #tab-settings, #tab-shares, #tab-media {
   overflow-y: auto;
-  padding-right: 8px;
+  padding-right: 10px;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: rgba(56, 189, 248, 0.45) transparent;
 }
+#tab-settings::-webkit-scrollbar,
+#tab-shares::-webkit-scrollbar,
 #tab-media::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
+#tab-settings::-webkit-scrollbar-track,
+#tab-shares::-webkit-scrollbar-track,
 #tab-media::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.32);
+  border-radius: 999px;
+  margin: 6px 0;
 }
+#tab-settings::-webkit-scrollbar-thumb,
+#tab-shares::-webkit-scrollbar-thumb,
 #tab-media::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.42), rgba(168, 85, 247, 0.42));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background 0.2s ease;
 }
+#tab-settings::-webkit-scrollbar-thumb:hover,
+#tab-shares::-webkit-scrollbar-thumb:hover,
 #tab-media::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.88), rgba(168, 85, 247, 0.88));
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 .inspector-panel {
   flex-shrink: 0;

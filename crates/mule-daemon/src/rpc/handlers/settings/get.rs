@@ -213,9 +213,40 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
                 "hasOpensubtitlesApiKey".to_string(),
                 json!(!os_key.is_empty()),
             );
+            obj.insert(
+                "playerAccelMode".to_string(),
+                json!(get_str("player_accel_mode").unwrap_or("auto")),
+            );
+            obj.insert(
+                "playerMaxQuality".to_string(),
+                json!(get_str("player_max_quality").unwrap_or("original")),
+            );
+            obj.insert(
+                "playerResumeEnabled".to_string(),
+                json!(get_bool("player_resume_enabled", true)),
+            );
+            obj.insert(
+                "playerDefaultAspect".to_string(),
+                json!(get_str("player_default_aspect").unwrap_or("contain")),
+            );
+            obj.insert(
+                "playerSubtitleSize".to_string(),
+                json!(get_str("player_subtitle_size").unwrap_or("medium")),
+            );
+            obj.insert(
+                "playerAutoPlayNext".to_string(),
+                json!(get_bool("player_auto_play_next", true)),
+            );
         }
         base_settings
     };
+
+    let player_ffmpeg_path =
+        crate::rpc::streaming::ffmpeg_locator::resolve_media_binary("ffmpeg").await;
+    let player_ffmpeg_available = player_ffmpeg_path.is_some();
+    let player_hw_accels = crate::rpc::streaming::transcode::detect_hw_accels().await;
+    let player_install_hint =
+        crate::rpc::streaming::ffmpeg_locator::recommended_ffmpeg_install_info();
 
     let effective_movies_dir = state.effective_movies_dir().await;
     let effective_series_dir = state.effective_series_dir().await;
@@ -287,6 +318,10 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
         // Solo en tiempo de ejecución — refleja la especificación EnvFilter efectiva, no
         // un ajuste persistido.
         "logLevel": state.current_log_level(),
+        "playerAvailableHwAccels": player_hw_accels,
+        "playerFfmpegAvailable": player_ffmpeg_available,
+        "playerFfmpegPath": player_ffmpeg_path.map(|p| p.to_string_lossy().into_owned()),
+        "playerFfmpegInstallHint": player_install_hint,
     });
     if let (Some(out), Some(extra)) = (result.as_object_mut(), bools.as_object()) {
         out.extend(extra.clone());

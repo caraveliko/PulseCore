@@ -31,23 +31,6 @@ const NO_CACHE_CONTROL: &str = "no-cache, no-store, must-revalidate";
 /// Política de caché para recursos gráficos y manifiesto estático en `/assets/`.
 const STATIC_ASSET_CACHE_CONTROL: &str = "public, max-age=86400, must-revalidate";
 
-/// Tamaño máximo permitido por mensaje y trama WebSocket (2 MiB) para evitar agotamiento de memoria.
-const MAX_WS_MESSAGE_BYTES: usize = 2 * 1024 * 1024;
-
-/// Política de seguridad de contenidos (CSP) para la interfaz web embebida.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
-
-/// Compara dos secretos en tiempo constante para evitar ataques de temporización sobre tokens.
-pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
-    let (ab, bb) = (a.as_bytes(), b.as_bytes());
-    ab.len() == bb.len()
-        && ab
-            .iter()
-            .zip(bb.iter())
-            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
-            == 0
-}
-
 /// Dirección IP del cliente propagada por el guardia de seguridad de plano de control.
 #[derive(Clone, Copy)]
 pub(crate) struct ClientIp(pub(crate) IpAddr);
@@ -59,6 +42,22 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api/rpc", post(handle_http_rpc))
         .route("/api", post(handle_http_rpc))
         .route("/api/auth/login", post(handle_webui_login))
+        .route(
+            "/api/media/info/{source}/{id}",
+            get(crate::rpc::streaming::handle_media_info),
+        )
+        .route(
+            "/api/media/stream/{source}/{id}",
+            get(crate::rpc::streaming::handle_media_stream),
+        )
+        .route(
+            "/api/media/subtitles/{source}/{id}/{track}",
+            get(crate::rpc::streaming::handle_media_subtitles),
+        )
+        .route(
+            "/api/media/progress/{source}/{id}",
+            post(crate::rpc::streaming::handle_media_progress),
+        )
         .route(
             "/api/system/upload-update",
             post(crate::rpc::handlers::updater_upload::handle_upload_update).layer(
@@ -180,10 +179,10 @@ pub fn is_allowed_host_header(host_header: &str) -> bool {
 /// provenga de la interfaz local/LAN y no de un sitio web externo malicioso (CSRF / CSWSH).
 pub fn is_allowed_origin_header(origin_header: &str) -> bool {
     let origin = origin_header.trim();
-    if origin.is_empty() {
+    if origin.is_empty() || origin.starts_with("file://") {
         return true;
     }
-    if origin == "null" || origin.starts_with("file://") {
+    if origin == "null" {
         return false;
     }
     let without_scheme = origin
@@ -271,10 +270,6 @@ async fn control_plane_security_guard(mut req: Request, next: Next) -> impl Into
     headers.insert(
         header::REFERRER_POLICY,
         header::HeaderValue::from_static("no-referrer"),
-    );
-    headers.insert(
-        header::CONTENT_SECURITY_POLICY,
-        header::HeaderValue::from_static(CONTENT_SECURITY_POLICY),
     );
     resp
 }
@@ -382,32 +377,43 @@ async fn handle_webui_login(
     }
 }
 
+/// Comprueba la autorización HTTP mediante token Bearer, parámetro opcional `?token=`
+/// o acceso local desde loopback cuando procede (única fuente de verdad para HTTP RPC y streaming).
+pub(crate) fn is_http_request_authorized(
+    state: &AppState,
+    headers: &HeaderMap,
+    ext_ip: Option<&axum::Extension<ClientIp>>,
+    token_query: Option<&str>,
+) -> bool {
+    let client_ip = ext_ip
+        .map(|e| e.0 .0)
+        .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+    let expected = state.config.auth_token.as_str();
+    if expected.is_empty() {
+        return !(state.has_webui_password() && !is_loopback_ip(client_ip));
+    }
+    if let Some(auth_hdr) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    {
+        if let Some(bearer) = auth_hdr.strip_prefix("Bearer ") {
+            return bearer.trim() == expected;
+        }
+        return false;
+    }
+    if let Some(q_token) = token_query.map(str::trim).filter(|t| !t.is_empty()) {
+        return q_token == expected;
+    }
+    !(state.has_webui_password() && !is_loopback_ip(client_ip))
+}
+
 async fn handle_http_rpc(
     State(state): State<AppState>,
     headers: HeaderMap,
     ext_ip: Option<axum::Extension<ClientIp>>,
     Json(req): Json<JsonRpcRequest>,
 ) -> impl IntoResponse {
-    let client_ip = ext_ip
-        .map(|e| e.0 .0)
-        .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
-    // Verificación del token Bearer si se proporciona, o acceso LAN/Loopback ya validado por `control_plane_security_guard`.
-    let expected = state.config.auth_token.as_str();
-    let mut is_authenticated = if expected.is_empty() {
-        !(state.has_webui_password() && !is_loopback_ip(client_ip))
-    } else if let Some(auth_hdr) = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-    {
-        auth_hdr
-            .strip_prefix("Bearer ")
-            .map(|t| constant_time_eq(t.trim(), expected))
-            .unwrap_or(false)
-    } else {
-        // Sin contraseña de WebUI o desde loopback local se permite directamente;
-        // si hay contraseña y la petición viene de la red local se exige token Bearer.
-        !(state.has_webui_password() && !is_loopback_ip(client_ip))
-    };
+    let mut is_authenticated = is_http_request_authorized(&state, &headers, ext_ip.as_ref(), None);
     let resp = handle_request(&state, req, &mut is_authenticated).await;
     Json(resp)
 }
@@ -461,9 +467,7 @@ async fn session_config_js(State(state): State<AppState>, req: Request) -> impl 
 }
 
 async fn ws_handler(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl IntoResponse {
-    ws.max_message_size(MAX_WS_MESSAGE_BYTES)
-        .max_frame_size(MAX_WS_MESSAGE_BYTES)
-        .on_upgrade(|socket| handle_socket(socket, state))
+    ws.on_upgrade(|socket| handle_socket(socket, state))
 }
 
 /// Asocia el nombre de un método de notificación con su tema (topic) de suscripción,

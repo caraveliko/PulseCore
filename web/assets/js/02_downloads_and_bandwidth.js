@@ -1161,10 +1161,23 @@ function renderDownloadsTable() {
     return;
   }
 
+  if (typeof mediaLibraryLoaded !== 'undefined' && !mediaLibraryLoaded && !window.__dlPreloadingMedia && typeof loadMediaLibrary === 'function') {
+    window.__dlPreloadingMedia = true;
+    loadMediaLibrary().then(() => {
+      lastRenderedDownloadIds = '';
+      if (typeof renderDownloads === 'function') renderDownloads();
+    }).catch((err) => {
+      console.debug('No se pudo precargar Filmoteca para portadas de descargas:', err);
+    }).finally(() => {
+      window.__dlPreloadingMedia = false;
+    });
+  }
+
+  const mediaLibCount = typeof mediaLibraryItems !== 'undefined' && Array.isArray(mediaLibraryItems) ? mediaLibraryItems.length : 0;
   const currentIdsKey = filtered.map(item => {
     const dl = item.snapshot || item;
     return dl.id || item.id || '';
-  }).join('|');
+  }).join('|') + `|ml:${mediaLibCount}`;
 
   // Optimización de renderizado: In-place DOM patching si el listado y orden no han cambiado
   if (lastRenderedDownloadIds === currentIdsKey && tbody.children.length === filtered.length) {
@@ -1320,7 +1333,7 @@ function renderDownloadsTable() {
 
     // Categoría con estilo outline sutil
     const category = dl.categoryId || dl.category_id || item.categoryId;
-    const categoryBadge = category ? `<span class="badge-category-outline">${escapeHtml(category)}</span>` : '';
+    const categoryBadge = category ? `<span class="badge-category-outline">${category}</span>` : '';
 
     const statusLower = (dl.status || '').toLowerCase();
     const isTransferringToNas = statusLower === 'completing' || isPostProcessing;
@@ -1362,13 +1375,8 @@ function renderDownloadsTable() {
     const posterSrc = typeof window.resolveDownloadPosterUrl === 'function'
       ? window.resolveDownloadPosterUrl(matchedMedia, epInfo.season)
       : (matchedMedia ? (matchedMedia.posterPath || matchedMedia.posterUrl || '/assets/poster-fallback.svg') : '/assets/poster-fallback.svg');
-    const safePosterSrc = escapeHtml(posterSrc);
-    const safeId = escapeHtml(id);
-    const safeHumanTitle = escapeHtml(humanTitle);
-    const safeDisplayName = escapeHtml(displayName);
-    const safeHash = escapeHtml(hash);
-    const mediaIdAttr = matchedMedia && matchedMedia.id ? `data-media-id="${escapeHtml(matchedMedia.id)}"` : '';
-    const seasonAttr = epInfo.season ? `data-season="${escapeHtml(epInfo.season)}"` : '';
+    const mediaIdAttr = matchedMedia && matchedMedia.id ? `data-media-id="${matchedMedia.id}"` : '';
+    const seasonAttr = epInfo.season ? `data-season="${epInfo.season}"` : '';
 
     // Mini mapa de bloques de partes (visible en modo detallado o en la fila seleccionada)
     let partMapHtml = '';
@@ -1381,25 +1389,26 @@ function renderDownloadsTable() {
     }
 
     html += `
-      <tr data-id="${safeId}" class="clickable-row ${isSelected ? 'selected-row' : ''}" onclick="selectDownload(this.dataset.id)" oncontextmenu="handleRowContextMenu(event, this.dataset.id)">
+      <tr data-id="${id}" class="clickable-row ${isSelected ? 'selected-row' : ''}" onclick="selectDownload('${id}')" ${isComplete ? `ondblclick="window.openPulseVideoPlayer && window.openPulseVideoPlayer({ source: 'download', id: '${id}', title: ${JSON.stringify(humanTitle)}, subtitle: ${JSON.stringify(displayName)} })"` : ''} oncontextmenu="handleRowContextMenu(event, '${id}')">
         <td class="dl-cell-select" style="text-align: center;" onclick="event.stopPropagation();">
-          <input type="checkbox" class="row-checkbox" data-id="${safeId}" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection(this.dataset.id, this.checked)">
+          <input type="checkbox" class="row-checkbox" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection('${id}', this.checked)">
         </td>
-        <td class="dl-cell-name hover-tip-cell" data-tip-type="name" data-id="${safeId}" data-label="Archivo">
+        <td class="dl-cell-name hover-tip-cell" data-tip-type="name" data-id="${id}" data-label="Archivo">
           <div class="dl-row-main-wrap">
             <div class="dl-poster-wrap">
-              <img class="dl-row-poster" src="${safePosterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
+              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" width="36" height="54" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
               ${posterStatusIcon}
             </div>
             <div class="dl-row-copy">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0;">
                 ${protocolIcon}
                 ${categoryBadge}
-                <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeHumanTitle}</div>
-                <button type="button" class="btn btn-sm dl-row-menu-btn" data-id="${safeId}" onclick="event.stopPropagation(); handleRowContextMenu(event, this.dataset.id)" aria-label="Acciones de descarga" title="Más acciones">⋮</button>
+                <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${humanTitle}</div>
+                ${(isComplete && typeof window.isDirectUsageMode === 'function' && window.isDirectUsageMode()) ? `<button type="button" class="btn btn-sm btn-primary" onclick="event.stopPropagation(); window.openPulseVideoPlayer && window.openPulseVideoPlayer({ source: 'download', id: '${id}', title: ${JSON.stringify(humanTitle)}, subtitle: ${JSON.stringify(displayName)} })" title="Reproducir vídeo">▶ Reproducir</button>` : ''}
+                <button type="button" class="btn btn-sm dl-row-menu-btn" onclick="event.stopPropagation(); handleRowContextMenu(event, '${id}')" aria-label="Acciones de descarga" title="Más acciones">⋮</button>
               </div>
-              ${matchedMedia ? `<div class="dl-row-subtitle">${safeDisplayName}</div>` : ''}
-              <div class="dl-hash-muted" style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${safeHash}</div>
+              ${matchedMedia ? `<div class="dl-row-subtitle">${displayName}</div>` : ''}
+              <div class="dl-hash-muted" style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${hash}</div>
               ${progressBarHtml}
               ${partMapHtml}
             </div>
@@ -1461,14 +1470,14 @@ function showSmartTooltip(targetEl, type, id) {
     const ramTotal = lastDiskSpaceInfo?.host?.memTotalBytes ? `${(lastDiskSpaceInfo.host.memTotalBytes / (1024 * 1024 * 1024)).toFixed(1)} GB RAM` : '--';
     const primaryPath = lastDiskSpaceInfo?.incoming?.path || lastDiskSpaceInfo?.dataDir?.path || '-';
     html = `
-      <div class="stt-header" style="color: #10b981;">🖥️ Servidor Host (${escapeHtml(hostName)})</div>
+      <div class="stt-header" style="color: #10b981;">🖥️ Servidor Host (${hostName})</div>
       <div class="stt-desc">Demonio P2P y automatización multimedia PulseCore en ejecución.</div>
       <div class="stt-grid">
-        <span class="stt-lbl">Dirección:</span><span class="stt-val">${escapeHtml(hostAddr)}:${escapeHtml(location.port || '4660')}</span>
-        <span class="stt-lbl">Sistema / RAM:</span><span class="stt-val">${escapeHtml(osName)} · ${escapeHtml(ramTotal)}</span>
-        <span class="stt-lbl">Descargas:</span><span class="stt-val">${escapeHtml(primaryPath)}</span>
+        <span class="stt-lbl">Dirección:</span><span class="stt-val">${hostAddr}:${location.port || '4660'}</span>
+        <span class="stt-lbl">Sistema / RAM:</span><span class="stt-val">${osName} · ${ramTotal}</span>
+        <span class="stt-lbl">Descargas:</span><span class="stt-val">${primaryPath}</span>
         <span class="stt-lbl">Conexión:</span><span class="stt-val" style="color: #22c55e;">WebSocket RPC Activo</span>
-        <span class="stt-lbl">Versión:</span><span class="stt-val">PulseCore ${escapeHtml(daemonVer)}</span>
+        <span class="stt-lbl">Versión:</span><span class="stt-val">PulseCore ${daemonVer}</span>
       </div>
     `;
   } else if (type === 'header-speed') {
@@ -1492,9 +1501,9 @@ function showSmartTooltip(targetEl, type, id) {
       <div class="stt-header" style="color: #fbbf24;">🌐 Redes P2P y Enjambres Activos</div>
       <div class="stt-desc">Estado unificado de servidores eDonkey2000 y Kademlia DHT.</div>
       <div class="stt-grid">
-        <span class="stt-lbl">Servidor eD2k:</span><span class="stt-val" style="color: #22c55e;">${escapeHtml(ed2kName)} (${escapeHtml(ed2kHigh)})</span>
-        <span class="stt-lbl">Red Kademlia:</span><span class="stt-val" style="color: #38bdf8;">Conectado (${escapeHtml(kadNodes)} nodos activos)</span>
-        <span class="stt-lbl">Firewall / NAT:</span><span class="stt-val">${escapeHtml(natText)}</span>
+        <span class="stt-lbl">Servidor eD2k:</span><span class="stt-val" style="color: #22c55e;">${ed2kName} (${ed2kHigh})</span>
+        <span class="stt-lbl">Red Kademlia:</span><span class="stt-val" style="color: #38bdf8;">Conectado (${kadNodes} nodos activos)</span>
+        <span class="stt-lbl">Firewall / NAT:</span><span class="stt-val">${natText}</span>
       </div>
     `;
   } else if (type === 'header-storage') {
@@ -1508,12 +1517,12 @@ function showSmartTooltip(targetEl, type, id) {
     const remoteExport = nfsInfo.remoteExport || nasInfo.path || '-';
     const primaryFree = document.getElementById('rpi-disk-val')?.textContent || '--';
     html = `
-      <div class="stt-header" style="color: #f59e0b;">🗄️ Volumen ${escapeHtml(storageLabel)} (${escapeHtml(fsKind)})</div>
+      <div class="stt-header" style="color: #f59e0b;">🗄️ Volumen ${storageLabel} (${fsKind})</div>
       <div class="stt-desc">Almacenamiento secundario configurado para la biblioteca multimedia.</div>
       <div class="stt-grid">
-        <span class="stt-lbl">Ruta / Origen:</span><span class="stt-val">${escapeHtml(remoteExport)}</span>
-        <span class="stt-lbl">Disponible:</span><span class="stt-val" style="color: #22c55e;">${escapeHtml(freeStr)} ${escapeHtml(totalStr)} (${escapeHtml(pctStr)} usado)</span>
-        <span class="stt-lbl">Volumen primario:</span><span class="stt-val">${escapeHtml(primaryFree)}</span>
+        <span class="stt-lbl">Ruta / Origen:</span><span class="stt-val">${remoteExport}</span>
+        <span class="stt-lbl">Disponible:</span><span class="stt-val" style="color: #22c55e;">${freeStr} ${totalStr} (${pctStr} usado)</span>
+        <span class="stt-lbl">Volumen primario:</span><span class="stt-val">${primaryFree}</span>
       </div>
     `;
   } else {

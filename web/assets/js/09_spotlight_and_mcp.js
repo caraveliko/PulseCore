@@ -28,11 +28,27 @@ function renderSpotlightResults(query) {
 
   spotlightFilteredItems = [];
 
+  const isDirectMode = typeof window.isDirectUsageMode === 'function' && window.isDirectUsageMode();
+
   if (!q) {
+    if (!isDirectMode) {
+      spotlightFilteredItems.push(
+        { type: 'nav', tab: 'tab-media', subview: 'library', title: 'Ver Filmoteca (Cartelera)', sub: 'Explorar catálogo multimedia de películas y series', icon: '🎬', cat: 'Vistas' }
+      );
+    }
     spotlightFilteredItems.push(
-      { type: 'nav', tab: 'tab-media', subview: 'library', title: 'Ver Filmoteca (Cartelera)', sub: 'Explorar catálogo multimedia de películas y series', icon: '🎬', cat: 'Vistas' },
-      { type: 'nav', tab: 'tab-media', subview: 'queue', title: 'Ver Cola de descargas', sub: 'Ir a la tabla técnica de transferencias eD2k y BitTorrent', icon: '📥', cat: 'Vistas' },
-      { type: 'action', action: 'openMediaSearchModal', title: 'Añadir Película o Serie', sub: 'Buscar metadatos en TMDB y capturar fuentes', icon: '➕', cat: 'Filmoteca' },
+      { type: 'nav', tab: 'tab-media', subview: 'queue', title: 'Ver Cola de descargas', sub: 'Ir a la tabla técnica de transferencias eD2k y BitTorrent', icon: '📥', cat: 'Vistas' }
+    );
+    if (isDirectMode) {
+      spotlightFilteredItems.push(
+        { type: 'action', action: 'focusDirectP2pSearch', title: 'Buscar archivo en P2P', sub: 'Búsqueda directa en eD2k, Kad y Torznab', icon: '🔍', cat: 'Descargas' }
+      );
+    } else {
+      spotlightFilteredItems.push(
+        { type: 'action', action: 'openMediaSearchModal', title: 'Añadir Película o Serie', sub: 'Buscar metadatos en TMDB y capturar fuentes', icon: '➕', cat: 'Filmoteca' }
+      );
+    }
+    spotlightFilteredItems.push(
       { type: 'action', action: 'openAddModal', title: 'Añadir enlace eD2k o Magnet', sub: 'Pegar enlaces ed2k:// o magnet:? directos', icon: '⚡', cat: 'Descargas' },
       { type: 'nav', tab: 'tab-servers', title: 'Ver Servidores eD2k', sub: 'Lista de servidores y estado de conexión', icon: '🌐', cat: 'Vistas' },
       { type: 'nav', tab: 'tab-logs', title: 'Ver Registro en Vivo', sub: 'Historial de eventos y registro del daemon', icon: '📜', cat: 'Vistas' }
@@ -59,7 +75,7 @@ function renderSpotlightResults(query) {
     }
 
     // 2. Buscar en biblioteca Cine & Series (mediaLibraryItems)
-    if (typeof mediaLibraryItems !== 'undefined' && Array.isArray(mediaLibraryItems)) {
+    if (!isDirectMode && typeof mediaLibraryItems !== 'undefined' && Array.isArray(mediaLibraryItems)) {
       mediaLibraryItems.forEach(item => {
         const title = (item.title || '').toLowerCase();
         const orig = (item.originalTitle || '').toLowerCase();
@@ -79,15 +95,26 @@ function renderSpotlightResults(query) {
       });
     }
 
-    // 3. Opción para buscar externamente en TMDB
-    spotlightFilteredItems.push({
-      type: 'search_external',
-      query: query,
-      title: `Buscar "${query}" para añadir a la biblioteca...`,
-      sub: 'Consultar TMDB y capturar lanzamientos en Kademlia y Torznab',
-      icon: '🔍',
-      cat: 'TMDB'
-    });
+    // 3. Opción para buscar externamente (P2P directo o TMDB)
+    if (isDirectMode) {
+      spotlightFilteredItems.push({
+        type: 'search_external',
+        query: query,
+        title: `Buscar "${query}" en redes P2P...`,
+        sub: 'Búsqueda directa en eD2k, Kad y Torznab sin Filmoteca',
+        icon: '🔍',
+        cat: 'P2P'
+      });
+    } else {
+      spotlightFilteredItems.push({
+        type: 'search_external',
+        query: query,
+        title: `Buscar "${query}" para añadir a la biblioteca...`,
+        sub: 'Consultar TMDB y capturar lanzamientos en Kademlia y Torznab',
+        icon: '🔍',
+        cat: 'TMDB'
+      });
+    }
   }
 
   if (spotlightFilteredItems.length === 0) {
@@ -137,6 +164,9 @@ function executeSpotlightItem(idx) {
   } else if (item.type === 'action') {
     if (item.action === 'openMediaSearchModal') openMediaSearchModal();
     if (item.action === 'openAddModal') openAddModal();
+    if (item.action === 'focusDirectP2pSearch' && typeof window.focusDirectP2pSearch === 'function') {
+      window.focusDirectP2pSearch();
+    }
   } else if (item.type === 'download') {
     openDownloadInQueue(item.id);
   } else if (item.type === 'media') {
@@ -147,11 +177,20 @@ function executeSpotlightItem(idx) {
       if (typeof openMediaDetail === 'function') openMediaDetail(item.id);
     }, 120);
   } else if (item.type === 'search_external') {
-    openMediaSearchModal();
-    const sInput = document.getElementById('media-search-input');
-    if (sInput) {
-      sInput.value = item.query;
-      if (typeof execMediaSearch === 'function') execMediaSearch();
+    if (typeof window.isDirectUsageMode === 'function' && window.isDirectUsageMode()) {
+      if (typeof window.focusDirectP2pSearch === 'function') window.focusDirectP2pSearch();
+      const dInput = document.getElementById('direct-p2p-search-input');
+      if (dInput) {
+        dInput.value = item.query;
+        if (typeof window.execDirectP2pSearch === 'function') window.execDirectP2pSearch();
+      }
+    } else {
+      openMediaSearchModal();
+      const sInput = document.getElementById('media-search-input');
+      if (sInput) {
+        sInput.value = item.query;
+        if (typeof execMediaSearch === 'function') execMediaSearch();
+      }
     }
   }
 }
