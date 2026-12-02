@@ -2472,7 +2472,6 @@ dependencies = [
  "getrandom 0.4.3",
  "hex 0.4.3",
  "ml-kem",
- "rand 0.9.5",
  "ring",
  "rsa",
  "sha1 0.11.0",

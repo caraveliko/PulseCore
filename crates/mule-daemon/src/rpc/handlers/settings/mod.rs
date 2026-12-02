@@ -227,12 +227,12 @@ pub async fn handle_system_install_ffmpeg(
 
         invalidate_ffmpeg_cache().await;
         let path = resolve_media_binary("ffmpeg").await;
-        return Ok(json!({
+        Ok(json!({
             "ok": status.success() && path.is_some(),
             "alreadyInstalled": false,
             "path": path.map(|p| p.to_string_lossy().into_owned()),
             "hint": recommended_ffmpeg_install_info(),
-        }));
+        }))
     }
 
     #[cfg(not(windows))]
