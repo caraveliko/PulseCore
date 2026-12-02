@@ -427,40 +427,59 @@ pub async fn handle_nas_info(state: &AppState) -> Result<Value, JsonRpcError> {
 
     // 2. Consultar mediante SSH multiplexado sin contraseña al NAS si está configurado
     if let Some(ref ssh_target) = state.config.nas_ssh_target {
-        let port_str = state.config.nas_ssh_port.to_string();
-        let ssh_res = tokio::time::timeout(
-            std::time::Duration::from_secs(5),
-            tokio::process::Command::new("ssh")
-                .args([
-                    "-o",
-                    "BatchMode=yes",
-                    "-o",
-                    "ConnectTimeout=2",
-                    "-o",
-                    "StrictHostKeyChecking=no",
-                    "-o",
-                    "ControlMaster=auto",
-                    "-o",
-                    "ControlPath=/tmp/ssh-nas-%r@%h:%p",
-                    "-o",
-                    "ControlPersist=10m",
-                    "-p",
-                    &port_str,
-                    ssh_target.as_str(),
-                    "cat /proc/loadavg; echo '###'; free -b; echo '###'; df -B1 /volume1; echo '###'; cat /proc/mdstat; echo '###'; smartctl -d ata -A /dev/sda 2>/dev/null | grep '194 Temp'; echo '###'; smartctl -d ata -A /dev/sdb 2>/dev/null | grep '194 Temp'",
-                ])
-                .output(),
-        )
-        .await;
+        let clean_target = ssh_target.trim();
+        let valid_target = !clean_target.is_empty()
+            && !clean_target.starts_with('-')
+            && !clean_target
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control());
+        if valid_target {
+            let ctl_dir = state.config.data_dir.join(".ssh-ctl");
+            let _ = std::fs::create_dir_all(&ctl_dir);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&ctl_dir, std::fs::Permissions::from_mode(0o700));
+            }
+            let ctl_path = ctl_dir
+                .join("nas-%r@%h:%p")
+                .to_string_lossy()
+                .into_owned();
+            let port_str = state.config.nas_ssh_port.to_string();
+            let ssh_res = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                tokio::process::Command::new("ssh")
+                    .args([
+                        "-o",
+                        "BatchMode=yes",
+                        "-o",
+                        "ConnectTimeout=2",
+                        "-o",
+                        "StrictHostKeyChecking=accept-new",
+                        "-o",
+                        "ControlMaster=auto",
+                        "-o",
+                        &format!("ControlPath={ctl_path}"),
+                        "-o",
+                        "ControlPersist=10m",
+                        "-p",
+                        &port_str,
+                        clean_target,
+                        "cat /proc/loadavg; echo '###'; free -b; echo '###'; df -B1 /volume1; echo '###'; cat /proc/mdstat; echo '###'; smartctl -d ata -A /dev/sda 2>/dev/null | grep '194 Temp'; echo '###'; smartctl -d ata -A /dev/sdb 2>/dev/null | grep '194 Temp'",
+                    ])
+                    .output(),
+            )
+            .await;
 
-        if let Ok(Ok(output)) = ssh_res {
-            if output.status.success() {
-                let raw = String::from_utf8_lossy(&output.stdout);
-                let val = parse_nas_telemetry(&raw);
-                if let Ok(mut cache) = NAS_TELEMETRY_CACHE.write() {
-                    *cache = Some((std::time::Instant::now(), val.clone()));
+            if let Ok(Ok(output)) = ssh_res {
+                if output.status.success() {
+                    let raw = String::from_utf8_lossy(&output.stdout);
+                    let val = parse_nas_telemetry(&raw);
+                    if let Ok(mut cache) = NAS_TELEMETRY_CACHE.write() {
+                        *cache = Some((std::time::Instant::now(), val.clone()));
+                    }
+                    return Ok(attach_nfs(val));
                 }
-                return Ok(attach_nfs(val));
             }
         }
     }

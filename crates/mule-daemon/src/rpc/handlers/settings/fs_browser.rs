@@ -18,6 +18,14 @@ pub async fn handle_settings_list_dirs(
         .filter(|s| !s.is_empty())
         .map(std::path::PathBuf::from);
 
+    if let Some(ref req_path) = requested {
+        if is_sensitive_system_path(req_path) {
+            return Err(JsonRpcError::invalid_params(
+                "Acceso denegado a ruta sensible del sistema",
+            ));
+        }
+    }
+
     let fallback = state.config.default_download_dir.clone();
 
     tokio::task::spawn_blocking(move || {
@@ -68,6 +76,42 @@ pub async fn handle_settings_list_dirs(
     })
     .await
     .map_err(|e| JsonRpcError::internal(format!("List dirs task error: {e}")))?
+}
+
+/// Comprueba si una ruta apunta a un directorio sensible del sistema o de credenciales
+/// (`/etc`, `/proc`, `/sys`, `/dev`, `/boot`, `/root`, `.ssh`, `.gnupg`, `.aws`, etc.).
+fn is_sensitive_system_path(path: &std::path::Path) -> bool {
+    let check = |p: &std::path::Path| -> bool {
+        let lower = p.to_string_lossy().to_ascii_lowercase();
+        let norm = lower.replace('\\', "/");
+        for prefix in [
+            "/etc",
+            "/proc",
+            "/sys",
+            "/dev",
+            "/boot",
+            "/root",
+            "c:/windows",
+        ] {
+            if norm == prefix || norm.starts_with(&format!("{prefix}/")) {
+                return true;
+            }
+        }
+        p.components().any(|c| {
+            let s = c.as_os_str().to_string_lossy().to_ascii_lowercase();
+            matches!(s.as_str(), ".ssh" | ".gnupg" | ".aws" | ".kube")
+        }) || norm.contains("/.config/gcloud")
+    };
+
+    if check(path) {
+        return true;
+    }
+    if let Ok(canon) = std::fs::canonicalize(path) {
+        if check(&canon) {
+            return true;
+        }
+    }
+    false
 }
 
 fn resolve_existing_directory(
@@ -225,6 +269,14 @@ pub async fn handle_settings_open_folder(
         .and_then(|p| p.get("openNative"))
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+
+    if let Some(ref req_path) = raw_path {
+        if is_sensitive_system_path(req_path) {
+            return Err(JsonRpcError::invalid_params(
+                "Acceso denegado a ruta sensible del sistema",
+            ));
+        }
+    }
 
     let mut target_path = raw_path;
     let mut fallback_dir = state.effective_download_dir().await;

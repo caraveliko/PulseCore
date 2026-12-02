@@ -27,8 +27,7 @@ pub fn remove_friend(conn: &mut Connection, user_hash: &str) -> Result<(), CoreE
 }
 
 pub fn list_friends(conn: &Connection) -> Result<Vec<Friend>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT user_hash, name, added_at_unix_ms FROM friends ORDER BY added_at_unix_ms",
+    let mut stmt = conn.prepare_cached("SELECT user_hash, name, added_at_unix_ms FROM friends ORDER BY added_at_unix_ms",
     )?;
     let mut rows = stmt.query([])?;
     let mut friends = Vec::new();

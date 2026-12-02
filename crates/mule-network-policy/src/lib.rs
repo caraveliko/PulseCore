@@ -26,8 +26,8 @@ pub use content_policy::{
     MINIMAL_VALID_MKV_HEADER,
 };
 pub use fetch_guard::{
-    parse_fetch_url, pinned_ips, validate_fetch_ips, FetchPolicyError, FetchUrl,
-    DEFAULT_HTTPS_PORT, DEFAULT_HTTP_PORT,
+    parse_fetch_url, parse_service_url, pinned_ips, validate_fetch_ips, FetchPolicyError,
+    FetchUrl, DEFAULT_HTTPS_PORT, DEFAULT_HTTP_PORT,
 };
 pub use manager::{emule_ud_ratio, NetworkPolicyManager, PolicyError, PolicyRateLimiters};
 pub use permit::{ConnectionPurpose, ListenPermit, SocketPermit};

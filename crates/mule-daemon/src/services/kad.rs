@@ -846,12 +846,12 @@ impl KadService {
                             );
                         let source_due = last_source_publish
                             .lock()
-                            .unwrap()
+                            .unwrap_or_else(|p| p.into_inner())
                             .map(|t| t.elapsed() >= src_wait)
                             .unwrap_or(true);
                         let keyword_due = last_keyword_publish
                             .lock()
-                            .unwrap()
+                            .unwrap_or_else(|p| p.into_inner())
                             .map(|t| t.elapsed() >= kw_wait)
                             .unwrap_or(true);
                         if (source_due || keyword_due)

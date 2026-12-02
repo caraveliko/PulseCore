@@ -32,7 +32,7 @@
     },
     'tab-settings': {
       title: 'Opciones',
-      sub: 'Almacenamiento, calidad y preferencias',
+      sub: 'Almacenamiento, red P2P, automatización y seguridad',
     },
     'tab-servers': {
       title: 'Red P2P',
@@ -75,6 +75,7 @@
   function syncShellNavigationState() {
     const route = getCurrentShellRoute();
     const meta = VIEW_META[route] || VIEW_META['media-library'];
+    document.body.dataset.shellRoute = route;
 
     const mediaSection = document.getElementById('tab-media');
     if (mediaSection && route.startsWith('media-')) {
@@ -167,11 +168,79 @@
   };
 
   /**
+   * Actualiza la etiqueta y el tooltip del botón de contraer/expandir barra lateral.
+   */
+  function syncSidebarCollapseButton() {
+    const btn = document.getElementById('btn-collapse-sidebar');
+    if (!btn) return;
+    const isCollapsed = document.body.classList.contains('sidebar-collapsed')
+      || (window.innerWidth <= 1120 && window.innerWidth > 768 && !document.body.classList.contains('sidebar-expanded-overlay'));
+    const label = isCollapsed ? 'Expandir barra lateral' : 'Contraer barra lateral';
+    btn.setAttribute('data-tooltip', label);
+    btn.setAttribute('aria-label', label);
+    const txt = btn.querySelector('.sidebar-btn-text');
+    if (txt) txt.textContent = isCollapsed ? 'Expandir' : 'Contraer';
+  }
+
+  /**
+   * Muestra tooltips inmediatos sobre los iconos de la barra lateral sin recortes por overflow.
+   */
+  function initSidebarTooltips() {
+    const sidebar = document.getElementById('app-sidebar');
+    if (!sidebar || document.getElementById('sidebar-floating-tooltip')) return;
+
+    const tip = document.createElement('div');
+    tip.id = 'sidebar-floating-tooltip';
+    tip.className = 'sidebar-floating-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+
+    let activeTarget = null;
+    const hideTip = () => {
+      activeTarget = null;
+      tip.classList.remove('is-visible');
+    };
+
+    const showTip = (target) => {
+      const text = target?.getAttribute('data-tooltip');
+      if (!text) return;
+      activeTarget = target;
+      tip.textContent = text;
+      const rect = target.getBoundingClientRect();
+      tip.style.left = `${Math.round(rect.right + 10)}px`;
+      tip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+      tip.classList.add('is-visible');
+    };
+
+    sidebar.addEventListener('mouseover', (ev) => {
+      const target = ev.target?.closest?.('[data-tooltip]');
+      if (!target) return;
+      if (activeTarget !== target) showTip(target);
+    });
+
+    sidebar.addEventListener('mouseout', (ev) => {
+      if (!activeTarget) return;
+      const related = ev.relatedTarget;
+      if (!related || !activeTarget.contains(related)) hideTip();
+    });
+
+    sidebar.addEventListener('focusin', (ev) => {
+      const target = ev.target?.closest?.('[data-tooltip]');
+      if (target) showTip(target);
+    });
+
+    sidebar.addEventListener('focusout', () => hideTip());
+    sidebar.addEventListener('scroll', hideTip, { passive: true });
+    sidebar.addEventListener('click', hideTip);
+  }
+
+  /**
    * Alterna el colapso de la barra lateral en escritorio o su expansión temporal en ventana mediana.
    */
   window.toggleSidebarCollapsed = function() {
     if (window.innerWidth <= 1120 && window.innerWidth > 768) {
       document.body.classList.toggle('sidebar-expanded-overlay');
+      syncSidebarCollapseButton();
       syncLiveStatusIndicators();
       return;
     }
@@ -181,6 +250,7 @@
     } catch (err) {
       console.debug('No se pudo guardar pulsecore_sidebar_collapsed:', err);
     }
+    syncSidebarCollapseButton();
     syncLiveStatusIndicators();
   };
 
@@ -320,7 +390,7 @@
   }
 
   const MEDIA_STATUS_META = {
-    all: { label: 'Todos', color: 'var(--primary)' },
+    all: { label: 'Estado: Todos', color: 'var(--primary)' },
     completed: { label: 'En biblioteca', color: '#34d399' },
     downloading: { label: 'Descargando', color: '#38bdf8' },
     wanted: { label: 'Buscadas', color: '#fbbf24' },
@@ -366,6 +436,7 @@
       }
     }
   }
+  window.syncMediaStatusDropdownUI = syncMediaStatusTrigger;
 
   /**
    * Abre o cierra el menú desplegable del botón principal «+ Añadir».
@@ -701,6 +772,11 @@
         }
       }, true);
     }
+
+    // Inicializar tooltips inmediatos de barra lateral y estado del botón de colapso
+    initSidebarTooltips();
+    syncSidebarCollapseButton();
+    window.addEventListener('resize', syncSidebarCollapseButton, { passive: true });
 
     // Perfil de Uso Dinámico colapsable en móvil y sincronización de etiqueta activa
     const usageBanner = document.getElementById('usage-mode-banner');

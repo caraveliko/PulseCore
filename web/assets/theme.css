@@ -2337,10 +2337,45 @@ select option {
 }
 
 .opt-row-desc {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 2px;
-  line-height: 1.38;
+  font-size: 0.76rem;
+  color: #b4c2d4;
+  margin-top: 3px;
+  line-height: 1.42;
+}
+
+:root[data-atmosphere="daylight"] .opt-row-desc {
+  color: #475569;
+}
+
+/* Botón Guardar Opciones: atenuado sin cambios, brillante con cambios pendientes */
+.btn-save-prefs {
+  transition: opacity 0.18s ease, filter 0.18s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.btn-save-prefs:disabled {
+  opacity: 0.42;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.btn-save-prefs.is-dirty:not(:disabled) {
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 0 18px rgba(var(--primary-rgb), 0.42);
+}
+
+/* Consistencia visual de inputs de rutas en Opciones */
+.opt-path-input {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text) !important;
+}
+
+.opt-path-input.is-effective-default::placeholder {
+  color: var(--text);
+  opacity: 0.88;
 }
 
 .opt-row-ctrl {

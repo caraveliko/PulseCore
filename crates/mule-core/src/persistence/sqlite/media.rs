@@ -93,8 +93,7 @@ pub fn find_media_by_download_id(
     conn: &Connection,
     download_id: &str,
 ) -> Result<Option<MediaItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
+    let mut stmt = conn.prepare_cached("SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
                 overview, poster_path, backdrop_path, status, monitored,
                 quality_profile, root_folder, file_path, original_release_name,
                 release_date, digital_release_date, release_status,
@@ -114,8 +113,7 @@ pub fn find_episodes_by_download_id(
     conn: &Connection,
     download_id: &str,
 ) -> Result<Vec<EpisodeItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, media_id, season_number, episode_number, title, air_date,
+    let mut stmt = conn.prepare_cached("SELECT id, media_id, season_number, episode_number, title, air_date,
                 status, monitored, file_path, original_release_name, download_id, created_at, updated_at
          FROM media_episodes WHERE download_id = ?1
          ORDER BY season_number ASC, episode_number ASC",
@@ -164,8 +162,7 @@ pub fn delete_media_item(conn: &Connection, id: &str) -> Result<bool, CoreError>
 }
 
 pub fn get_media_item(conn: &Connection, id: &str) -> Result<Option<MediaItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
+    let mut stmt = conn.prepare_cached("SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
                 overview, poster_path, backdrop_path, status, monitored,
                 quality_profile, root_folder, file_path, original_release_name,
                 release_date, digital_release_date, release_status,
@@ -184,8 +181,7 @@ pub fn get_media_by_tmdb_id(
     conn: &Connection,
     tmdb_id: u64,
 ) -> Result<Option<MediaItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
+    let mut stmt = conn.prepare_cached("SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
                 overview, poster_path, backdrop_path, status, monitored,
                 quality_profile, root_folder, file_path, original_release_name,
                 release_date, digital_release_date, release_status,
@@ -204,8 +200,7 @@ pub fn get_media_by_tvdb_id(
     conn: &Connection,
     tvdb_id: u64,
 ) -> Result<Option<MediaItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
+    let mut stmt = conn.prepare_cached("SELECT id, tmdb_id, imdb_id, tvdb_id, media_type, title, original_title, year,
                 overview, poster_path, backdrop_path, status, monitored,
                 quality_profile, root_folder, file_path, original_release_name,
                 release_date, digital_release_date, release_status,
@@ -300,8 +295,7 @@ pub fn insert_episodes_batch(
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO media_episodes (
+        let mut stmt = tx.prepare_cached("INSERT INTO media_episodes (
                 id, media_id, season_number, episode_number, title, air_date,
                 status, monitored, file_path, original_release_name, download_id, created_at, updated_at
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
@@ -343,8 +337,7 @@ pub fn get_episodes_for_media(
     conn: &Connection,
     media_id: &str,
 ) -> Result<Vec<EpisodeItem>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, media_id, season_number, episode_number, title, air_date,
+    let mut stmt = conn.prepare_cached("SELECT id, media_id, season_number, episode_number, title, air_date,
                 status, monitored, file_path, original_release_name, download_id, created_at, updated_at
          FROM media_episodes WHERE media_id = ?1
          ORDER BY season_number ASC, episode_number ASC",
@@ -464,8 +457,7 @@ pub fn insert_external_indexer(conn: &Connection, idx: &ExternalIndexer) -> Resu
 }
 
 pub fn list_external_indexers(conn: &Connection) -> Result<Vec<ExternalIndexer>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, name, base_url, api_key, enabled, created_at FROM external_indexers ORDER BY created_at ASC",
+    let mut stmt = conn.prepare_cached("SELECT id, name, base_url, api_key, enabled, created_at FROM external_indexers ORDER BY created_at ASC",
     )?;
     let rows = stmt.query_map([], |row| {
         Ok(ExternalIndexer {
@@ -502,6 +494,19 @@ pub fn update_episode_status(
         params![status, file_path, download_id, now_ms, id],
     )?;
     Ok(())
+}
+
+/// Elimina todos los episodios de una temporada concreta de una serie.
+pub fn delete_season_episodes(
+    conn: &Connection,
+    media_id: &str,
+    season_number: u32,
+) -> Result<usize, CoreError> {
+    let deleted = conn.execute(
+        "DELETE FROM media_episodes WHERE media_id = ?1 AND season_number = ?2",
+        params![media_id, season_number],
+    )?;
+    Ok(deleted)
 }
 
 /// Activa o desactiva la monitorización automática de una temporada concreta.
@@ -675,7 +680,7 @@ pub fn list_subtitle_blacklist(
     media_key: &str,
 ) -> Result<Vec<(String, String)>, CoreError> {
     let mut stmt = conn
-        .prepare("SELECT provider, provider_sub_id FROM subtitle_blacklist WHERE media_key = ?1")?;
+        .prepare_cached("SELECT provider, provider_sub_id FROM subtitle_blacklist WHERE media_key = ?1")?;
     let rows = stmt.query_map(params![media_key], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
     })?;

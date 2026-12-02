@@ -1087,7 +1087,7 @@ impl InboundListenerService {
                                     let tracker = self
                                         .kad_udp
                                         .read()
-                                        .unwrap()
+                                        .unwrap_or_else(|p| p.into_inner())
                                         .as_ref()
                                         .map(|u| u.firewall_tracker());
                                     if let (Some(tracker), Some(ip)) = (tracker, peer_ip) {

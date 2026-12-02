@@ -613,11 +613,24 @@ function setStorageLocationMode(mode) {
   if (!isNas && reqNfs) reqNfs.checked = false;
 }
 
-function markPreferencesDirty() {
+/**
+ * Actualiza el estado visual y funcional del botón Guardar Opciones y los avisos de cambios.
+ */
+function setPreferencesDirtyState(isDirty) {
   const unsaved = document.getElementById('pref-unsaved-badge');
   const saved = document.getElementById('pref-saved-badge');
-  if (unsaved) unsaved.style.display = 'inline-flex';
-  if (saved) saved.style.display = 'none';
+  const btn = document.getElementById('btn-save-preferences');
+  if (unsaved) unsaved.style.display = isDirty ? 'inline-flex' : 'none';
+  if (isDirty && saved) saved.style.display = 'none';
+  if (btn) {
+    btn.disabled = !isDirty;
+    btn.classList.toggle('is-dirty', isDirty);
+    btn.setAttribute('aria-disabled', isDirty ? 'false' : 'true');
+  }
+}
+
+function markPreferencesDirty() {
+  setPreferencesDirtyState(true);
 }
 
 (function initOptionsEnhancements() {
@@ -782,15 +795,32 @@ async function loadPreferences() {
     window.__lastDefaultDownloadDir = s.defaultDownloadDir || '';
     setVal('pref-download-dir', s.defaultDownloadDir || '');
     setVal('pref-temp-dir', s.tempDir || '');
+    const tempEl = document.getElementById('pref-temp-dir');
+    if (tempEl) {
+      if (s.workdirPath) {
+        const cleanWorkdir = String(s.workdirPath).replace(/[\\/]+$/, '');
+        const sep = cleanWorkdir.includes('\\') ? '\\' : '/';
+        tempEl.placeholder = `${cleanWorkdir}${sep}temp`;
+        tempEl.classList.toggle('is-effective-default', !s.tempDir);
+      } else {
+        tempEl.classList.remove('is-effective-default');
+      }
+    }
     setChk('pref-share-download-dir', s.shareDownloadDir !== false);
     setVal('pref-nas-root-dir', s.nasRootDir || '');
     setChk('pref-nas-require-nfs', !!s.nasRequireNfs);
     setVal('pref-movies-dir', s.moviesDir || '');
     setVal('pref-series-dir', s.seriesDir || '');
     const movEl = document.getElementById('pref-movies-dir');
-    if (movEl) movEl.placeholder = s.effectiveMoviesDir || 'Autodetectada dentro de la raíz del NAS';
+    if (movEl) {
+      movEl.placeholder = s.effectiveMoviesDir || 'Autodetectada dentro de la raíz del NAS';
+      movEl.classList.toggle('is-effective-default', !s.moviesDir && Boolean(s.effectiveMoviesDir));
+    }
     const serEl = document.getElementById('pref-series-dir');
-    if (serEl) serEl.placeholder = s.effectiveSeriesDir || 'Autodetectada dentro de la mediateca';
+    if (serEl) {
+      serEl.placeholder = s.effectiveSeriesDir || 'Autodetectada dentro de la mediateca';
+      serEl.classList.toggle('is-effective-default', !s.seriesDir && Boolean(s.effectiveSeriesDir));
+    }
     const nasRootStr = String(s.nasRootDir || '').trim().toLowerCase();
     const initialStorageMode = (s.nasRequireNfs || (s.nfsStatus && s.nfsStatus.isNetworkMount) || nasRootStr.startsWith('/mnt/nas') || nasRootStr.startsWith('//')) ? 'nas' : 'local';
     setStorageLocationMode(initialStorageMode);
@@ -882,12 +912,14 @@ async function loadPreferences() {
     // Protocolo MCP & Agentes IA
     setChk('pref-mcp-enabled', s.mcpEnabled !== false);
     if (s.mcpToolProfile) setVal('pref-mcp-profile', s.mcpToolProfile);
-    if (s.authToken) {
-      window.mcpAuthToken = s.authToken;
+    const sessionToken = window.MULE_SESSION?.token || '';
+    if (sessionToken) {
+      window.mcpAuthToken = sessionToken;
     }
     updateMcpProfileExplainer();
     updateMcpSnippets();
     renderMcpTools();
+    setPreferencesDirtyState(false);
   } catch (e) {
     console.error('Error loading preferences:', e);
   }
@@ -929,7 +961,7 @@ function selectPlayerProfile(profile, applyPreset = false) {
     } else if (normalized === 'jellyfin' && curMode === 'kodi') {
       selectUsageMode('mediaserver', false);
     }
-    if (typeof markOptionsDirty === 'function') markOptionsDirty();
+    markPreferencesDirty();
   }
 }
 window.selectPlayerProfile = selectPlayerProfile;
@@ -1019,10 +1051,12 @@ window.selectUsageMode = selectUsageMode;
 
 async function savePreferences() {
   const btn = document.getElementById('btn-save-preferences');
+  const btnLabel = btn ? btn.querySelector('.btn-save-prefs-label') : null;
   const badge = document.getElementById('pref-saved-badge');
+  let savedOk = false;
   if (btn) {
     btn.disabled = true;
-    btn.textContent = 'Guardando...';
+    if (btnLabel) btnLabel.textContent = 'Guardando...';
   }
   try {
     const payload = {};
@@ -1183,8 +1217,8 @@ async function savePreferences() {
     }
     await loadPreferences();
     refreshStorage();
-    const unsavedBadge = document.getElementById('pref-unsaved-badge');
-    if (unsavedBadge) unsavedBadge.style.display = 'none';
+    savedOk = true;
+    setPreferencesDirtyState(false);
     if (badge) {
       badge.style.display = 'inline-block';
       setTimeout(() => { badge.style.display = 'none'; }, 3500);
@@ -1193,8 +1227,10 @@ async function savePreferences() {
     appNotify('Error al guardar opciones: ' + (e.message || JSON.stringify(e)), 'error', '❌');
   } finally {
     if (btn) {
-      btn.disabled = false;
-      btn.textContent = '💾 Guardar Opciones';
+      if (btnLabel) btnLabel.textContent = 'Guardar Opciones';
+      if (!savedOk) {
+        setPreferencesDirtyState(true);
+      }
     }
   }
 }

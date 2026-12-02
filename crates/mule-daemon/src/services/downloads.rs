@@ -557,9 +557,39 @@ impl DownloadService {
     }
 
     /// Variante de [`Self::inject_range`] para la ruta crítica de transferencia:
+    /// inyecta el rango y extrae la eventual verificación MD4 de la parte
+    /// completada para ejecutarla **fuera** del bloqueo global de `DownloadService`.
+    pub(crate) fn inject_range_brief_deferred(
+        &mut self,
+        id: &Uuid,
+        offset: u64,
+        data: &[u8],
+        sender: Option<&str>,
+    ) -> Result<(DownloadSnapshot, Option<operations::PendingPartVerification>), DaemonError> {
+        operations::inject_range_brief_deferred(
+            &mut self.db,
+            &mut self.active,
+            id,
+            offset,
+            data,
+            sender,
+        )
+    }
+
+    /// Aplica el resultado de la verificación MD4 diferida bajo el bloqueo de
+    /// `DownloadService`.
+    pub(crate) fn apply_part_verification_outcome(
+        &mut self,
+        outcome: operations::VerifiedPartOutcome,
+    ) -> Result<Option<DownloadSnapshot>, DaemonError> {
+        operations::apply_part_verification_outcome(&mut self.db, &mut self.active, outcome, false)
+    }
+
+    /// Variante de [`Self::inject_range`] para la ruta crítica de transferencia:
     /// la instantánea devuelta no incluye `parts` (resumen O(partes × rangos)
     /// demasiado costoso por bloque de 180 KiB). No emitir el retorno hacia los
     /// clientes RPC/WS — solo sirve para leer `status`/`progress`.
+    #[cfg(test)]
     pub fn inject_range_brief(
         &mut self,
         id: &Uuid,

@@ -110,6 +110,33 @@ pub fn parse_fetch_url(raw: &str) -> Result<FetchUrl, FetchPolicyError> {
     })
 }
 
+/// Valida una URL de servicio configurable (Sonarr, Radarr, Jellyfin, Kodi, indexadores Torznab).
+///
+/// Permite servicios en loopback y red local (RFC1918), pero bloquea esquemas distintos de
+/// `http`/`https`, credenciales incrustadas (`user:pass@host`) y direcciones de enlace local /
+/// metadatos en la nube (`169.254.0.0/16`, `fe80::/10`), `0.0.0.0` o multidifusión.
+pub fn parse_service_url(raw: &str) -> Result<FetchUrl, FetchPolicyError> {
+    let parsed = parse_fetch_url(raw)?;
+    if let Some(ip) = parsed.literal_ip {
+        let cat = classify_ip(ip);
+        if matches!(
+            cat,
+            IpCategory::Unspecified
+                | IpCategory::LinkLocal
+                | IpCategory::Multicast
+                | IpCategory::Broadcast
+                | IpCategory::SpecialPurpose
+        ) {
+            return Err(FetchPolicyError::AddressViolation {
+                host: parsed.host,
+                ip,
+                reason: "dirección de enlace local, no especificada o reservada prohibida",
+            });
+        }
+    }
+    Ok(parsed)
+}
+
 /// Comprueba que cada IP candidata esté autorizada por el perfil actual.
 ///
 /// `resolved` = direcciones DNS actuales; se ignora cuando `target` contiene una

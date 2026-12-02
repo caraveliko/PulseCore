@@ -17,6 +17,7 @@ pub use fs_browser::{
     handle_settings_list_dirs, handle_settings_open_folder, handle_settings_pick_folder,
 };
 pub use get::handle_settings_get;
+pub(crate) use get::MASKED_SECRET_SENTINEL;
 pub use logs::handle_logs;
 pub(crate) use ports::apply_udp_state;
 pub use set::handle_settings_set;

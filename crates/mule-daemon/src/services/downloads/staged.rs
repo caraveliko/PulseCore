@@ -9,10 +9,15 @@
 use mule_core::RangeSet;
 use std::collections::HashMap;
 
-/// Límite de memoria: número máximo de partes preparadas simultáneamente por
-/// descarga (≈ 4 × 9,3 MiB). Más allá, la verificación recae en la
-/// relectura de disco (`PartFile::read_range`).
+/// Límite de memoria por descarga: número máximo de partes preparadas
+/// simultáneamente por descarga (≈ 4 × 9,3 MiB). Más allá, la verificación
+/// recae en la relectura de disco (`PartFile::read_range`).
 pub(crate) const MAX_STAGED_PARTS: usize = 4;
+
+/// Presupuesto global máximo de RAM para búferes de *staging* en todas las
+/// descargas activas simultáneas (64 MiB). Evita picos de cientos de MiB
+/// cuando hay muchas descargas activas en dispositivos con poca RAM (`aarch64`).
+pub(crate) const MAX_GLOBAL_STAGED_BYTES: usize = 64 * 1024 * 1024;
 
 /// Búfer de ensamblado de una parte en curso de recepción.
 ///
@@ -48,28 +53,27 @@ impl StagedPart {
     fn is_fully_staged(&self, part_len: u64) -> bool {
         self.covered.covered_len() == part_len
     }
+}
 
-    /// Devuelve una vista directa en memoria de los primeros `len` bytes si
-    /// el rango `[0, len)` está completamente preparado.
-    pub(crate) fn prefix_slice(&self, len: usize) -> Option<&[u8]> {
-        if len > self.data.len() || !self.covered.contains(0..len as u64) {
-            return None;
-        }
-        Some(&self.data[..len])
-    }
+/// Suma los bytes actualmente asignados por los búferes de *staging* de una descarga.
+pub(crate) fn total_staged_bytes(staged: &HashMap<u32, StagedPart>) -> usize {
+    staged.values().map(|sp| sp.data.len()).sum()
 }
 
 /// Copia los bytes de un rango inyectado en los búferes de las partes
-/// afectadas. Las partes ya completas no se preparan (sus datos
-/// se ignoran previamente), y más allá de [`MAX_STAGED_PARTS`] las nuevas
-/// partes no se preparan — la verificación releerá el disco.
-pub(crate) fn stage_range(
+/// afectadas respetando tanto [`MAX_STAGED_PARTS`] por descarga como el
+/// presupuesto global de RAM (`global_staged_bytes_used` frente a
+/// [`MAX_GLOBAL_STAGED_BYTES`]).
+pub(crate) fn stage_range_with_budget(
     staged: &mut HashMap<u32, StagedPart>,
     total_size: u64,
     part_size: u64,
     offset: u64,
     data: &[u8],
+    global_staged_bytes_used: usize,
+    global_budget_bytes: usize,
 ) {
+    let mut used = global_staged_bytes_used;
     let end = offset + data.len() as u64;
     let first_part = offset / part_size;
     let last_part = (end - 1) / part_size;
@@ -82,22 +86,52 @@ pub(crate) fn stage_range(
             continue;
         }
         let key = p as u32;
-        if staged.len() >= MAX_STAGED_PARTS && !staged.contains_key(&key) {
-            continue;
-        }
         let part_len = (pe - ps) as usize;
-        let sp = staged
-            .entry(key)
-            .or_insert_with(|| StagedPart::new(part_len));
-        let ds = (s - offset) as usize;
-        let de = (e - offset) as usize;
-        sp.stage(s - ps, &data[ds..de]);
+        if !staged.contains_key(&key) {
+            if staged.len() >= MAX_STAGED_PARTS {
+                continue;
+            }
+            if used.saturating_add(part_len) > global_budget_bytes {
+                continue;
+            }
+            staged.insert(key, StagedPart::new(part_len));
+            used = used.saturating_add(part_len);
+        }
+        if let Some(sp) = staged.get_mut(&key) {
+            let ds = (s - offset) as usize;
+            let de = (e - offset) as usize;
+            sp.stage(s - ps, &data[ds..de]);
+        }
     }
+}
+
+/// Copia los bytes de un rango inyectado en los búferes de las partes
+/// afectadas. Las partes ya completas no se preparan (sus datos
+/// se ignoran previamente), y más allá de [`MAX_STAGED_PARTS`] las nuevas
+/// partes no se preparan — la verificación releerá el disco.
+#[cfg(test)]
+pub(crate) fn stage_range(
+    staged: &mut HashMap<u32, StagedPart>,
+    total_size: u64,
+    part_size: u64,
+    offset: u64,
+    data: &[u8],
+) {
+    stage_range_with_budget(
+        staged,
+        total_size,
+        part_size,
+        offset,
+        data,
+        0,
+        usize::MAX,
+    );
 }
 
 /// Hash MD4 de la parte desde su búfer preparado — `None` cuando la parte
 /// no está enteramente preparada (descarga reanudada a media parte, límite
 /// de memoria alcanzado) y el llamador debe releer el disco.
+#[cfg(test)]
 pub(crate) fn verify_staged(
     staged: &mut HashMap<u32, StagedPart>,
     part_idx: u32,
@@ -109,6 +143,22 @@ pub(crate) fn verify_staged(
         return None;
     }
     Some(mule_core::verify_part_hash(&sp.data, expected_hash))
+}
+
+/// Extrae el búfer preparado de una parte completa y libera la entrada de RAM.
+/// Si la parte no está enteramente preparada, elimina igualmente la entrada
+/// parcial para liberar memoria y devuelve `None` (respaldo a lectura de disco).
+pub(crate) fn take_staged_if_complete(
+    staged: &mut HashMap<u32, StagedPart>,
+    part_idx: u32,
+    part_len: u64,
+) -> Option<Vec<u8>> {
+    let sp = staged.remove(&part_idx)?;
+    if sp.is_fully_staged(part_len) {
+        Some(sp.data)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]

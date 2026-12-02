@@ -383,14 +383,14 @@ tr:hover td { background: rgba(255, 255, 255, 0.025); }
   border: 1px solid transparent;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
-.badge-dl { background: rgba(14, 165, 233, 0.15); color: #38bdf8; border-color: rgba(14, 165, 233, 0.35); }
-.badge-completed { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.38); }
-.badge-completing { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.42); }
-.badge-verifying { background: rgba(168, 85, 247, 0.16); color: #c084fc; border-color: rgba(168, 85, 247, 0.38); }
-.badge-wait { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28); }
-.badge-pause { background: rgba(100, 116, 139, 0.18); color: #94a3b8; border-color: rgba(100, 116, 139, 0.3); }
-.badge-error { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: rgba(239, 68, 68, 0.38); }
-.badge-ed2k { background: rgba(249, 115, 22, 0.15); color: #fb923c; border-color: rgba(249, 115, 22, 0.38); font-size: 0.69rem; padding: 2px 7px; }
+.badge-dl { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.48); }
+.badge-completed { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+.badge-completing { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: rgba(245, 158, 11, 0.48); }
+.badge-verifying { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.45); }
+.badge-wait { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.38); }
+.badge-pause { background: rgba(100, 116, 139, 0.22); color: #cbd5e1; border-color: rgba(100, 116, 139, 0.38); }
+.badge-error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+.badge-ed2k { background: rgba(249, 115, 22, 0.22); color: #fdba74; border-color: rgba(251, 146, 60, 0.52); font-size: 0.71rem; padding: 2px 8px; font-weight: 600; }
 .badge-torrent { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border-color: rgba(6, 182, 212, 0.38); font-size: 0.69rem; padding: 2px 7px; }
 .badge-cat { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-color: rgba(139, 92, 246, 0.35); font-size: 0.69rem; padding: 2px 7px; }
 
@@ -1571,49 +1571,138 @@ body.compact-mode td .btn-sm {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.season-rail-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.season-rail-nav {
+  flex: 0 0 28px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.season-rail-nav:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #fff;
+}
+.season-rail-wrap.is-scrollable .season-rail-nav {
+  display: inline-flex;
 }
 .season-tabs-list {
   display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  padding: 2px 2px 4px;
+  min-width: 0;
+  flex: 1;
+}
+.season-tabs-list::-webkit-scrollbar {
+  height: 5px;
+}
+.season-tabs-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+.season-controls-right {
+  display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+}
+.season-jump-select {
+  width: auto;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  min-width: 96px;
 }
 .season-tab-btn {
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  padding: 6px 11px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   color: #cbd5e1;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
+.season-tab-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--season-pct, 0%);
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  opacity: 0.75;
+  transition: width 0.2s ease;
+}
+.season-tab-btn.is-complete::after {
+  background: #34d399;
+}
 .season-tab-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 .season-tab-btn.active {
   background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(37, 99, 235, 0.22));
   border-color: #38bdf8;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.2);
 }
 .season-tab-count {
-  font-size: 0.72rem;
-  padding: 2px 7px;
+  font-size: 0.7rem;
+  padding: 1px 6px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.35);
   color: #94a3b8;
 }
+.season-tab-btn.is-complete .season-tab-count {
+  color: #6ee7b7;
+}
 .season-tab-btn.active .season-tab-count {
   background: rgba(56, 189, 248, 0.25);
   color: #e0f2fe;
+}
+.season-delete-btn {
+  border-color: rgba(248, 113, 113, 0.38) !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+  color: #fca5a5 !important;
+}
+.season-delete-btn:hover {
+  border-color: rgba(248, 113, 113, 0.75) !important;
+  background: rgba(239, 68, 68, 0.22) !important;
+  color: #fff !important;
 }
 .episodes-cards-grid {
   display: grid;
@@ -2538,6 +2627,41 @@ main {
   background: transparent;
   line-height: 1;
   color: #93c5fd;
+}
+.badge-quality-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+.badge-quality-pill.is-4k {
+  border-color: rgba(251, 191, 36, 0.48);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
+}
+.badge-quality-pill.is-1080p {
+  border-color: rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--primary-rgb), 0.14);
+  color: var(--primary);
+}
+.badge-quality-pill.is-720p {
+  border-color: rgba(96, 165, 250, 0.42);
+  background: rgba(96, 165, 250, 0.12);
+  color: #93c5fd;
+}
+.badge-quality-pill.is-sd {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
 }
 .release-table-row:hover {
   background: rgba(255, 255, 255, 0.03);

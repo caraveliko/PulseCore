@@ -826,12 +826,14 @@ pub async fn handle_settings_set(
             .as_str()
             .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'opensubtitlesApiKey'"))?
             .trim();
-        state
-            .downloads
-            .lock()
-            .await
-            .set_setting("opensubtitles_api_key", key)?;
-        keys.push("opensubtitlesApiKey");
+        if key != super::get::MASKED_SECRET_SENTINEL {
+            state
+                .downloads
+                .lock()
+                .await
+                .set_setting("opensubtitles_api_key", key)?;
+            keys.push("opensubtitlesApiKey");
+        }
     }
     if let Some(val) = params.get("updateChannel") {
         let raw_channel = val
@@ -965,6 +967,13 @@ pub async fn handle_settings_set(
                 .as_str()
                 .ok_or_else(|| JsonRpcError::invalid_params(&format!("Invalid '{camel}'")))?
                 .trim();
+            if camel == "jellyfinApiKey" && s == super::get::MASKED_SECRET_SENTINEL {
+                continue;
+            }
+            if camel != "jellyfinApiKey" && !s.is_empty() {
+                mule_network_policy::parse_service_url(s)
+                    .map_err(|e| JsonRpcError::invalid_params(&format!("Invalid '{camel}': {e}")))?;
+            }
             state.downloads.lock().await.set_setting(snake, s)?;
             keys.push(camel);
         }

@@ -8,8 +8,7 @@ use crate::error::CoreError;
 use crate::model::DownloadCategory;
 
 pub fn get_categories(conn: &Connection) -> Result<Vec<DownloadCategory>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, name, color, sort_order, default_destination, default_priority, created_at, updated_at
+    let mut stmt = conn.prepare_cached("SELECT id, name, color, sort_order, default_destination, default_priority, created_at, updated_at
          FROM download_categories ORDER BY sort_order ASC, created_at ASC",
     )?;
     let rows = stmt.query_map([], |row| {
@@ -33,8 +32,7 @@ pub fn get_categories(conn: &Connection) -> Result<Vec<DownloadCategory>, CoreEr
 }
 
 pub fn get_category(conn: &Connection, id: &str) -> Result<Option<DownloadCategory>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, name, color, sort_order, default_destination, default_priority, created_at, updated_at
+    let mut stmt = conn.prepare_cached("SELECT id, name, color, sort_order, default_destination, default_priority, created_at, updated_at
          FROM download_categories WHERE id = ?1",
     )?;
     let mut rows = stmt.query(params![id])?;
@@ -105,7 +103,7 @@ pub fn reorder_categories(conn: &mut Connection, category_ids: &[String]) -> Res
     let tx = conn.transaction()?;
     {
         let mut stmt =
-            tx.prepare("UPDATE download_categories SET sort_order = ?1 WHERE id = ?2")?;
+            tx.prepare_cached("UPDATE download_categories SET sort_order = ?1 WHERE id = ?2")?;
         for (index, id) in category_ids.iter().enumerate() {
             stmt.execute(params![index as i32, id])?;
         }

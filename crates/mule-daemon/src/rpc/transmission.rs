@@ -88,7 +88,7 @@ pub async fn handle_transmission_rpc(
     {
         if !expected_token.is_empty() {
             let valid = if let Some(bearer) = auth_val.strip_prefix("Bearer ") {
-                bearer.trim() == expected_token
+                crate::rpc::server::constant_time_eq(bearer.trim(), expected_token)
             } else if let Some(basic_b64) = auth_val.strip_prefix("Basic ") {
                 BASE64
                     .decode(basic_b64.trim().as_bytes())
@@ -96,8 +96,8 @@ pub async fn handle_transmission_rpc(
                     .and_then(|b| String::from_utf8(b).ok())
                     .map(|creds| {
                         let (user, pass) = creds.split_once(':').unwrap_or((&creds, ""));
-                        pass == expected_token
-                            || user == expected_token
+                        crate::rpc::server::constant_time_eq(pass, expected_token)
+                            || crate::rpc::server::constant_time_eq(user, expected_token)
                             || (is_loopback_bind && pass.is_empty())
                     })
                     .unwrap_or(false)

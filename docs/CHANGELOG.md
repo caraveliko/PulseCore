@@ -3,6 +3,20 @@
 Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.11] - 2026-12-02
+
+- **Seguridad y endurecimiento (`mule-network-policy`, `mule-daemon`, `mule-format`)**:
+  - Nueva validación `parse_service_url` en `fetch_guard.rs` para URLs de servicios locales/LAN (Sonarr, Radarr, Jellyfin, Kodi, indexadores Torznab) bloqueando esquemas no HTTP/HTTPS, credenciales incrustadas y direcciones link-local o de metadatos en la nube (`169.254.0.0/16`, `fe80::/10`, `0.0.0.0`, multicast).
+  - Comparación en tiempo constante (`constant_time_eq`) para `auth_token` en `handle_hello`, protección de rutas sensibles del sistema (`is_sensitive_system_path`) en `fs_browser.rs` y validación segura de ramas en `AichNode::set_leaf_hash`.
+- **Rendimiento en ruta crítica y SQLite (`mule-core`, `mule-daemon`)**:
+  - Caché de sentencias preparadas (`prepare_cached`) en los módulos de persistencia SQLite y consolidación transaccional `persist_stats_deltas` para reducir escrituras por pulso en `statsTick`.
+  - Verificación MD4 de partes completadas ejecutada fuera del mutex global de `DownloadService` (`PendingPartVerification` / `verify_pending_part` en `downloads/operations.rs` y `peer_session/transfer.rs`).
+- **Portabilidad multiplataforma (`mule-daemon`)**:
+  - Endurecimiento de `sanitize_name` en `services/organizer/naming.rs` para NTFS en Windows (eliminación de caracteres de control, recorte de puntos/espacios finales y protección frente a nombres de dispositivo reservados `CON`, `PRN`, `AUX`, `NUL`, `COM1..9`, `LPT1..9`).
+  - Verificación completa de compilación cruzada y `clippy -- -D warnings` en `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` y `x86_64-pc-windows-gnu`.
+- **Filmoteca, Calendario y WebUI (`mule-daemon`, `web`)**:
+  - Nuevo método RPC `media.deleteSeason` (`delete_season_episodes`), filtros rápidos de Filmoteca (`applyQuickMediaFilter`) y vista de Calendario mensual/lista (`setCalendarViewMode`, `renderCalendarEvents`) con ajustes visuales y responsivos.
+
 ## [0.4.10] - 2026-12-02
 
 - **Eliminación del motor híbrido y simplificación de `mule-torrent` (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-mcp`, `web`)**:

@@ -87,8 +87,7 @@ pub fn sync_received_ranges(
     )?;
 
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO received_ranges (download_id, start_offset, end_offset) VALUES (?1, ?2, ?3)",
+        let mut stmt = tx.prepare_cached("INSERT INTO received_ranges (download_id, start_offset, end_offset) VALUES (?1, ?2, ?3)",
         )?;
         for r in ranges.ranges() {
             stmt.execute(params![
@@ -126,8 +125,7 @@ pub fn append_received_range(
 }
 
 pub fn load_received_ranges(conn: &Connection, download_id: &Uuid) -> Result<RangeSet, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT start_offset, end_offset FROM received_ranges WHERE download_id = ?1 ORDER BY start_offset ASC",
+    let mut stmt = conn.prepare_cached("SELECT start_offset, end_offset FROM received_ranges WHERE download_id = ?1 ORDER BY start_offset ASC",
     )?;
 
     let mut rows = stmt.query(params![download_id.to_string()])?;
@@ -172,8 +170,7 @@ pub fn unmark_part_verified(
 }
 
 pub fn get_verified_parts(conn: &Connection, download_id: &Uuid) -> Result<Vec<u32>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT part_index FROM verified_parts WHERE download_id = ?1 ORDER BY part_index ASC",
+    let mut stmt = conn.prepare_cached("SELECT part_index FROM verified_parts WHERE download_id = ?1 ORDER BY part_index ASC",
     )?;
     let mut rows = stmt.query(params![download_id.to_string()])?;
     let mut parts = Vec::new();
@@ -196,8 +193,7 @@ pub fn store_part_hashes(
         params![file_hash],
     )?;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO file_part_hashes (file_hash, part_index, hash) VALUES (?1, ?2, ?3)",
+        let mut stmt = tx.prepare_cached("INSERT INTO file_part_hashes (file_hash, part_index, hash) VALUES (?1, ?2, ?3)",
         )?;
         for (i, h) in part_hashes.iter().enumerate() {
             stmt.execute(params![file_hash, i as i64, h.as_slice()])?;
@@ -209,8 +205,7 @@ pub fn store_part_hashes(
 
 /// Carga el conjunto de hashes MD4 por parte almacenado para un archivo, ordenado por índice de parte.
 pub fn get_part_hashes(conn: &Connection, file_hash: &str) -> Result<Vec<[u8; 16]>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT part_index, hash FROM file_part_hashes WHERE file_hash = ?1 ORDER BY part_index ASC",
+    let mut stmt = conn.prepare_cached("SELECT part_index, hash FROM file_part_hashes WHERE file_hash = ?1 ORDER BY part_index ASC",
     )?;
     let mut rows = stmt.query(params![file_hash])?;
     let mut hashes = Vec::new();
@@ -253,8 +248,7 @@ pub fn update_status(
 }
 
 pub fn get_all_downloads(conn: &Connection) -> Result<Vec<Download>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, display_name, target_path, temp_path, total_size, ed2k_hash, aich_root, status, created_at, updated_at, category_id, priority, max_sources FROM downloads ORDER BY created_at ASC",
+    let mut stmt = conn.prepare_cached("SELECT id, display_name, target_path, temp_path, total_size, ed2k_hash, aich_root, status, created_at, updated_at, category_id, priority, max_sources FROM downloads ORDER BY created_at ASC",
     )?;
     let mut rows = stmt.query([])?;
     let mut downloads = Vec::new();
@@ -315,8 +309,7 @@ pub fn get_all_downloads(conn: &Connection) -> Result<Vec<Download>, CoreError> 
 }
 
 pub fn get_download(conn: &Connection, id: &Uuid) -> Result<Option<Download>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, display_name, target_path, temp_path, total_size, ed2k_hash, aich_root, status, created_at, updated_at, category_id, priority, max_sources FROM downloads WHERE id = ?1",
+    let mut stmt = conn.prepare_cached("SELECT id, display_name, target_path, temp_path, total_size, ed2k_hash, aich_root, status, created_at, updated_at, category_id, priority, max_sources FROM downloads WHERE id = ?1",
     )?;
     let mut rows = stmt.query(params![id.to_string()])?;
     if let Some(row) = rows.next()? {

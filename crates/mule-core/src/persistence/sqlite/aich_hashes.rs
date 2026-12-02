@@ -23,8 +23,7 @@ pub fn store_aich_part_hashes(
         params![clean],
     )?;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO file_aich_part_hashes (file_hash, part_index, aich_hash)
+        let mut stmt = tx.prepare_cached("INSERT INTO file_aich_part_hashes (file_hash, part_index, aich_hash)
              VALUES (?1, ?2, ?3)",
         )?;
         for (idx, h) in part_hashes.iter().enumerate() {
@@ -41,8 +40,7 @@ pub fn load_aich_part_hashes(
     file_hash: &str,
 ) -> Result<Vec<[u8; AICH_PART_HASH_BYTES]>, CoreError> {
     let clean = file_hash.trim().to_ascii_lowercase();
-    let mut stmt = conn.prepare(
-        "SELECT aich_hash FROM file_aich_part_hashes WHERE file_hash = ?1 ORDER BY part_index ASC",
+    let mut stmt = conn.prepare_cached("SELECT aich_hash FROM file_aich_part_hashes WHERE file_hash = ?1 ORDER BY part_index ASC",
     )?;
     let rows = stmt.query_map(params![clean], |row| {
         let blob: Vec<u8> = row.get(0)?;

@@ -154,7 +154,10 @@ pub async fn handle_torznab(
             .map(str::trim)
             .filter(|k| !k.is_empty())
         {
-            Some(provided) if !expected_token.is_empty() && provided != expected_token => {
+            Some(provided)
+                if !expected_token.is_empty()
+                    && !crate::rpc::server::constant_time_eq(provided, expected_token) =>
+            {
                 return (
                     StatusCode::UNAUTHORIZED,
                     [(header::CONTENT_TYPE, "application/xml; charset=utf-8")],

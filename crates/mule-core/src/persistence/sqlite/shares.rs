@@ -76,8 +76,7 @@ pub fn upsert_shared_files_batch(
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO shared_files (file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id)
+        let mut stmt = tx.prepare_cached("INSERT INTO shared_files (file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
              ON CONFLICT(file_hash) DO UPDATE SET
                 file_name = excluded.file_name,
@@ -122,8 +121,7 @@ pub fn set_shared_aich_root(
 }
 
 pub fn list_shared_files(conn: &Connection) -> Result<Vec<SharedFile>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id
+    let mut stmt = conn.prepare_cached("SELECT file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id
          FROM shared_files
          ORDER BY shared_at_unix_ms DESC",
     )?;
@@ -140,8 +138,7 @@ pub fn get_shared_file(
     conn: &Connection,
     file_hash: &str,
 ) -> Result<Option<SharedFile>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id
+    let mut stmt = conn.prepare_cached("SELECT file_hash, file_name, file_size, file_path, shared_at_unix_ms, enabled, aich_root, up_priority, category_id
          FROM shared_files
          WHERE file_hash = ?1",
     )?;
@@ -223,7 +220,7 @@ pub fn add_share_uploaded_bytes(
 pub fn list_share_uploaded_bytes(
     conn: &Connection,
 ) -> Result<std::collections::HashMap<String, u64>, CoreError> {
-    let mut stmt = conn.prepare("SELECT file_hash, uploaded_bytes FROM share_upload_stats")?;
+    let mut stmt = conn.prepare_cached("SELECT file_hash, uploaded_bytes FROM share_upload_stats")?;
     let rows = stmt.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
     })?;

@@ -45,6 +45,9 @@ const SQLITE_WAL_AUTOCHECKPOINT_PAGES: i64 = 500;
 /// Tamaño máximo de E/S proyectada en memoria (mmap) para SQLite (4 MiB) — reduce el espacio de direccionamiento virtual
 /// y la huella residente (RSS) en Linux/aarch64 sin perjudicar la velocidad de las consultas locales.
 const SQLITE_MMAP_SIZE_BYTES: i64 = 4_194_304;
+/// Capacidad de la caché de sentencias preparadas (`prepare_cached`) por conexión SQLite —
+/// cubre las ~50 consultas estáticas activas sin expulsiones constantes ni uso excesivo de RAM.
+const SQLITE_STMT_CACHE_CAPACITY: usize = 128;
 
 /// Gestor de persistencia de base de datos para mule-core.
 pub struct Database {
@@ -61,6 +64,7 @@ impl Database {
     /// Abre o crea una base de datos SQLite en modo WAL.
     pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, CoreError> {
         let conn = Connection::open(path)?;
+        conn.set_prepared_statement_cache_capacity(SQLITE_STMT_CACHE_CAPACITY);
 
         // Activa el modo WAL para alto rendimiento y durabilidad frente a caídas
         conn.pragma_update(None, "journal_mode", "WAL")?;
@@ -79,6 +83,7 @@ impl Database {
     /// Auxiliar de base de datos en memoria para pruebas.
     pub fn open_in_memory() -> Result<Self, CoreError> {
         let conn = Connection::open_in_memory()?;
+        conn.set_prepared_statement_cache_capacity(SQLITE_STMT_CACHE_CAPACITY);
         let db = Self { conn };
         db.init_schema()?;
         Ok(db)
@@ -94,7 +99,7 @@ impl Database {
     pub fn get_setting(&self, key: &str) -> Result<Option<String>, CoreError> {
         let mut stmt = self
             .conn
-            .prepare("SELECT value FROM settings WHERE key = ?1")?;
+            .prepare_cached("SELECT value FROM settings WHERE key = ?1")?;
         let mut rows = stmt.query(params![key])?;
         if let Some(row) = rows.next()? {
             let val: String = row.get(0)?;
@@ -106,7 +111,7 @@ impl Database {
 
     /// Obtiene todos los ajustes persistidos en una única consulta.
     pub fn get_all_settings(&self) -> Result<std::collections::HashMap<String, String>, CoreError> {
-        let mut stmt = self.conn.prepare("SELECT key, value FROM settings")?;
+        let mut stmt = self.conn.prepare_cached("SELECT key, value FROM settings")?;
         let mut rows = stmt.query([])?;
         let mut map = std::collections::HashMap::new();
         while let Some(row) = rows.next()? {
@@ -138,7 +143,7 @@ impl Database {
     pub fn list_settings(&self) -> Result<Vec<(String, String)>, CoreError> {
         let mut stmt = self
             .conn
-            .prepare("SELECT key, value FROM settings ORDER BY key ASC")?;
+            .prepare_cached("SELECT key, value FROM settings ORDER BY key ASC")?;
         let rows = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
         let mut out = Vec::new();
         for r in rows {
@@ -571,6 +576,47 @@ impl Database {
         shares::add_share_uploaded_bytes(&mut self.conn, file_hash, delta)
     }
 
+    /// Persiste en una única transacción SQLite los totales acumulados de
+    /// descarga/subida y los deltas por archivo compartido (evita N transacciones
+    /// individuales por pulso en `statsTick`).
+    pub fn persist_stats_deltas(
+        &mut self,
+        lifetime_dl: Option<u64>,
+        lifetime_ul: Option<u64>,
+        share_deltas: &[(&str, u64)],
+    ) -> Result<(), CoreError> {
+        if lifetime_dl.is_none() && lifetime_ul.is_none() && share_deltas.is_empty() {
+            return Ok(());
+        }
+        let tx = self.conn.transaction()?;
+        {
+            let mut stmt_setting = tx.prepare_cached(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            )?;
+            if let Some(v) = lifetime_dl {
+                stmt_setting.execute(params!["lifetime_downloaded_bytes", v.to_string()])?;
+            }
+            if let Some(v) = lifetime_ul {
+                stmt_setting.execute(params!["lifetime_uploaded_bytes", v.to_string()])?;
+            }
+        }
+        if !share_deltas.is_empty() {
+            let mut stmt_share = tx.prepare_cached(
+                "INSERT INTO share_upload_stats (file_hash, uploaded_bytes) VALUES (?1, ?2)
+                 ON CONFLICT(file_hash) DO UPDATE SET
+                    uploaded_bytes = uploaded_bytes + excluded.uploaded_bytes",
+            )?;
+            for (hash, delta) in share_deltas {
+                if *delta > 0 {
+                    stmt_share.execute(params![hash.to_lowercase(), *delta as i64])?;
+                }
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     /// Totales subidos persistidos por hash de archivo (claves en minúsculas).
     pub fn list_share_uploaded_bytes(
         &self,
@@ -991,6 +1037,14 @@ impl Database {
 
     pub fn delete_media_item(&self, id: &str) -> Result<bool, CoreError> {
         media::delete_media_item(&self.conn, id)
+    }
+
+    pub fn delete_season_episodes(
+        &self,
+        media_id: &str,
+        season_number: u32,
+    ) -> Result<usize, CoreError> {
+        media::delete_season_episodes(&self.conn, media_id, season_number)
     }
 
     pub fn get_media_item(&self, id: &str) -> Result<Option<MediaItem>, CoreError> {

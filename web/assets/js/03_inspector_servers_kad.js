@@ -880,11 +880,11 @@ function renderServersView() {
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
             ${statusBadge}
             <div class="srv-row-actions">
-              <button type="button" class="srv-icon-btn" onclick="toggleServerEnabled('${safeAddr}', ${!enabled})" title="${enabled ? 'Deshabilitar' : 'Habilitar'}">${enabled ? '⏸' : '▶'}</button>
-              <button type="button" class="srv-icon-btn is-danger" onclick="deleteServerEntry('${safeAddr}', '${safeName}')" title="Eliminar">🗑</button>
+              <button type="button" class="srv-icon-btn" data-addr="${safeAddr}" data-enable="${!enabled}" onclick="toggleServerEnabled(this.dataset.addr, this.dataset.enable === 'true')" title="${enabled ? 'Deshabilitar' : 'Habilitar'}">${enabled ? '⏸' : '▶'}</button>
+              <button type="button" class="srv-icon-btn is-danger" data-addr="${safeAddr}" data-name="${safeName}" onclick="deleteServerEntry(this.dataset.addr, this.dataset.name)" title="Eliminar">🗑</button>
               ${isConnected
                 ? `<button type="button" class="btn btn-sm btn-danger" onclick="disconnectServer()">Desconectar</button>`
-                : `<button type="button" class="btn btn-sm btn-primary" onclick="connectServer('${safeAddr}')" ${!enabled ? 'disabled' : ''}>Conectar</button>`}
+                : `<button type="button" class="btn btn-sm btn-primary" data-addr="${safeAddr}" onclick="connectServer(this.dataset.addr)" ${!enabled ? 'disabled' : ''}>Conectar</button>`}
             </div>
           </div>
         </div>

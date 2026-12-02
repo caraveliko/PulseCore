@@ -10,8 +10,7 @@ pub fn upsert_servers(conn: &mut Connection, servers: &[Ed2kServer]) -> Result<u
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO ed2k_servers (
+        let mut stmt = tx.prepare_cached("INSERT INTO ed2k_servers (
                 address, ip, port, name, description, ping, preference, failed_count,
                 dyn_ip, version, filter_status, last_seen_unix_ms, created_at_unix_ms, updated_at_unix_ms
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
@@ -57,8 +56,7 @@ pub fn upsert_servers(conn: &mut Connection, servers: &[Ed2kServer]) -> Result<u
 }
 
 pub fn list_servers(conn: &Connection) -> Result<Vec<Ed2kServer>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT address, ip, port, name, description, ping, preference, failed_count,
+    let mut stmt = conn.prepare_cached("SELECT address, ip, port, name, description, ping, preference, failed_count,
                 dyn_ip, version, filter_status, last_seen_unix_ms, created_at_unix_ms, updated_at_unix_ms
          FROM ed2k_servers
          ORDER BY preference DESC, name ASC"

@@ -31,8 +31,7 @@ pub fn get_peer_credit(
     conn: &Connection,
     pubkey_hash: &str,
 ) -> Result<Option<PeerCredit>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT pubkey_hash, pubkey_hex, uploaded_bytes, downloaded_bytes, first_seen_unix_ms, last_seen_unix_ms
+    let mut stmt = conn.prepare_cached("SELECT pubkey_hash, pubkey_hex, uploaded_bytes, downloaded_bytes, first_seen_unix_ms, last_seen_unix_ms
          FROM peer_credits
          WHERE pubkey_hash = ?1",
     )?;
@@ -98,8 +97,7 @@ pub fn record_credit_download(
 }
 
 pub fn list_peer_credits(conn: &Connection, limit: usize) -> Result<Vec<PeerCredit>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT pubkey_hash, pubkey_hex, uploaded_bytes, downloaded_bytes, first_seen_unix_ms, last_seen_unix_ms
+    let mut stmt = conn.prepare_cached("SELECT pubkey_hash, pubkey_hex, uploaded_bytes, downloaded_bytes, first_seen_unix_ms, last_seen_unix_ms
          FROM peer_credits
          ORDER BY downloaded_bytes DESC
          LIMIT ?1",

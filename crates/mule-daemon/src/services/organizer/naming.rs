@@ -266,14 +266,52 @@ pub fn titles_match_strictly(
     false
 }
 
-/// Sanea caracteres de nombre de archivo prohibidos en sistemas de archivos Linux / Unix o reproductores estándar
+/// Sanea caracteres de nombre de archivo prohibidos en Windows (NTFS), Linux/Unix y reproductores estándar.
 pub fn sanitize_name(name: &str) -> String {
-    name.replace(':', " -")
+    let mut cleaned: String = name
+        .replace(':', " -")
         .replace(['/', '\\'], "-")
         .replace(['*', '?', '"', '<', '>'], "")
         .replace('|', "-")
-        .trim()
-        .to_string()
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    cleaned = cleaned.trim().trim_end_matches(['.', ' ']).to_string();
+    if is_windows_reserved_device_name(&cleaned) {
+        cleaned.push('_');
+    }
+    cleaned
+}
+
+/// Indica si un nombre coincide con un dispositivo reservado de Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1..9`, `LPT1..9`).
+fn is_windows_reserved_device_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name);
+    let upper = stem.to_ascii_uppercase();
+    matches!(
+        upper.as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    )
 }
 
 /// Perfil de compatibilidad de nombres de carpetas y metadatos para reproductores libres.
@@ -385,5 +423,20 @@ pub fn detect_quality_tag(filename: &str) -> &'static str {
         "720p"
     } else {
         "SD"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize_name;
+
+    #[test]
+    fn test_sanitize_name_portabilidad_ntfs_y_control() {
+        assert_eq!(sanitize_name("S.H.I.E.L.D... "), "S.H.I.E.L.D");
+        assert_eq!(sanitize_name("Title:\tTest\x00*?<>|/\\"), "Title -Test---");
+        assert_eq!(sanitize_name("CON"), "CON_");
+        assert_eq!(sanitize_name("nul"), "nul_");
+        assert_eq!(sanitize_name("COM1"), "COM1_");
+        assert_eq!(sanitize_name("Matrix"), "Matrix");
     }
 }

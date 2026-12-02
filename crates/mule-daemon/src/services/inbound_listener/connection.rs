@@ -449,8 +449,7 @@ impl InboundListenerService {
                 .map(|file_hash| (ps, file_hash, hello.client_id))
         });
 
-        if let Some((ps, file_hash, lowid)) = pending_cb {
-            let hello = callback_hello.as_ref().unwrap();
+        if let (Some((ps, file_hash, lowid)), Some(hello)) = (pending_cb, callback_hello.as_ref()) {
             let peer_info = mule_protocol::ed2k::Ed2kPeerInfo::from_hello(hello);
             let source_address = format!("lowid:{lowid}");
             tracing::info!(

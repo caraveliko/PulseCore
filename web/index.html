@@ -95,20 +95,20 @@
       <nav class="sidebar-nav-scroll">
         <div class="sidebar-group">
           <div class="sidebar-group-label">Principal</div>
-          <button type="button" class="sidebar-nav-btn active" data-shell-nav="media-library" onclick="navigateShell('media-library')" title="Filmoteca">
+          <button type="button" class="sidebar-nav-btn active" data-shell-nav="media-library" onclick="navigateShell('media-library')" data-tooltip="Filmoteca">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
             <span class="nav-label">Filmoteca</span>
           </button>
-          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-queue" onclick="navigateShell('media-queue')" title="Descargas">
+          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-queue" onclick="navigateShell('media-queue')" data-tooltip="Descargas">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg></span>
             <span class="nav-label">Descargas</span>
             <span id="nav-media-active-badge" class="nav-live-pill" style="display: none;">0</span>
           </button>
-          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-calendar" onclick="navigateShell('media-calendar')" title="Calendario de estrenos">
+          <button type="button" class="sidebar-nav-btn" data-shell-nav="media-calendar" onclick="navigateShell('media-calendar')" data-tooltip="Calendario de estrenos">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-calendar"></use></svg></span>
             <span class="nav-label">Calendario</span>
           </button>
-          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-settings" title="Opciones">
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-settings" data-tooltip="Opciones">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-settings"></use></svg></span>
             <span class="nav-label">Opciones</span>
           </button>
@@ -118,15 +118,15 @@
 
         <div class="sidebar-group sidebar-advanced-group">
           <div class="sidebar-group-label">Sistema y Red</div>
-          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-servers" title="Red P2P (eD2k, Kad e Híbrido)">
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-servers" data-tooltip="Red P2P (eD2k, Kad e Híbrido)">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg></span>
             <span class="nav-label">Red P2P</span>
           </button>
-          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-shares" title="Archivos compartidos">
+          <button type="button" class="sidebar-nav-btn nav-btn" data-tab="tab-shares" data-tooltip="Archivos compartidos">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg></span>
             <span class="nav-label">Compartidos</span>
           </button>
-          <button type="button" class="sidebar-nav-btn nav-btn" id="btn-header-logs" data-tab="tab-logs" title="Registro del daemon y consola en vivo">
+          <button type="button" class="sidebar-nav-btn nav-btn" id="btn-header-logs" data-tab="tab-logs" data-tooltip="Registro del daemon y consola en vivo">
             <span class="nav-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-terminal"></use></svg></span>
             <span class="nav-label">Registro</span>
           </button>
@@ -146,7 +146,7 @@
           </span>
         </button>
 
-        <label class="sidebar-mode-card" for="sidebar-advanced-toggle" title="Muestra u oculta las secciones técnicas de red y consola">
+        <label class="sidebar-mode-card" for="sidebar-advanced-toggle" data-tooltip="Modo avanzado (Red P2P, logs y extras)">
           <span class="sidebar-mode-rail-icon" aria-hidden="true">
             <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-sliders"></use></svg>
           </span>
@@ -158,12 +158,13 @@
         </label>
 
         <div class="sidebar-footer-actions">
-          <button type="button" class="btn btn-sm" id="btn-toggle-assistant" onclick="toggleAssistantDrawer()" aria-label="Ayuda y guía local" title="Guía local y ayuda interactiva">
+          <button type="button" class="btn btn-sm" id="btn-toggle-assistant" onclick="toggleAssistantDrawer()" aria-label="Ayuda y guía local" data-tooltip="Guía local y ayuda interactiva">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-help"></use></svg>
             <span class="sidebar-btn-text">Ayuda</span>
           </button>
-          <button type="button" class="btn btn-sm" id="btn-collapse-sidebar" onclick="toggleSidebarCollapsed()" title="Contraer o expandir barra lateral">
+          <button type="button" class="btn btn-sm" id="btn-collapse-sidebar" onclick="toggleSidebarCollapsed()" aria-label="Contraer o expandir barra lateral" data-tooltip="Contraer barra lateral">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-sidebar"></use></svg>
+            <span class="sidebar-btn-text">Contraer</span>
           </button>
         </div>
       </div>
@@ -515,54 +516,39 @@
         <!-- FILA 2: BARRA UNIFICADA DE FILTROS Y BÚSQUEDA -->
         <div id="media-filter-bar-wrap" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <!-- Tipo: Cápsula iconográfica -->
-            <div class="filter-group pill-dock pill-dock--icons" id="media-type-filters" role="group" aria-label="Filtrar por tipo de contenido">
-              <button type="button" class="filter-btn active" data-mtype="all" onclick="filterMediaByType('all')" aria-label="Todos los títulos" aria-pressed="true" title="Todos los títulos">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M8 5l2.5 2L13 5" />
-                  <rect x="3" y="7" width="13" height="9" rx="2" />
-                  <circle cx="16.5" cy="15.5" r="4.5" fill="var(--bg-surface-2)" />
-                  <circle cx="16.5" cy="13.7" r=".8" fill="currentColor" stroke="none" />
-                  <circle cx="16.5" cy="17.3" r=".8" fill="currentColor" stroke="none" />
-                  <circle cx="14.7" cy="15.5" r=".8" fill="currentColor" stroke="none" />
-                  <circle cx="18.3" cy="15.5" r=".8" fill="currentColor" stroke="none" />
-                </svg>
+            <!-- Pestañas rápidas visibles de Filmoteca -->
+            <div class="filter-group pill-dock pill-dock--quick" id="media-quick-filters" role="group" aria-label="Filtros rápidos de Filmoteca">
+              <button type="button" class="filter-btn active" data-mquick="all" onclick="applyQuickMediaFilter('all')" aria-pressed="true">
+                <span>Todos</span>
                 <span id="count-media-all" class="pill-dock-count">0</span>
               </button>
-              <button type="button" class="filter-btn" data-mtype="movie" onclick="filterMediaByType('movie')" aria-label="Películas" aria-pressed="false" title="Películas">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z" />
-                  <path d="m6.2 5.3 3.1 3.9" />
-                  <path d="m12.4 3.4 3.1 4" />
-                  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-                </svg>
+              <button type="button" class="filter-btn" data-mquick="movie" onclick="applyQuickMediaFilter('movie')" aria-pressed="false">
+                <span>Películas</span>
                 <span id="count-media-movie" class="pill-dock-count">0</span>
               </button>
-              <button type="button" class="filter-btn" data-mtype="tv" onclick="filterMediaByType('tv')" aria-label="Series" aria-pressed="false" title="Series">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="7" width="20" height="14" rx="2.5" />
-                  <path d="m17 2-5 5-5-5" />
-                  <path d="M7 12h6" />
-                  <path d="M7 16h4" />
-                  <circle cx="17.5" cy="14" r="1.2" fill="currentColor" stroke="none" />
-                </svg>
+              <button type="button" class="filter-btn" data-mquick="tv" onclick="applyQuickMediaFilter('tv')" aria-pressed="false">
+                <span>Series</span>
                 <span id="count-media-tv" class="pill-dock-count">0</span>
+              </button>
+              <button type="button" class="filter-btn" data-mquick="downloading" onclick="applyQuickMediaFilter('downloading')" aria-pressed="false">
+                <span>Descargando</span>
+                <span id="count-media-quick-downloading" class="pill-dock-count">0</span>
               </button>
             </div>
 
             <!-- Divisor sutil -->
             <div style="width: 1px; height: 18px; background: var(--border);"></div>
 
-            <!-- Selector desplegable único de estado -->
+            <!-- Selector desplegable secundario de estado -->
             <div class="dl-status-dropdown" id="media-status-dropdown">
-              <button type="button" class="dl-status-trigger" id="media-status-trigger" onclick="toggleMediaStatusDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+              <button type="button" class="dl-status-trigger" id="media-status-trigger" onclick="toggleMediaStatusDropdown(event)" aria-haspopup="listbox" aria-expanded="false" title="Filtrar por estado específico">
                 <span class="dl-status-dot" id="media-status-dot"></span>
-                <span class="dl-status-label" id="media-status-label">Todos</span>
+                <span class="dl-status-label" id="media-status-label">Estado</span>
                 <span class="dl-status-count" id="media-status-count">0</span>
                 <svg class="dl-status-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
               <div class="filter-group dl-status-menu" id="media-status-filters" role="listbox">
-                <button type="button" class="filter-btn active" data-mstatus="all" onclick="filterMediaByStatus('all')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: var(--primary);"></span>Todos</span></button>
+                <button type="button" class="filter-btn active" data-mstatus="all" onclick="filterMediaByStatus('all')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: var(--primary);"></span>Todos los estados</span></button>
                 <button type="button" class="filter-btn" data-mstatus="completed" onclick="filterMediaByStatus('completed')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #34d399;"></span>En biblioteca</span> <span id="count-media-completed">(0)</span></button>
                 <button type="button" class="filter-btn" data-mstatus="downloading" onclick="filterMediaByStatus('downloading')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #38bdf8;"></span>Descargando</span> <span id="count-media-downloading">(0)</span></button>
                 <button type="button" class="filter-btn" data-mstatus="wanted" onclick="filterMediaByStatus('wanted')"><span class="dl-opt-main"><span class="dl-opt-dot" style="background: #fbbf24;"></span>Buscadas</span> <span id="count-media-wanted">(0)</span></button>
@@ -952,6 +938,10 @@
             <span class="calendar-nav-sub">Fechas de estreno y descargas automáticas programadas</span>
           </div>
           <div class="calendar-nav-actions">
+            <div class="opt-mode-segmented calendar-view-switch" role="group" aria-label="Modo de vista del calendario">
+              <button type="button" class="opt-mode-btn active" id="btn-cal-view-list" onclick="setCalendarViewMode('list')">Lista</button>
+              <button type="button" class="opt-mode-btn" id="btn-cal-view-grid" onclick="setCalendarViewMode('grid')">Mes</button>
+            </div>
             <button type="button" class="btn btn-sm" onclick="resetCalendarToCurrentMonth()">Hoy</button>
             <button type="button" class="btn btn-sm calendar-nav-btn" onclick="changeCalendarMonth(1)" aria-label="Mes siguiente" title="Mes siguiente"><span class="calendar-nav-label">Mes siguiente </span>▶</button>
           </div>
@@ -1222,11 +1212,7 @@
     <section id="tab-settings" class="view-panel" data-opt-view="essential">
       <!-- Cabecera Unificada con Buscador, Vista Esencial/Avanzada y Guardado -->
       <div class="settings-header-bar">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div>
-            <h2 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #fff;">Opciones</h2>
-            <div style="font-size: 0.74rem; color: var(--text-muted); line-height: 1.15;">Almacenamiento, red P2P, automatización multimedia y seguridad</div>
-          </div>
+        <div class="settings-header-status" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           <span id="pref-unsaved-badge" class="badge badge-completing" style="display: none;">● Cambios sin guardar</span>
           <span id="pref-saved-badge" class="badge badge-completed" style="display: none;">✓ Opciones guardadas</span>
           <span id="pref-docker-env-badge" class="badge" style="display: none; background: rgba(36, 150, 237, 0.16); color: #60a5fa; border: 1px solid rgba(36, 150, 237, 0.4);">🐳 Docker</span>
@@ -1243,9 +1229,9 @@
             <button type="button" class="opt-mode-btn" data-opt-mode="advanced" onclick="setOptionsViewMode('advanced')">Avanzado</button>
           </div>
 
-          <button class="btn btn-primary" id="btn-save-preferences" onclick="savePreferences()" style="padding: 7px 18px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px;">
+          <button class="btn btn-primary btn-save-prefs" id="btn-save-preferences" onclick="savePreferences()" disabled aria-disabled="true" style="padding: 7px 18px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-            <span>Guardar Opciones</span>
+            <span class="btn-save-prefs-label">Guardar Opciones</span>
           </button>
         </div>
       </div>
@@ -1339,7 +1325,7 @@
               <div class="opt-row-stack">
                 <div class="opt-row-title">Carpeta de descargas completadas</div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <input type="text" class="form-control" id="pref-download-dir" placeholder="Ej. /home/usuario/Descargas o D:\Descargas" style="flex: 1;">
+                  <input type="text" class="form-control opt-path-input" id="pref-download-dir" placeholder="Ej. /home/usuario/Descargas o D:\Descargas" style="flex: 1;">
                   <button type="button" class="btn btn-sm" onclick="openFolderBrowser('pref-download-dir', 'Carpeta de descargas completadas')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta de descargas" style="padding: 7px 11px; flex-shrink: 0;">📂</button>
                 </div>
                 <div class="opt-row-desc">Destino donde se guardan los archivos terminados y verificados.</div>
@@ -1347,7 +1333,7 @@
               <div class="opt-row-stack">
                 <div class="opt-row-title">Carpeta de archivos temporales</div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <input type="text" class="form-control" id="pref-temp-dir" placeholder="Ej. /home/usuario/.mule/temp" style="flex: 1;">
+                  <input type="text" class="form-control opt-path-input" id="pref-temp-dir" placeholder="Ej. /home/usuario/.mule/temp" style="flex: 1;">
                   <button type="button" class="btn btn-sm" onclick="openFolderBrowser('pref-temp-dir', 'Carpeta de archivos temporales')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta temporal" style="padding: 7px 11px; flex-shrink: 0;">📂</button>
                 </div>
                 <div class="opt-row-desc">Almacena las descargas en curso (.part). Recomendado en un SSD rápido.</div>
@@ -1387,7 +1373,7 @@
               <div class="opt-row-stack">
                 <div class="opt-row-title" id="lbl-nas-root-dir">Carpeta principal de tu Mediateca</div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <input type="text" class="form-control" id="pref-nas-root-dir" placeholder="Ej. /mnt/hdd/Multimedia o D:\Media" style="flex: 1;">
+                  <input type="text" class="form-control opt-path-input" id="pref-nas-root-dir" placeholder="Ej. /mnt/hdd/Multimedia o D:\Media" style="flex: 1;">
                   <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-nas-root-dir', 'Carpeta principal de tu Mediateca')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta principal de Mediateca">
                     <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
                   </button>
@@ -1418,7 +1404,7 @@
                   <div>
                     <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Películas (opcional)</div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                      <input type="text" class="form-control" id="pref-movies-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
+                      <input type="text" class="form-control opt-path-input" id="pref-movies-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
                       <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-movies-dir', 'Carpeta específica de Películas')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Películas">
                         <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
                       </button>
@@ -1427,7 +1413,7 @@
                   <div>
                     <div class="opt-row-title" style="margin-bottom: 5px;">Carpeta específica de Series (opcional)</div>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                      <input type="text" class="form-control" id="pref-series-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
+                      <input type="text" class="form-control opt-path-input" id="pref-series-dir" placeholder="Autodetectada dentro de la mediateca" style="flex: 1;">
                       <button type="button" class="btn btn-secondary btn-sm lib-folder-btn" onclick="openFolderBrowser('pref-series-dir', 'Carpeta específica de Series')" title="Abrir explorador de carpetas" aria-label="Examinar carpeta Series">
                         <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
                       </button>
@@ -3323,9 +3309,14 @@
           <!-- VISTA ESPECÍFICA DE SERIE DE TV (PESTAÑAS DE TEMPORADAS Y TARJETAS DE EPISODIOS 1080P) -->
           <div id="series-episodes-table-wrap" style="display: none;">
             <div class="season-tabs-bar">
-              <div class="season-tabs-list" id="series-season-tabs"></div>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                <span id="series-season-summary" style="font-size: 0.8rem; color: var(--text-muted); margin-right: 6px;"></span>
+              <div class="season-rail-wrap">
+                <button type="button" class="season-rail-nav" id="season-rail-prev" onclick="scrollSeasonRail(-260)" title="Temporadas anteriores" aria-label="Temporadas anteriores">‹</button>
+                <div class="season-tabs-list" id="series-season-tabs"></div>
+                <button type="button" class="season-rail-nav" id="season-rail-next" onclick="scrollSeasonRail(260)" title="Siguientes temporadas" aria-label="Siguientes temporadas">›</button>
+              </div>
+              <div class="season-controls-right">
+                <span id="series-season-summary" style="font-size: 0.8rem; color: var(--text-muted); margin-right: 4px;"></span>
+                <select id="series-season-jump" class="form-control season-jump-select" style="display: none;" onchange="selectSeriesSeason(Number(this.value))" title="Saltar a temporada"></select>
                 <select id="series-episode-filter" class="form-control" style="width: auto; padding: 5px 10px; font-size: 0.8rem;" onchange="renderCurrentSeriesSeason()">
                   <option value="all">Todos los capítulos</option>
                   <option value="completed">🟢 Solo completados</option>

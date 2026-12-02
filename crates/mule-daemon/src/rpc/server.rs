@@ -31,6 +31,23 @@ const NO_CACHE_CONTROL: &str = "no-cache, no-store, must-revalidate";
 /// Política de caché para recursos gráficos y manifiesto estático en `/assets/`.
 const STATIC_ASSET_CACHE_CONTROL: &str = "public, max-age=86400, must-revalidate";
 
+/// Tamaño máximo permitido por mensaje y trama WebSocket (2 MiB) para evitar agotamiento de memoria.
+const MAX_WS_MESSAGE_BYTES: usize = 2 * 1024 * 1024;
+
+/// Política de seguridad de contenidos (CSP) para la interfaz web embebida.
+const CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+
+/// Compara dos secretos en tiempo constante para evitar ataques de temporización sobre tokens.
+pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
+    let (ab, bb) = (a.as_bytes(), b.as_bytes());
+    ab.len() == bb.len()
+        && ab
+            .iter()
+            .zip(bb.iter())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
 /// Dirección IP del cliente propagada por el guardia de seguridad de plano de control.
 #[derive(Clone, Copy)]
 pub(crate) struct ClientIp(pub(crate) IpAddr);
@@ -163,10 +180,10 @@ pub fn is_allowed_host_header(host_header: &str) -> bool {
 /// provenga de la interfaz local/LAN y no de un sitio web externo malicioso (CSRF / CSWSH).
 pub fn is_allowed_origin_header(origin_header: &str) -> bool {
     let origin = origin_header.trim();
-    if origin.is_empty() || origin.starts_with("file://") {
+    if origin.is_empty() {
         return true;
     }
-    if origin == "null" {
+    if origin == "null" || origin.starts_with("file://") {
         return false;
     }
     let without_scheme = origin
@@ -254,6 +271,10 @@ async fn control_plane_security_guard(mut req: Request, next: Next) -> impl Into
     headers.insert(
         header::REFERRER_POLICY,
         header::HeaderValue::from_static("no-referrer"),
+    );
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        header::HeaderValue::from_static(CONTENT_SECURITY_POLICY),
     );
     resp
 }
@@ -380,7 +401,7 @@ async fn handle_http_rpc(
     {
         auth_hdr
             .strip_prefix("Bearer ")
-            .map(|t| t.trim() == expected)
+            .map(|t| constant_time_eq(t.trim(), expected))
             .unwrap_or(false)
     } else {
         // Sin contraseña de WebUI o desde loopback local se permite directamente;
@@ -440,7 +461,9 @@ async fn session_config_js(State(state): State<AppState>, req: Request) -> impl 
 }
 
 async fn ws_handler(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl IntoResponse {
-    ws.on_upgrade(|socket| handle_socket(socket, state))
+    ws.max_message_size(MAX_WS_MESSAGE_BYTES)
+        .max_frame_size(MAX_WS_MESSAGE_BYTES)
+        .on_upgrade(|socket| handle_socket(socket, state))
 }
 
 /// Asocia el nombre de un método de notificación con su tema (topic) de suscripción,

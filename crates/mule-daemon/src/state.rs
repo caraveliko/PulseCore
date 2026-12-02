@@ -22,6 +22,9 @@ use crate::services::DaemonEvent;
 /// (eMule lee la lista en directo en cada promoción; aquí una instantánea de
 /// ~15 s es suficiente, los archivos compartidos rara vez cambian).
 const SHARED_HASH_REFRESH_TICKS: u64 = 15;
+/// Número de pulsos de `statsTick` (de 2 s cada uno) entre vuelcos agrupados a
+/// SQLite para acumulados históricos y estadísticas por archivo (10 s).
+const STATS_PERSIST_INTERVAL_TICKS: u64 = 5;
 /// Clave de ajuste persistido para el hash de la contraseña opcional de la WebUI.
 pub const SETTING_WEBUI_PASSWORD_HASH: &str = "webui_password_hash";
 /// Prefijo de sal estático para derivar el hash robusto de la contraseña de la WebUI mediante SHA-256.
@@ -622,43 +625,76 @@ impl AppState {
                 interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
                 let mut last_session_dl = 0u64;
                 let mut last_session_ul = 0u64;
-                // Totales por archivo ya persistidos — el delta escrito en
-                // cada pulso solo cubre los bytes enviados desde entonces.
+                // Totales por archivo ya vistos — los deltas pendientes se
+                // agrupan y persisten en una única transacción cada
+                // `STATS_PERSIST_INTERVAL_TICKS` pulsos.
                 let mut last_file_totals = stats_uploads.per_file_uploaded_bytes();
+                let mut pending_share_deltas: std::collections::HashMap<String, u64> =
+                    std::collections::HashMap::new();
+                let mut pending_lifetime_dl = false;
+                let mut pending_lifetime_ul = false;
+                let mut persist_tick_counter: u64 = 0;
                 loop {
                     interval.tick().await;
+                    persist_tick_counter = persist_tick_counter.wrapping_add(1);
+                    let should_persist =
+                        persist_tick_counter.is_multiple_of(STATS_PERSIST_INTERVAL_TICKS);
                     let has_ws_clients = stats_ws_clients.load(Ordering::Relaxed) > 0;
+                    if !has_ws_clients && !should_persist {
+                        continue;
+                    }
                     let session_uploaded_bytes = stats_uploads.total_uploaded_bytes();
+                    let d_ul = session_uploaded_bytes.saturating_sub(last_session_ul);
+                    if d_ul > 0 {
+                        stats_lifetime_ul.fetch_add(d_ul, Ordering::SeqCst);
+                        pending_lifetime_ul = true;
+                        last_session_ul = session_uploaded_bytes;
+                    }
+                    let file_totals = stats_uploads.per_file_uploaded_bytes();
+                    for (hash, total) in &file_totals {
+                        let prev = last_file_totals.get(hash.as_str()).copied().unwrap_or(0);
+                        let d = total.saturating_sub(prev);
+                        if d > 0 {
+                            *pending_share_deltas.entry(hash.clone()).or_insert(0) += d;
+                        }
+                    }
+                    last_file_totals = file_totals;
+
                     let (download_bps, downloads_active, session_downloaded_bytes) = {
                         let mut dl = stats_downloads.lock().await;
                         // Acumulado «desde la instalación»: sumamos el delta
                         // de sesión transcurrido desde el último pulso (solo cuentan
                         // los deltas positivos — el descarte de partes
-                        // corruptas no resta nada al total) y luego se
-                        // persiste; de lo contrario, una caída perdería el delta actual.
+                        // corruptas no resta nada al total) y lo volcamos por lotes.
                         let session_dl = dl.session_downloaded_bytes();
                         let d_dl = session_dl.saturating_sub(last_session_dl);
-                        let d_ul = session_uploaded_bytes.saturating_sub(last_session_ul);
-                        if d_dl > 0 || d_ul > 0 {
-                            let lt_dl = stats_lifetime_dl.fetch_add(d_dl, Ordering::SeqCst) + d_dl;
-                            let lt_ul = stats_lifetime_ul.fetch_add(d_ul, Ordering::SeqCst) + d_ul;
-                            let _ = dl.set_setting("lifetime_downloaded_bytes", &lt_dl.to_string());
-                            let _ = dl.set_setting("lifetime_uploaded_bytes", &lt_ul.to_string());
+                        if d_dl > 0 {
+                            stats_lifetime_dl.fetch_add(d_dl, Ordering::SeqCst);
+                            pending_lifetime_dl = true;
+                            last_session_dl = session_dl;
                         }
-                        last_session_dl = session_dl;
-                        last_session_ul = session_uploaded_bytes;
-                        // Persiste los deltas de subida por archivo en
-                        // `share_upload_stats` (misma cadencia que los acumulados
-                        // históricos — una caída solo pierde un pulso).
-                        let file_totals = stats_uploads.per_file_uploaded_bytes();
-                        for (hash, total) in &file_totals {
-                            let prev = last_file_totals.get(hash.as_str()).copied().unwrap_or(0);
-                            let d = total.saturating_sub(prev);
-                            if d > 0 {
-                                let _ = dl.add_share_uploaded_bytes(hash, d);
+                        if should_persist
+                            && (pending_lifetime_dl
+                                || pending_lifetime_ul
+                                || !pending_share_deltas.is_empty())
+                        {
+                            let lt_dl = pending_lifetime_dl
+                                .then(|| stats_lifetime_dl.load(Ordering::SeqCst));
+                            let lt_ul = pending_lifetime_ul
+                                .then(|| stats_lifetime_ul.load(Ordering::SeqCst));
+                            let share_refs: Vec<(&str, u64)> = pending_share_deltas
+                                .iter()
+                                .map(|(h, d)| (h.as_str(), *d))
+                                .collect();
+                            if dl
+                                .persist_stats_deltas(lt_dl, lt_ul, &share_refs)
+                                .is_ok()
+                            {
+                                pending_lifetime_dl = false;
+                                pending_lifetime_ul = false;
+                                pending_share_deltas.clear();
                             }
                         }
-                        last_file_totals = file_totals;
                         if !has_ws_clients {
                             continue;
                         }

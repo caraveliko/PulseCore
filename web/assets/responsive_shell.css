@@ -378,6 +378,7 @@ body.sidebar-collapsed .app-sidebar .sidebar-footer-actions .btn {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .topbar-mobile-brand {
@@ -395,6 +396,7 @@ body.sidebar-collapsed .app-sidebar .sidebar-footer-actions .btn {
 .topbar-view-meta {
   display: flex;
   flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -403,18 +405,30 @@ body.sidebar-collapsed .app-sidebar .sidebar-footer-actions .btn {
   font-size: clamp(0.95rem, 1.2vw, 1.08rem);
   font-weight: 700;
   color: var(--text);
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .topbar-view-sub {
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  font-size: 0.77rem;
+  line-height: 1.35;
+  padding-bottom: 1px;
+  color: rgba(226, 232, 240, 0.8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+:root[data-atmosphere="daylight"] .topbar-view-sub {
+  color: #475569;
+}
+
+/* En Opciones ocultamos + Añadir para no competir con Guardar Opciones */
+body[data-shell-route="tab-settings"] .topbar-cta-divider,
+body[data-shell-route="tab-settings"] .topbar-add-split {
+  display: none !important;
 }
 
 .topbar-right {
@@ -3652,11 +3666,7 @@ body.sidebar-collapsed .sidebar-footer .smart-status-speeds {
     background: rgba(248, 250, 252, 0.97) !important;
   }
 
-  /* Cabecera de Opciones limpia y buscador a ancho completo en móvil */
-  #tab-settings .settings-header-bar > div:first-child > div:first-child {
-    display: none;
-  }
-
+  /* Buscador a ancho completo en móvil */
   #tab-settings .settings-header-controls {
     width: 100%;
   }
@@ -4033,4 +4043,224 @@ body.sidebar-collapsed .sidebar-footer .smart-status-speeds {
   flex-direction: column;
   gap: 10px;
   margin-top: 10px;
+}
+
+/* ==========================================================================
+   20. TOOLTIPS DE BARRA LATERAL, PILLS DE FILMOTECA Y CUADRÍCULA MENSUAL
+   ========================================================================== */
+
+.sidebar-floating-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(var(--primary-rgb), 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  opacity: 0;
+  transition: opacity 0.1s ease, transform 0.1s ease;
+}
+
+.sidebar-floating-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+:root[data-atmosphere="daylight"] .sidebar-floating-tooltip {
+  color: #0f172a;
+  background: rgba(248, 250, 252, 0.98);
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+}
+
+.pill-dock--quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pill-dock--quick .filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.pill-dock--quick .filter-btn.active {
+  background: rgba(var(--primary-rgb), 0.18);
+  border-color: rgba(var(--primary-rgb), 0.55);
+  color: #f8fafc;
+}
+
+:root[data-atmosphere="daylight"] .pill-dock--quick .filter-btn.active {
+  color: #0f172a;
+}
+
+.calendar-view-switch {
+  margin-right: 4px;
+}
+
+.calendar-month-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+}
+
+.calendar-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 720px;
+}
+
+.calendar-grid-weekday {
+  padding: 10px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #b6c3d6;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  text-align: center;
+}
+
+.calendar-grid-weekday:nth-child(7) {
+  border-right: none;
+}
+
+.calendar-grid-cell {
+  min-height: 118px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.calendar-grid-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.calendar-grid-cell:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.calendar-grid-cell.is-outside {
+  opacity: 0.4;
+}
+
+.calendar-grid-cell.is-today {
+  background: rgba(var(--primary-rgb), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), 0.45);
+}
+
+.calendar-grid-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.calendar-grid-day-num {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.calendar-grid-today-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-fg, #041315);
+}
+
+.calendar-grid-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.calendar-grid-chip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid #94a3b8;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text);
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.calendar-grid-chip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-1px);
+}
+
+.calendar-grid-chip.is-completed {
+  border-left-color: #34d399;
+}
+
+.calendar-grid-chip.is-downloading {
+  border-left-color: #38bdf8;
+}
+
+.calendar-grid-chip.is-wanted {
+  border-left-color: #fbbf24;
+}
+
+.calendar-grid-chip.is-upcoming {
+  border-left-color: #fb923c;
+}
+
+.calendar-grid-chip-code {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.calendar-grid-chip-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+:root[data-atmosphere="daylight"] .calendar-grid-weekday {
+  color: #475569;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+:root[data-atmosphere="daylight"] .calendar-grid-chip {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.1);
 }

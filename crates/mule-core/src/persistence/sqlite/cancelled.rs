@@ -50,7 +50,7 @@ pub fn is_cancelled_masked(
 /// Todas las semillas distintas presentes — `is_cancelled_file` debe probar cada semilla
 /// (los archivos importados conservan su propio `m_dwCancelledFilesSeed`).
 pub fn distinct_seeds(conn: &Connection) -> Result<Vec<u32>, CoreError> {
-    let mut stmt = conn.prepare("SELECT DISTINCT seed FROM cancelled_files")?;
+    let mut stmt = conn.prepare_cached("SELECT DISTINCT seed FROM cancelled_files")?;
     let rows = stmt.query_map([], |r| r.get::<_, i64>(0))?;
     let mut out = Vec::new();
     for row in rows {

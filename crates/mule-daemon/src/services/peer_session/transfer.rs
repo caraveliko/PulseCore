@@ -1107,41 +1107,18 @@ pub(crate) async fn run_transfer_loop(
                                     flush_download_credit(downloads, sui, &mut credit_pending_bytes).await;
                                 }
 
-                                // Las E/S de `inject_range_brief` (pwrite
-                                // `.part` + transacción SQLite) son
-                                // síncronas: delegadas al grupo de hilos
-                                // bloqueante de Tokio para no congelar
-                                // el ejecutor bajo presión de disco.
-                                let (is_complete, injected_dl) = {
-                                    let downloads = Arc::clone(downloads);
-                                    let file_hash = file_hash_str.to_string();
-                                    let sender = address_str.to_string();
-                                    tokio::task::spawn_blocking(move || {
-                                        let mut dl_svc = downloads.blocking_lock();
-                                        let Some(dl_id) = dl_svc.id_by_ed2k_hash(&file_hash) else {
-                                            return (false, None);
-                                        };
-                                                let done = match dl_svc.inject_range_brief(
-                                                    &dl_id,
-                                                    part_start,
-                                                    &part_data,
-                                                    Some(&sender),
-                                                ) {
-                                                    Ok(snap) => {
-                                                        let s = snap.status.to_lowercase();
-                                                        s == "verifying"
-                                                            || s == "completed"
-                                                            || s == "failed"
-                                                            || s == "removed"
-                                                            || snap.progress >= 1.0
-                                                    }
-                                                    Err(_) => false,
-                                                };
-                                        (done, Some(dl_id))
-                                    })
-                                    .await
-                                    .unwrap_or_default()
-                                };
+                                // Las E/S de `inject_range_brief_deferred` (pwrite `.part`
+                                // + transacción SQLite) y el hashing MD4 de parte completada
+                                // se delegan al grupo bloqueante de Tokio; el hashing MD4
+                                // se ejecuta fuera del mutex global de `DownloadService`.
+                                let (is_complete, injected_dl) = inject_range_offloaded(
+                                    downloads,
+                                    file_hash_str.to_string(),
+                                    part_start,
+                                    part_data,
+                                    address_str.to_string(),
+                                )
+                                .await;
                                 if let Some(dl_id) = injected_dl {
                                     if apply_corruption_bans(
                                         inner,
@@ -1183,23 +1160,15 @@ pub(crate) async fn run_transfer_loop(
                                     ).await;
                                 }
 
-                                if last_dl_progress_log.elapsed() >= Duration::from_secs(10) {
-                                    last_dl_progress_log = std::time::Instant::now();
-                                    let dl_svc = downloads.lock().await;
-                                    if let Some(dl) = dl_svc.find_by_ed2k_hash(file_hash_str) {
-                                        let peer_bps = inner.lock().await.sessions.get(address_str).map(|s| s.snapshot.transfer_rate_bps).unwrap_or(0);
-                                        tracing::debug!(
-                                            "[DL_PROGRESS] File '{}' ({:.1}% - {:.1}/{:.1} MB) | Total Rate: {:.1} KB/s (Peer: {:.1} KB/s) | Active peer: {}",
-                                            dl.file_name,
-                                            dl.progress * 100.0,
-                                            dl.received_bytes as f64 / (1024.0 * 1024.0),
-                                            dl.total_bytes as f64 / (1024.0 * 1024.0),
-                                            dl.download_rate_bps as f64 / 1024.0,
-                                            peer_bps as f64 / 1024.0,
-                                            log_peer_addr(target_addr)
-                                        );
-                                    }
-                                }
+                                log_dl_progress_if_enabled(
+                                    &mut last_dl_progress_log,
+                                    downloads,
+                                    inner,
+                                    file_hash_str,
+                                    address_str,
+                                    target_addr,
+                                )
+                                .await;
                             } else if (packet.protocol == PR_EMULE || packet.protocol == PR_ED2K || packet.protocol == PR_EMULE_COMPRESSED)
                                 && (packet.opcode == OP_COMPRESSEDPART || packet.opcode == OP_COMPRESSEDPART_I64)
                             {
@@ -1306,41 +1275,17 @@ pub(crate) async fn run_transfer_loop(
                                         let write_at = pending[pi].recv_to;
                                         // Mismo desvío que en la ruta no
                                         // comprimida: E/S síncronas en el
-                                        // grupo bloqueante de Tokio (`decomp_out` se
+                                        // grupo bloqueante de Tokio y hashing MD4
+                                        // fuera del mutex global (`decomp_out` se
                                         // copia — búfer zlib reutilizado).
-                                        let (is_complete, injected_dl) = {
-                                            let downloads = Arc::clone(downloads);
-                                            let file_hash = file_hash_str.to_string();
-                                            let sender = address_str.to_string();
-                                            let chunk = decomp_out[..usable].to_vec();
-                                            tokio::task::spawn_blocking(move || {
-                                                let mut dl_svc = downloads.blocking_lock();
-                                                let Some(dl_id) =
-                                                    dl_svc.id_by_ed2k_hash(&file_hash)
-                                                else {
-                                                    return (false, None);
-                                                };
-                                                let done = match dl_svc.inject_range_brief(
-                                                    &dl_id,
-                                                    write_at,
-                                                    &chunk,
-                                                    Some(&sender),
-                                                ) {
-                                                    Ok(snap) => {
-                                                        let s = snap.status.to_lowercase();
-                                                        s == "verifying"
-                                                            || s == "completed"
-                                                            || s == "failed"
-                                                            || s == "removed"
-                                                            || snap.progress >= 1.0
-                                                    }
-                                                    Err(_) => false,
-                                                };
-                                                (done, Some(dl_id))
-                                            })
-                                            .await
-                                            .unwrap_or_default()
-                                        };
+                                        let (is_complete, injected_dl) = inject_range_offloaded(
+                                            downloads,
+                                            file_hash_str.to_string(),
+                                            write_at,
+                                            bytes::Bytes::copy_from_slice(&decomp_out[..usable]),
+                                            address_str.to_string(),
+                                        )
+                                        .await;
                                         if let Some(dl_id) = injected_dl {
                                             if apply_corruption_bans(
                                                 inner,
@@ -1452,23 +1397,15 @@ pub(crate) async fn run_transfer_loop(
                                     ).await;
                                 }
 
-                                if last_dl_progress_log.elapsed() >= Duration::from_secs(10) {
-                                    last_dl_progress_log = std::time::Instant::now();
-                                    let dl_svc = downloads.lock().await;
-                                    if let Some(dl) = dl_svc.find_by_ed2k_hash(file_hash_str) {
-                                        let peer_bps = inner.lock().await.sessions.get(address_str).map(|s| s.snapshot.transfer_rate_bps).unwrap_or(0);
-                                        tracing::debug!(
-                                            "[DL_PROGRESS] File '{}' ({:.1}% - {:.1}/{:.1} MB) | Total Rate: {:.1} KB/s (Peer: {:.1} KB/s) | Active peer: {}",
-                                            dl.file_name,
-                                            dl.progress * 100.0,
-                                            dl.received_bytes as f64 / (1024.0 * 1024.0),
-                                            dl.total_bytes as f64 / (1024.0 * 1024.0),
-                                            dl.download_rate_bps as f64 / 1024.0,
-                                            peer_bps as f64 / 1024.0,
-                                            log_peer_addr(target_addr)
-                                        );
-                                    }
-                                }
+                                log_dl_progress_if_enabled(
+                                    &mut last_dl_progress_log,
+                                    downloads,
+                                    inner,
+                                    file_hash_str,
+                                    address_str,
+                                    target_addr,
+                                )
+                                .await;
                             } else if (packet.protocol == PR_ED2K || packet.protocol == PR_EMULE) && packet.opcode == OP_END_OF_DOWNLOAD {
                                 info!("Peer {} sent OP_END_OF_DOWNLOAD", log_peer_addr(target_addr));
                                 break;
@@ -1679,6 +1616,99 @@ pub(crate) async fn run_transfer_loop(
     flush_download_credit(downloads, sui, &mut credit_pending_bytes).await;
 
     Ok(total_received)
+}
+
+/// Cadencia mínima entre registros de diagnóstico `[DL_PROGRESS]` por par.
+const DL_PROGRESS_LOG_INTERVAL: Duration = Duration::from_secs(10);
+
+/// Registra el progreso de la descarga solo si el nivel `DEBUG` está activo y
+/// ha transcurrido [`DL_PROGRESS_LOG_INTERVAL`], evitando bloquear `downloads`
+/// e `inner` en producción cuando el nivel es `INFO`/`WARN`.
+async fn log_dl_progress_if_enabled(
+    last_log: &mut std::time::Instant,
+    downloads: &Arc<Mutex<DownloadService>>,
+    inner: &Arc<Mutex<SwarmInnerState>>,
+    file_hash_str: &str,
+    address_str: &str,
+    target_addr: SocketAddr,
+) {
+    if !tracing::enabled!(tracing::Level::DEBUG) || last_log.elapsed() < DL_PROGRESS_LOG_INTERVAL {
+        return;
+    }
+    *last_log = std::time::Instant::now();
+    let dl_info = {
+        let dl_svc = downloads.lock().await;
+        dl_svc.find_by_ed2k_hash(file_hash_str).map(|dl| {
+            (
+                dl.file_name,
+                dl.progress,
+                dl.received_bytes,
+                dl.total_bytes,
+                dl.download_rate_bps,
+            )
+        })
+    };
+    if let Some((file_name, progress, received_bytes, total_bytes, download_rate_bps)) = dl_info {
+        let peer_bps = inner
+            .lock()
+            .await
+            .sessions
+            .get(address_str)
+            .map(|s| s.snapshot.transfer_rate_bps)
+            .unwrap_or(0);
+        tracing::debug!(
+            "[DL_PROGRESS] File '{}' ({:.1}% - {:.1}/{:.1} MB) | Total Rate: {:.1} KB/s (Peer: {:.1} KB/s) | Active peer: {}",
+            file_name,
+            progress * 100.0,
+            received_bytes as f64 / (1024.0 * 1024.0),
+            total_bytes as f64 / (1024.0 * 1024.0),
+            download_rate_bps as f64 / 1024.0,
+            peer_bps as f64 / 1024.0,
+            log_peer_addr(target_addr)
+        );
+    }
+}
+
+fn snapshot_is_terminal_or_done(snap: &crate::services::downloads::types::DownloadSnapshot) -> bool {
+    let s = snap.status.to_lowercase();
+    s == "verifying" || s == "completed" || s == "failed" || s == "removed" || snap.progress >= 1.0
+}
+
+/// Inyecta un bloque recibido en el grupo bloqueante de Tokio y descarga el
+/// hashing MD4 (9,28 MiB) de cualquier parte completada **fuera** del mutex
+/// global de `DownloadService`.
+async fn inject_range_offloaded(
+    downloads: &Arc<Mutex<DownloadService>>,
+    file_hash: String,
+    offset: u64,
+    data: bytes::Bytes,
+    sender: String,
+) -> (bool, Option<uuid::Uuid>) {
+    let downloads = Arc::clone(downloads);
+    tokio::task::spawn_blocking(move || {
+        let (dl_id, mut done, pending) = {
+            let mut dl_svc = downloads.blocking_lock();
+            let Some(dl_id) = dl_svc.id_by_ed2k_hash(&file_hash) else {
+                return (false, None);
+            };
+            match dl_svc.inject_range_brief_deferred(&dl_id, offset, &data, Some(&sender)) {
+                Ok((snap, pending)) => (dl_id, snapshot_is_terminal_or_done(&snap), pending),
+                Err(_) => return (false, Some(dl_id)),
+            }
+        };
+
+        if let Some(pending) = pending {
+            let outcome = crate::services::downloads::operations::verify_pending_part(pending);
+            let mut dl_svc = downloads.blocking_lock();
+            if let Ok(Some(snap)) = dl_svc.apply_part_verification_outcome(outcome) {
+                done = snapshot_is_terminal_or_done(&snap);
+            }
+        }
+
+        (done, Some(dl_id))
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// Umbral de lote para la contabilidad de créditos de eMule (8 MiB) — acota cuántas actualizaciones

@@ -60,10 +60,49 @@ function updateMediaCounters() {
   setBadge('count-media-all', total);
   setBadge('count-media-movie', movies);
   setBadge('count-media-tv', tv);
+  setBadge('count-media-quick-downloading', downloading);
   setEl('count-media-completed', completed);
   setEl('count-media-downloading', downloading);
   setEl('count-media-wanted', wanted);
   setEl('count-media-unreleased', unreleased);
+}
+
+/**
+ * Sincroniza el estado activo de las pestañas rápidas de Filmoteca.
+ */
+function syncQuickMediaFilterPills() {
+  let activePreset = '';
+  if (currentMediaStatusFilter === 'downloading' && currentMediaTypeFilter === 'all') {
+    activePreset = 'downloading';
+  } else if (currentMediaStatusFilter === 'all') {
+    activePreset = currentMediaTypeFilter;
+  }
+  document.querySelectorAll('#media-quick-filters button[data-mquick]').forEach((b) => {
+    const isActive = b.dataset.mquick === activePreset;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
+/**
+ * Aplica un filtro rápido visible desde las pestañas superiores de Filmoteca.
+ */
+function applyQuickMediaFilter(preset) {
+  if (preset === 'downloading') {
+    currentMediaTypeFilter = 'all';
+    currentMediaStatusFilter = 'downloading';
+  } else {
+    currentMediaTypeFilter = preset === 'movie' || preset === 'tv' ? preset : 'all';
+    currentMediaStatusFilter = 'all';
+  }
+  document.querySelectorAll('#media-status-filters button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mstatus === currentMediaStatusFilter);
+  });
+  syncQuickMediaFilterPills();
+  if (typeof syncMediaStatusDropdownUI === 'function') {
+    syncMediaStatusDropdownUI();
+  }
+  renderMediaCards();
 }
 
 function filterMediaByType(type) {
@@ -73,6 +112,7 @@ function filterMediaByType(type) {
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  syncQuickMediaFilterPills();
   renderMediaCards();
 }
 
@@ -81,6 +121,7 @@ function filterMediaByStatus(status) {
   document.querySelectorAll('#media-status-filters button').forEach(b => {
     b.classList.toggle('active', b.dataset.mstatus === status);
   });
+  syncQuickMediaFilterPills();
   renderMediaCards();
 }
 
@@ -91,6 +132,18 @@ function filterMediaCards() {
 // Sub-Vistas de Filmoteca (Cartelera vs Cola vs Calendario)
 let currentMediaSubView = 'library';
 let calendarDate = new Date();
+let calendarViewMode = 'list';
+try {
+  const savedCalMode = localStorage.getItem('pulsecore_calendar_view_mode');
+  if (savedCalMode === 'grid' || savedCalMode === 'list') {
+    calendarViewMode = savedCalMode;
+  }
+} catch (err) {
+  console.debug('No se pudo leer pulsecore_calendar_view_mode:', err);
+}
+let lastCalendarEvents = [];
+let lastCalendarYear = calendarDate.getFullYear();
+let lastCalendarMonth = calendarDate.getMonth();
 let liveDownloadsStripCollapsed = false;
 
 function switchMediaSubView(view) {
@@ -290,9 +343,198 @@ const DAY_NAMES_ES = [
   'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
 ];
 
+const SHORT_DAY_NAMES_MON_ES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+/**
+ * Cambia entre la vista Lista y la vista Cuadrícula Mensual del calendario.
+ */
+function setCalendarViewMode(mode) {
+  calendarViewMode = mode === 'grid' ? 'grid' : 'list';
+  try {
+    localStorage.setItem('pulsecore_calendar_view_mode', calendarViewMode);
+  } catch (err) {
+    console.debug('No se pudo guardar pulsecore_calendar_view_mode:', err);
+  }
+  syncCalendarViewToggleUI();
+  renderCalendarEvents(lastCalendarEvents, lastCalendarYear, lastCalendarMonth);
+}
+
+function syncCalendarViewToggleUI() {
+  document.getElementById('btn-cal-view-list')?.classList.toggle('active', calendarViewMode === 'list');
+  document.getElementById('btn-cal-view-grid')?.classList.toggle('active', calendarViewMode === 'grid');
+}
+
+function renderCalendarEvents(list, year, month) {
+  const container = document.getElementById('calendar-events-container');
+  const emptyMsg = document.getElementById('calendar-empty-msg');
+  if (!container) return;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const todayObj = new Date();
+  const todayStr = `${todayObj.getFullYear()}-${pad(todayObj.getMonth() + 1)}-${pad(todayObj.getDate())}`;
+
+  // Agrupar por airDate
+  const groups = {};
+  for (const item of list) {
+    const d = item.episode.airDate || 'Sin fecha';
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(item);
+  }
+
+  if (calendarViewMode === 'grid') {
+    if (emptyMsg) emptyMsg.style.display = 'none';
+    const firstOfMonth = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    // Lunes = 0 .. Domingo = 6
+    const startOffset = (firstOfMonth.getDay() + 6) % 7;
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    const headerHtml = SHORT_DAY_NAMES_MON_ES
+      .map((d) => `<div class="calendar-grid-weekday">${d}</div>`)
+      .join('');
+
+    const cellsHtml = [];
+    for (let i = 0; i < totalCells; i++) {
+      const dayNum = i - startOffset + 1;
+      const inCurrentMonth = dayNum >= 1 && dayNum <= daysInMonth;
+      const cellDate = new Date(year, month, dayNum);
+      const cellStr = `${cellDate.getFullYear()}-${pad(cellDate.getMonth() + 1)}-${pad(cellDate.getDate())}`;
+      const isToday = cellStr === todayStr;
+      const isPast = cellStr < todayStr;
+      const dayItems = groups[cellStr] || [];
+
+      const itemsHtml = dayItems.map((calItem) => {
+        const ep = calItem.episode;
+        const epCode = `S${String(ep.seasonNumber).padStart(2, '0')}E${String(ep.episodeNumber).padStart(2, '0')}`;
+        let statusClass = 'is-upcoming';
+        let statusText = 'Próximamente';
+        if (ep.status === 'completed') {
+          statusClass = 'is-completed';
+          statusText = 'En disco';
+        } else if (ep.status === 'downloading') {
+          statusClass = 'is-downloading';
+          statusText = 'Descargando';
+        } else if (isPast || isToday) {
+          statusClass = 'is-wanted';
+          statusText = 'Emitido · Buscando';
+        }
+        return `
+          <button type="button" class="calendar-grid-chip ${statusClass}" data-media-action="episode-releases" data-media-id="${escapeHtml(ep.mediaId)}" data-title="${escapeHtml(calItem.seriesTitle)}" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" title="${escapeHtml(calItem.seriesTitle)} ${epCode} · ${escapeHtml(ep.title)} (${statusText})">
+            <span class="calendar-grid-chip-code">${epCode}</span>
+            <span class="calendar-grid-chip-title">${escapeHtml(calItem.seriesTitle)}</span>
+          </button>
+        `;
+      }).join('');
+
+      cellsHtml.push(`
+        <div class="calendar-grid-cell${inCurrentMonth ? '' : ' is-outside'}${isToday ? ' is-today' : ''}">
+          <div class="calendar-grid-day-head">
+            <span class="calendar-grid-day-num">${cellDate.getDate()}</span>
+            ${isToday ? '<span class="calendar-grid-today-pill">Hoy</span>' : ''}
+          </div>
+          <div class="calendar-grid-day-events">${itemsHtml}</div>
+        </div>
+      `);
+    }
+
+    container.innerHTML = `
+      <div class="calendar-month-grid-wrap">
+        <div class="calendar-month-grid">
+          ${headerHtml}
+          ${cellsHtml.join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = '';
+    if (emptyMsg) emptyMsg.style.display = 'block';
+    return;
+  }
+  if (emptyMsg) emptyMsg.style.display = 'none';
+
+  const sortedDates = Object.keys(groups).sort();
+
+  container.innerHTML = sortedDates.map(dateKey => {
+    const parts = dateKey.split('-');
+    let dayHeader = dateKey;
+    let isToday = false;
+    let isPast = false;
+
+    if (parts.length === 3) {
+      const dObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const dayName = DAY_NAMES_ES[dObj.getDay()] || '';
+      isToday = dateKey === todayStr;
+      isPast = dateKey < todayStr;
+      const tag = isToday
+        ? '<span class="badge badge-dl" style="margin-left:8px;">★ HOY</span>'
+        : (isPast
+          ? '<span class="badge badge-wait" style="margin-left:8px;">Emitido</span>'
+          : '<span class="badge badge-ed2k" style="margin-left:8px;">Próximo estreno</span>');
+      dayHeader = `${dayName}, ${parseInt(parts[2])} de ${MONTH_NAMES_ES[parseInt(parts[1]) - 1]} ${tag}`;
+    }
+
+    const dayBorder = isToday ? 'border: 1px solid var(--accent); box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);' : 'border: 1px solid var(--border);';
+
+    const episodesHtml = groups[dateKey].map(calItem => {
+      const ep = calItem.episode;
+      const epCode = `S${String(ep.seasonNumber).padStart(2, '0')}E${String(ep.episodeNumber).padStart(2, '0')}`;
+      const posterSrc = calItem.seriesPosterPath || '';
+      const posterHtml = posterSrc
+        ? `<img src="${posterSrc}" style="width: 44px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border);">`
+        : `<div style="width: 44px; height: 64px; background: #1e293b; border-radius: 4px; display:flex; align-items:center; justify-content:center; font-size:1.2rem;">📺</div>`;
+
+      let badgeHtml = '<span class="badge badge-wait">⚪ Próximamente</span>';
+      if (ep.status === 'completed') {
+        badgeHtml = '<span class="badge badge-dl">🟢 En Disco</span>';
+      } else if (ep.status === 'downloading') {
+        badgeHtml = '<span class="badge badge-ed2k">⬇ Descargando</span>';
+      } else if (isPast || isToday) {
+        badgeHtml = '<span class="badge badge-wait">⚡ Emitido (Buscando)</span>';
+      }
+
+      return `
+        <div style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
+          ${posterHtml}
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-weight: 700; font-size: 0.92rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              ${escapeHtml(calItem.seriesTitle)} <span style="color: var(--accent); font-family: var(--font-mono); font-weight: 600;">${epCode}</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              ${escapeHtml(ep.title)}
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            ${badgeHtml}
+            <button class="btn btn-sm" data-media-action="episode-releases" data-media-id="${escapeHtml(ep.mediaId)}" data-title="${escapeHtml(calItem.seriesTitle)}" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" title="Buscar fuentes">🔍 Fuentes</button>
+            ${ep.status === 'completed' ? `<button class="btn btn-sm" data-media-action="open-subtitles" data-media-id="${escapeHtml(ep.mediaId)}" data-title="${escapeHtml(calItem.seriesTitle + ' ' + epCode)}" data-is-movie="0" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" data-path="${escapeHtml(ep.filePath || '')}" title="Subtítulos">💬 Subs</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div style="background: var(--card-bg); ${dayBorder} border-radius: 8px; padding: 12px 14px;">
+        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text); margin-bottom: 10px; display: flex; align-items: center;">
+          📅 ${dayHeader}
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          ${episodesHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 async function loadCalendarView() {
   const year = calendarDate.getFullYear();
   const month = calendarDate.getMonth();
+  lastCalendarYear = year;
+  lastCalendarMonth = month;
+  syncCalendarViewToggleUI();
+
   const monthLabelEl = document.getElementById('calendar-current-month-label');
   if (monthLabelEl) {
     monthLabelEl.textContent = `${MONTH_NAMES_ES[month]} ${year}`;
@@ -316,97 +558,12 @@ async function loadCalendarView() {
   const startDateStr = `${year}-${pad(month + 1)}-01`;
   const endDateStr = `${year}-${pad(month + 1)}-${pad(endDay.getDate())}`;
 
-  const todayObj = new Date();
-  const todayStr = `${todayObj.getFullYear()}-${pad(todayObj.getMonth() + 1)}-${pad(todayObj.getDate())}`;
-
   try {
     const events = await client.call('media.calendar', { startDate: startDateStr, endDate: endDateStr });
-    const list = Array.isArray(events) ? events : [];
-
-    if (list.length === 0) {
-      container.innerHTML = '';
-      if (emptyMsg) emptyMsg.style.display = 'block';
-      return;
-    }
-    if (emptyMsg) emptyMsg.style.display = 'none';
-
-    // Agrupar por airDate
-    const groups = {};
-    for (const item of list) {
-      const d = item.episode.airDate || 'Sin fecha';
-      if (!groups[d]) groups[d] = [];
-      groups[d].push(item);
-    }
-
-    const sortedDates = Object.keys(groups).sort();
-
-    container.innerHTML = sortedDates.map(dateKey => {
-      const parts = dateKey.split('-');
-      let dayHeader = dateKey;
-      let isToday = false;
-      let isPast = false;
-
-      if (parts.length === 3) {
-        const dObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-        const dayName = DAY_NAMES_ES[dObj.getDay()] || '';
-        isToday = dateKey === todayStr;
-        isPast = dateKey < todayStr;
-        const tag = isToday ? '<span class="badge badge-dl" style="margin-left:8px;">★ HOY</span>' : (isPast ? '<span class="badge badge-wait" style="margin-left:8px; opacity:0.8;">Emitido</span>' : '<span class="badge badge-ed2k" style="margin-left:8px;">Próximo estreno</span>');
-        dayHeader = `${dayName}, ${parseInt(parts[2])} de ${MONTH_NAMES_ES[parseInt(parts[1]) - 1]} ${tag}`;
-      }
-
-      const dayBorder = isToday ? 'border: 1px solid var(--accent); box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);' : 'border: 1px solid var(--border);';
-
-      const episodesHtml = groups[dateKey].map(calItem => {
-        const ep = calItem.episode;
-        const epCode = `S${String(ep.seasonNumber).padStart(2, '0')}E${String(ep.episodeNumber).padStart(2, '0')}`;
-        const posterSrc = calItem.seriesPosterPath || '';
-        const posterHtml = posterSrc 
-          ? `<img src="${posterSrc}" style="width: 44px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border);">`
-          : `<div style="width: 44px; height: 64px; background: #1e293b; border-radius: 4px; display:flex; align-items:center; justify-content:center; font-size:1.2rem;">📺</div>`;
-
-        let badgeHtml = '<span class="badge badge-wait">⚪ Próximamente</span>';
-        if (ep.status === 'completed') {
-          badgeHtml = '<span class="badge badge-dl">🟢 En Disco</span>';
-        } else if (ep.status === 'downloading') {
-          badgeHtml = '<span class="badge badge-ed2k">⬇ Descargando</span>';
-        } else if (isPast || isToday) {
-          badgeHtml = '<span class="badge badge-wait">⚡ Emitido (Buscando)</span>';
-        }
-
-        return `
-          <div style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.02); padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05);">
-            ${posterHtml}
-            <div style="flex: 1; min-width: 0;">
-              <div style="font-weight: 700; font-size: 0.92rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${escapeHtml(calItem.seriesTitle)} <span style="color: var(--accent); font-family: var(--font-mono); font-weight: 600;">${epCode}</span>
-              </div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${escapeHtml(ep.title)}
-              </div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-              ${badgeHtml}
-              <button class="btn btn-sm" data-media-action="episode-releases" data-media-id="${escapeHtml(ep.mediaId)}" data-title="${escapeHtml(calItem.seriesTitle)}" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" title="Buscar fuentes">🔍 Fuentes</button>
-              ${ep.status === 'completed' ? `<button class="btn btn-sm" data-media-action="open-subtitles" data-media-id="${escapeHtml(ep.mediaId)}" data-title="${escapeHtml(calItem.seriesTitle + ' ' + epCode)}" data-is-movie="0" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" data-path="${escapeHtml(ep.filePath || '')}" title="Subtítulos">💬 Subs</button>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div style="background: var(--card-bg); ${dayBorder} border-radius: 8px; padding: 12px 14px;">
-          <div style="font-weight: 700; font-size: 0.92rem; color: var(--text); margin-bottom: 10px; display: flex; align-items: center;">
-            📅 ${dayHeader}
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            ${episodesHtml}
-          </div>
-        </div>
-      `;
-    }).join('');
-
+    lastCalendarEvents = Array.isArray(events) ? events : [];
+    renderCalendarEvents(lastCalendarEvents, year, month);
   } catch (err) {
+    if (emptyMsg) emptyMsg.style.display = 'none';
     container.innerHTML = `<div style="text-align:center; padding: 40px; color: #f85149;">Error cargando calendario: ${escapeHtml(err.message)}</div>`;
   }
 }
@@ -519,21 +676,59 @@ function renderMediaCards() {
   }
   if (emptyMsg) emptyMsg.style.display = 'none';
 
-function renderCardQualityLogo(qualityProfile) {
-  const raw = String(qualityProfile || '1080p');
-  const lower = raw.toLowerCase();
-  let label = 'HD';
-  if (lower.includes('2160') || lower.includes('4k') || lower.includes('uhd')) {
+/**
+ * Extrae la resolución o formato real de un elemento multimedia para mostrarlo en la tarjeta.
+ */
+function resolveMediaQualityBadge(item) {
+  const candidates = [
+    item.quality,
+    item.resolution,
+    item.originalReleaseName,
+    item.filePath,
+    item.qualityProfile,
+  ].filter(Boolean).join(' ');
+
+  const lower = candidates.toLowerCase();
+  let label = '';
+  let tierClass = 'is-hd';
+
+  if (/\b(2160p|4k|uhd)\b/.test(lower)) {
     label = '4K';
-  } else if (lower.includes('sd') || lower.includes('480')) {
-    label = 'SD';
+    tierClass = 'is-4k';
+  } else if (/\b1080p\b/.test(lower)) {
+    label = '1080p';
+    tierClass = 'is-1080p';
+  } else if (/\b720p\b/.test(lower)) {
+    label = '720p';
+    tierClass = 'is-720p';
+  } else if (/\b(480p|sd)\b/.test(lower)) {
+    label = '480p';
+    tierClass = 'is-sd';
+  } else if (/\bweb[-_. ]?dl\b/.test(lower)) {
+    label = 'WEB-DL';
+    tierClass = 'is-1080p';
+  } else if (/\bweb[-_. ]?rip\b/.test(lower)) {
+    label = 'WEBRip';
+    tierClass = 'is-720p';
+  } else if (/\b(remux|blu[-_. ]?ray|bdrip)\b/.test(lower)) {
+    label = 'BluRay';
+    tierClass = 'is-1080p';
+  } else if (/\bhdrip\b/.test(lower)) {
+    label = 'HDRip';
+    tierClass = 'is-720p';
+  } else {
+    label = 'HD';
   }
-  return `<span class="badge-quality-outline badge-quality-logo" title="Perfil: ${escapeHtml(raw)}" aria-label="${label}">
-    <svg viewBox="0 0 28 16" width="26" height="15" role="img" aria-hidden="true">
-      <rect x="0.75" y="0.75" width="26.5" height="14.5" rx="3" fill="rgba(56, 189, 248, 0.1)" stroke="currentColor" stroke-width="1.25"></rect>
-      <text x="14" y="11.5" text-anchor="middle" fill="currentColor" font-size="9.5" font-weight="800" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" letter-spacing="0.4">${label}</text>
-    </svg>
-  </span>`;
+
+  const profileRaw = String(item.qualityProfile || label);
+  return { label, tierClass, tooltip: `Calidad: ${label} (Perfil: ${profileRaw})` };
+}
+
+function renderCardQualityLogo(item) {
+  const q = (item && typeof item === 'object')
+    ? resolveMediaQualityBadge(item)
+    : resolveMediaQualityBadge({ qualityProfile: item });
+  return `<span class="badge-quality-pill ${q.tierClass}" title="${escapeHtml(q.tooltip)}" aria-label="${escapeHtml(q.label)}">${escapeHtml(q.label)}</span>`;
 }
 
   container.innerHTML = filtered.map(item => {
@@ -643,7 +838,7 @@ function renderCardQualityLogo(qualityProfile) {
               ${typeIcon}
               <span>${yearStr}</span>
             </span>
-            ${renderCardQualityLogo(qualityStr)}
+            ${renderCardQualityLogo(item)}
           </div>
         </div>
       </div>
@@ -734,6 +929,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'season-releases':
       if (typeof openSeasonReleaseSearch === 'function') openSeasonReleaseSearch(d.mediaId, d.title || '', Number(d.season));
+      break;
+    case 'season-delete':
+      if (typeof deleteMediaSeason === 'function') deleteMediaSeason(d.mediaId, Number(d.season), d.title || '');
       break;
     case 'episode-releases':
       if (typeof openEpisodeReleaseSearch === 'function') {

@@ -21,6 +21,10 @@ const PHOTO_FALLBACK_TIMEOUT_SECS: u64 = 4;
 const PHOTO_ENRICH_TOTAL_TIMEOUT: Duration = Duration::from_secs(3);
 /// Tiempo máximo de espera (en segundos) para la traducción automática de sinopsis al español.
 const TRANSLATION_FALLBACK_TIMEOUT_SECS: u64 = 4;
+/// Tiempo máximo total dedicado a traducir la sinopsis principal de una ficha.
+const OVERVIEW_TRANSLATION_TOTAL_TIMEOUT: Duration = Duration::from_secs(3);
+/// Tiempo máximo total dedicado a traducir sinopsis de episodios en paralelo.
+const EPISODE_TRANSLATION_TOTAL_TIMEOUT: Duration = Duration::from_secs(3);
 /// Longitud máxima de cada fragmento enviado al traductor de respaldo.
 const MAX_TRANSLATION_CHUNK_CHARS: usize = 450;
 /// Longitud máxima de cada lote enviado a Google Translate para sinopsis de episodios.
@@ -540,7 +544,12 @@ impl MediaMetadataService {
         if let Some(cached) = self.es_overview_cache.read().await.get(cache_key).cloned() {
             return Some(cached);
         }
-        if let Some(translated) = self.translate_en_to_es(&trimmed).await {
+        if let Ok(Some(translated)) = tokio::time::timeout(
+            OVERVIEW_TRANSLATION_TOTAL_TIMEOUT,
+            self.translate_en_to_es(&trimmed),
+        )
+        .await
+        {
             let mut cache = self.es_overview_cache.write().await;
             bounded_cache_insert(&mut cache, cache_key.to_string(), translated.clone());
             return Some(translated);
@@ -637,25 +646,49 @@ impl MediaMetadataService {
             batches.push(current_batch);
         }
 
-        for batch in batches.into_iter().take(MAX_EPISODE_TRANSLATION_BATCHES) {
+        let selected_batches: Vec<Vec<(String, String)>> = batches
+            .into_iter()
+            .take(MAX_EPISODE_TRANSLATION_BATCHES)
+            .collect();
+        if selected_batches.is_empty() {
+            return;
+        }
+        let batch_futs = selected_batches.into_iter().map(|batch| async move {
             let joined = batch
                 .iter()
                 .map(|(_, ov)| ov.as_str())
                 .collect::<Vec<_>>()
                 .join(EPISODE_BATCH_SEPARATOR);
-            let Some(translated) = self.translate_en_to_es_google(&joined).await else {
-                continue;
-            };
+            let translated = self.translate_en_to_es_google(&joined).await?;
             let parts: Vec<&str> = translated.split(EPISODE_BATCH_SPLIT_TOKEN).collect();
             if parts.len() != batch.len() {
-                continue;
+                return None;
             }
-            let mut cache = self.es_overview_cache.write().await;
-            for ((ep_key, _), part) in batch.into_iter().zip(parts) {
-                let clean = part.trim().to_string();
-                if clean.is_empty() || is_likely_english_text(&clean) {
-                    continue;
-                }
+            let pairs: Vec<(String, String)> = batch
+                .into_iter()
+                .zip(parts)
+                .filter_map(|((ep_key, _), part)| {
+                    let clean = part.trim().to_string();
+                    if clean.is_empty() || is_likely_english_text(&clean) {
+                        None
+                    } else {
+                        Some((ep_key, clean))
+                    }
+                })
+                .collect();
+            Some(pairs)
+        });
+        let Ok(results) = tokio::time::timeout(
+            EPISODE_TRANSLATION_TOTAL_TIMEOUT,
+            futures_util::future::join_all(batch_futs),
+        )
+        .await
+        else {
+            return;
+        };
+        let mut cache = self.es_overview_cache.write().await;
+        for pairs in results.into_iter().flatten() {
+            for (ep_key, clean) in pairs {
                 if let Some(meta) = episode_meta.get_mut(&ep_key) {
                     meta.overview = Some(clean.clone());
                 }

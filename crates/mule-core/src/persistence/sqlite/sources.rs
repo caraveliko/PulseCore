@@ -14,8 +14,7 @@ pub fn upsert_peer_sources(
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut insert_stmt = tx.prepare(
-            "INSERT INTO peer_sources (
+        let mut insert_stmt = tx.prepare_cached("INSERT INTO peer_sources (
                 file_hash, address, ip, port, origin,
                 discovered_at_unix_ms, last_seen_unix_ms, status, fail_count, last_error, cooldown_until_unix_ms,
                 user_hash, crypt_options, buddy_id, software, availability, server_ip, server_port, udp_port
@@ -88,8 +87,7 @@ pub fn upsert_peer_sources(
 }
 
 pub fn list_peer_sources(conn: &Connection, file_hash: &str) -> Result<Vec<PeerSource>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, address, ip, port, origin,
+    let mut stmt = conn.prepare_cached("SELECT file_hash, address, ip, port, origin,
                 discovered_at_unix_ms, last_seen_unix_ms, status, fail_count, last_error, cooldown_until_unix_ms,
                 user_hash, crypt_options, buddy_id, software, availability, server_ip, server_port, udp_port
          FROM peer_sources
@@ -281,8 +279,7 @@ pub fn get_peer_source_modern_endpoints(
     file_hash: &str,
     address: &str,
 ) -> Result<Option<(Option<String>, u16)>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT ipv6_endpoint, quic_port FROM peer_sources WHERE file_hash = ?1 AND address = ?2",
+    let mut stmt = conn.prepare_cached("SELECT ipv6_endpoint, quic_port FROM peer_sources WHERE file_hash = ?1 AND address = ?2",
     )?;
     let mut rows = stmt.query(params![file_hash, address])?;
     if let Some(row) = rows.next()? {

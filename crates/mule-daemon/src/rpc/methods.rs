@@ -105,6 +105,7 @@ pub async fn handle_request(
             handle_media_replace_wrong_language(state, req.params).await
         }
         "media.setSeasonMonitored" => handle_media_set_season_monitored(state, req.params).await,
+        "media.deleteSeason" => handle_media_delete_season(state, req.params).await,
         "media.organize" => handle_media_organize(state, req.params).await,
         "media.clean" => handle_media_clean(state, req.params).await,
         // Automatización nativa de subtítulos
@@ -250,7 +251,9 @@ fn handle_hello(
 
     // Comprobar token si se proporciona
     let token = params["token"].as_str().unwrap_or("");
-    if !state.config.auth_token.is_empty() && token != state.config.auth_token {
+    if !state.config.auth_token.is_empty()
+        && !crate::rpc::server::constant_time_eq(token, &state.config.auth_token)
+    {
         return Err(JsonRpcError::auth_failed());
     }
 

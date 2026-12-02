@@ -7,6 +7,9 @@ use super::are_paths_on_same_device;
 use crate::error::JsonRpcError;
 use crate::state::AppState;
 
+/// Valor centinela devuelto cuando una clave API está configurada, para no exponerla en texto plano.
+pub(crate) const MASKED_SECRET_SENTINEL: &str = "••••••••";
+
 pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError> {
     let all_settings = state.downloads.lock().await.get_all_settings()?;
     let get_str = |key: &str| -> Option<&str> { all_settings.get(key).map(|s| s.as_str()) };
@@ -155,9 +158,14 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
             "jellyfinUrl": get_str("jellyfin_url").unwrap_or_default(),
         });
         if let Some(obj) = base_settings.as_object_mut() {
+            let jf_key = get_str("jellyfin_api_key").unwrap_or_default();
             obj.insert(
                 "jellyfinApiKey".to_string(),
-                json!(get_str("jellyfin_api_key").unwrap_or_default()),
+                json!(if jf_key.is_empty() { "" } else { MASKED_SECRET_SENTINEL }),
+            );
+            obj.insert(
+                "hasJellyfinApiKey".to_string(),
+                json!(!jf_key.is_empty()),
             );
             obj.insert(
                 "kodiUrl".to_string(),
@@ -196,9 +204,14 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
                 "subtitlesAutoSync".to_string(),
                 json!(get_str("subtitles_auto_sync").unwrap_or("embedded_sub")),
             );
+            let os_key = get_str("opensubtitles_api_key").unwrap_or_default();
             obj.insert(
                 "opensubtitlesApiKey".to_string(),
-                json!(get_str("opensubtitles_api_key").unwrap_or_default()),
+                json!(if os_key.is_empty() { "" } else { MASKED_SECRET_SENTINEL }),
+            );
+            obj.insert(
+                "hasOpensubtitlesApiKey".to_string(),
+                json!(!os_key.is_empty()),
             );
         }
         base_settings
@@ -240,7 +253,7 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
         "effectiveSeriesDir": effective_series_dir.to_string_lossy(),
         "nfsStatus": nfs_status,
         "discoveredMounts": discovered_mounts,
-        "authToken": state.config.auth_token.clone(),
+        "hasAuthToken": !state.config.auth_token.is_empty(),
         "webuiPasswordEnabled": state.has_webui_password(),
         "historyRetentionDays": retention_days,
         "maxGlobalDownloadPeers": max_global,

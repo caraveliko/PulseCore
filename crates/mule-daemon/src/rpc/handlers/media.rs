@@ -9,6 +9,11 @@ use crate::error::JsonRpcError;
 use crate::services::downloads::now_ms;
 use crate::state::AppState;
 
+/// Tiempo máximo de espera (en segundos) para enriquecer los detalles externos de una ficha en `media.get`.
+const MEDIA_DETAILS_RPC_TIMEOUT_SECS: u64 = 6;
+/// Tiempo máximo de espera (en segundos) para inspeccionar pistas de vídeo de episodios en `media.get`.
+const MEDIA_PROBE_RPC_TIMEOUT_SECS: u64 = 4;
+
 /// Busca películas o series de TV en los proveedores de metadatos (Radarr/TMDB, Skyhook e IMDb)
 pub async fn handle_media_search(
     state: &AppState,
@@ -94,7 +99,12 @@ pub async fn handle_media_get(
         (item, episodes)
     };
 
-    let details = state.media_metadata.get_extended_details(&item).await;
+    let details = tokio::time::timeout(
+        std::time::Duration::from_secs(MEDIA_DETAILS_RPC_TIMEOUT_SECS),
+        state.media_metadata.get_extended_details(&item),
+    )
+    .await
+    .unwrap_or_default();
 
     let mut needs_db_update = false;
     let cleaned_title =
@@ -193,7 +203,12 @@ pub async fn handle_media_get(
                     .map(|fp| (ep.id.clone(), std::path::PathBuf::from(fp)))
             })
             .collect();
-        crate::services::media_probe::probe_video_files_bounded(targets).await
+        tokio::time::timeout(
+            std::time::Duration::from_secs(MEDIA_PROBE_RPC_TIMEOUT_SECS),
+            crate::services::media_probe::probe_video_files_bounded(targets),
+        )
+        .await
+        .unwrap_or_default()
     } else {
         std::collections::HashMap::new()
     };
@@ -1113,6 +1128,99 @@ pub async fn handle_media_set_season_monitored(
     }))
 }
 
+/// Elimina una temporada concreta de una serie (sus episodios en BD, descargas activas asociadas y opcionalmente sus archivos en disco).
+pub async fn handle_media_delete_season(
+    state: &AppState,
+    params: Option<Value>,
+) -> Result<Value, JsonRpcError> {
+    let params = params.ok_or_else(|| JsonRpcError::invalid_params("Missing params object"))?;
+    let media_id = params["mediaId"]
+        .as_str()
+        .ok_or_else(|| JsonRpcError::invalid_params("Missing 'mediaId' parameter"))?;
+    let season_number = params["seasonNumber"]
+        .as_u64()
+        .ok_or_else(|| JsonRpcError::invalid_params("Missing 'seasonNumber' parameter"))?
+        as u32;
+    let cancel_downloads = params["cancelDownloads"].as_bool().unwrap_or(true);
+    let delete_files = params["deleteFiles"].as_bool().unwrap_or(false);
+
+    let mut files_to_delete: Vec<std::path::PathBuf> = Vec::new();
+    let mut downloads_to_remove: Vec<Uuid> = Vec::new();
+    {
+        let dl_svc = state.downloads.lock().await;
+        let episodes = dl_svc
+            .db()
+            .get_episodes_for_media(media_id)
+            .map_err(|e| JsonRpcError::business(format!("Database error: {e}")))?;
+        for ep in episodes
+            .into_iter()
+            .filter(|ep| ep.season_number == season_number)
+        {
+            if let Some(ref fp) = ep.file_path {
+                files_to_delete.push(std::path::PathBuf::from(fp));
+            }
+            if let Some(ref dl_id) = ep.download_id {
+                if let Ok(uuid) = Uuid::parse_str(dl_id) {
+                    downloads_to_remove.push(uuid);
+                }
+            }
+        }
+    }
+
+    if cancel_downloads && !downloads_to_remove.is_empty() {
+        let mut dl_svc = state.downloads.lock().await;
+        for dl_id in downloads_to_remove {
+            let _ = dl_svc.remove_download(&dl_id, delete_files);
+        }
+    }
+
+    let mut deleted_files_count = 0usize;
+    if delete_files && !files_to_delete.is_empty() {
+        deleted_files_count = tokio::task::spawn_blocking(move || {
+            let mut count = 0usize;
+            let mut parent_dirs: std::collections::HashSet<std::path::PathBuf> =
+                std::collections::HashSet::new();
+            for f in files_to_delete {
+                if let Some(parent) = f.parent() {
+                    parent_dirs.insert(parent.to_path_buf());
+                }
+                if f.is_file() && std::fs::remove_file(&f).is_ok() {
+                    count += 1;
+                }
+            }
+            // Limpiar carpeta de temporada si quedó vacía tras eliminar sus capítulos.
+            for dir in parent_dirs {
+                if dir.is_dir() {
+                    if let Ok(mut entries) = std::fs::read_dir(&dir) {
+                        if entries.next().is_none() {
+                            let _ = std::fs::remove_dir(&dir);
+                        }
+                    }
+                }
+            }
+            count
+        })
+        .await
+        .unwrap_or(0);
+    }
+
+    let deleted_episodes = {
+        let dl_svc = state.downloads.lock().await;
+        dl_svc
+            .db()
+            .delete_season_episodes(media_id, season_number)
+            .map_err(|e| JsonRpcError::business(format!("Database error: {e}")))?
+    };
+
+    Ok(json!({
+        "success": true,
+        "mediaId": media_id,
+        "seasonNumber": season_number,
+        "deletedEpisodes": deleted_episodes,
+        "deletedFiles": deleted_files_count,
+    }))
+}
+
 /// Desencadena una pasada bajo demanda del programador de auto-descarga (global o para un medio/episodio/lista negra específico)
 pub async fn handle_media_auto_grab(
     state: &AppState,
@@ -1150,13 +1258,18 @@ pub async fn handle_media_auto_grab(
     Ok(res)
 }
 
-/// Lista todos los indexadores Torznab externos configurados
+/// Lista todos los indexadores Torznab externos configurados (enmascarando la clave API)
 pub async fn handle_indexer_list(state: &AppState) -> Result<Value, JsonRpcError> {
     let dl_svc = state.downloads.lock().await;
-    let list = dl_svc
+    let mut list = dl_svc
         .db()
         .list_external_indexers()
         .map_err(|e| JsonRpcError::business(e.to_string()))?;
+    for idx in &mut list {
+        if !idx.api_key.is_empty() {
+            idx.api_key = super::settings::MASKED_SECRET_SENTINEL.to_string();
+        }
+    }
     serde_json::to_value(list)
         .map_err(|e| JsonRpcError::business(format!("Serialization error: {e}")))
 }
@@ -1172,11 +1285,14 @@ pub async fn handle_indexer_add(
         .ok_or_else(|| JsonRpcError::invalid_params("Missing 'name' parameter"))?;
     let base_url = params["baseUrl"]
         .as_str()
-        .ok_or_else(|| JsonRpcError::invalid_params("Missing 'baseUrl' parameter"))?;
+        .ok_or_else(|| JsonRpcError::invalid_params("Missing 'baseUrl' parameter"))?
+        .trim();
+    mule_network_policy::parse_service_url(base_url)
+        .map_err(|e| JsonRpcError::invalid_params(&format!("Invalid 'baseUrl': {e}")))?;
     let api_key = params["apiKey"].as_str().unwrap_or("");
     let enabled = params["enabled"].as_bool().unwrap_or(true);
 
-    let indexer = mule_core::model::ExternalIndexer {
+    let mut indexer = mule_core::model::ExternalIndexer {
         id: Uuid::new_v4().to_string(),
         name: name.to_string(),
         base_url: base_url.to_string(),
@@ -1191,6 +1307,9 @@ pub async fn handle_indexer_add(
         .insert_external_indexer(&indexer)
         .map_err(|e| JsonRpcError::business(e.to_string()))?;
 
+    if !indexer.api_key.is_empty() {
+        indexer.api_key = super::settings::MASKED_SECRET_SENTINEL.to_string();
+    }
     serde_json::to_value(&indexer)
         .map_err(|e| JsonRpcError::business(format!("Serialization error: {e}")))
 }

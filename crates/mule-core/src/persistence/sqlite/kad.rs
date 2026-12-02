@@ -56,8 +56,7 @@ pub fn batch_upsert_kad_contacts(
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO kad_contacts (
+        let mut stmt = tx.prepare_cached("INSERT INTO kad_contacts (
                 kad_id, ip, udp_port, tcp_port, version, verified, fail_count, first_seen_unix_ms, last_seen_unix_ms
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
             ON CONFLICT(kad_id) DO UPDATE SET
@@ -90,8 +89,7 @@ pub fn batch_upsert_kad_contacts(
 }
 
 pub fn list_kad_contacts(conn: &Connection, limit: usize) -> Result<Vec<KadContact>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT kad_id, ip, udp_port, tcp_port, version, verified, fail_count, first_seen_unix_ms, last_seen_unix_ms
+    let mut stmt = conn.prepare_cached("SELECT kad_id, ip, udp_port, tcp_port, version, verified, fail_count, first_seen_unix_ms, last_seen_unix_ms
          FROM kad_contacts
          ORDER BY last_seen_unix_ms DESC
          LIMIT ?1",
@@ -148,8 +146,7 @@ pub fn insert_kad_indexed_sources(
     let tx = conn.transaction()?;
     let mut count = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO kad_sources_index (
+        let mut stmt = tx.prepare_cached("INSERT INTO kad_sources_index (
                 file_hash, source_kad_id, ip, udp_port, tcp_port, file_size,
                 encryption, expires_at_unix_ms, updated_at_unix_ms
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
@@ -188,8 +185,7 @@ pub fn get_kad_indexed_sources(
     now_unix_ms: u64,
 ) -> Result<Vec<KadIndexedSource>, CoreError> {
     let file_hash_hex = KadId(*file_hash).to_hex();
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, source_kad_id, ip, udp_port, tcp_port, file_size, encryption, expires_at_unix_ms, updated_at_unix_ms
+    let mut stmt = conn.prepare_cached("SELECT file_hash, source_kad_id, ip, udp_port, tcp_port, file_size, encryption, expires_at_unix_ms, updated_at_unix_ms
          FROM kad_sources_index
          WHERE file_hash = ?1 AND expires_at_unix_ms > ?2
          ORDER BY updated_at_unix_ms DESC
@@ -245,8 +241,7 @@ pub fn list_all_kad_indexed_sources(
     now_unix_ms: u64,
     limit: usize,
 ) -> Result<Vec<KadIndexedSource>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, source_kad_id, ip, udp_port, tcp_port, file_size, encryption, expires_at_unix_ms, updated_at_unix_ms
+    let mut stmt = conn.prepare_cached("SELECT file_hash, source_kad_id, ip, udp_port, tcp_port, file_size, encryption, expires_at_unix_ms, updated_at_unix_ms
          FROM kad_sources_index
          WHERE expires_at_unix_ms > ?1
          ORDER BY updated_at_unix_ms DESC
@@ -286,8 +281,7 @@ pub fn list_all_kad_keyword_entries(
     now_unix_ms: u64,
     limit: usize,
 ) -> Result<Vec<KadKeywordEntry>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT keyword_hash, file_hash, file_name, file_size, source_count,
+    let mut stmt = conn.prepare_cached("SELECT keyword_hash, file_hash, file_name, file_size, source_count,
                 discovered_at_unix_ms, expires_at_unix_ms
          FROM kad_keywords_index
          WHERE expires_at_unix_ms > ?1
@@ -330,8 +324,7 @@ pub fn insert_kad_keyword_entries(
     let tx = conn.transaction()?;
     let mut inserted = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO kad_keywords_index (
+        let mut stmt = tx.prepare_cached("INSERT INTO kad_keywords_index (
                 keyword_hash, file_hash, file_name, file_size, source_count,
                 discovered_at_unix_ms, expires_at_unix_ms
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -364,8 +357,7 @@ pub fn get_kad_keyword_entries(
     keyword_hash: &str,
     now_unix_ms: u64,
 ) -> Result<Vec<KadKeywordEntry>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT keyword_hash, file_hash, file_name, file_size, source_count,
+    let mut stmt = conn.prepare_cached("SELECT keyword_hash, file_hash, file_name, file_size, source_count,
                 discovered_at_unix_ms, expires_at_unix_ms
          FROM kad_keywords_index
          WHERE keyword_hash = ?1 AND expires_at_unix_ms > ?2
@@ -427,8 +419,7 @@ pub fn insert_kad_notes(
     let tx = conn.transaction()?;
     let mut inserted = 0;
     {
-        let mut stmt = tx.prepare(
-            "INSERT INTO kad_notes_index (
+        let mut stmt = tx.prepare_cached("INSERT INTO kad_notes_index (
                 file_hash, source_id, publisher_ip, publisher_udp_port,
                 tags_blob, discovered_at_unix_ms, expires_at_unix_ms
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -462,8 +453,7 @@ pub fn list_all_kad_notes(
     now_unix_ms: u64,
     limit: usize,
 ) -> Result<Vec<KadIndexedNote>, CoreError> {
-    let mut stmt = conn.prepare(
-        "SELECT file_hash, source_id, publisher_ip, publisher_udp_port,
+    let mut stmt = conn.prepare_cached("SELECT file_hash, source_id, publisher_ip, publisher_udp_port,
                 tags_blob, discovered_at_unix_ms, expires_at_unix_ms
          FROM kad_notes_index
          WHERE expires_at_unix_ms > ?1

@@ -36,7 +36,8 @@ pub fn add_ed2k_link(
     let link =
         Ed2kFileLink::parse(link_str).map_err(|e| DaemonError::InvalidParams(e.to_string()))?;
 
-    let clean_name = mule_format::fix_mojibake(&link.file_name);
+    let raw_name = mule_format::fix_mojibake(&link.file_name);
+    let clean_name = sanitize_p2p_filename(&raw_name);
     mule_network_policy::content_policy::validate_video_filename(&clean_name)
         .map_err(|e| DaemonError::Business(e.to_string()))?;
 
@@ -420,6 +421,81 @@ pub fn remove_download(
     }
 }
 
+/// Verificación de parte diferida para ejecutar el hashing MD4 (9,28 MiB) y
+/// una eventual relectura de disco fuera del mutex global de `DownloadService`.
+pub(crate) struct PendingPartVerification {
+    pub download_id: Uuid,
+    pub part_idx: u32,
+    pub part_start: u64,
+    pub part_end: u64,
+    pub expected_hash: [u8; 16],
+    pub staged_data: Option<Vec<u8>>,
+    pub temp_path: std::path::PathBuf,
+    pub display_name: String,
+    pub ich_enabled: bool,
+    pub inspect_part0_header: bool,
+}
+
+/// Resultado puro (sin bloqueo) de la verificación de una parte completada.
+pub(crate) struct VerifiedPartOutcome {
+    pub download_id: Uuid,
+    pub part_idx: u32,
+    pub part_start: u64,
+    pub part_end: u64,
+    pub verified: bool,
+    pub part0_policy_error: Option<String>,
+    pub ich_enabled: bool,
+}
+
+/// Ejecuta la verificación MD4 de una parte completada (en RAM desde `staged_data`
+/// o releyendo el `.part` en solo lectura) **sin retener ningún mutex**.
+pub(crate) fn verify_pending_part(pending: PendingPartVerification) -> VerifiedPartOutcome {
+    let part_len = (pending.part_end - pending.part_start) as usize;
+    let bytes_opt = match pending.staged_data {
+        Some(b) => Some(b),
+        None => read_part_readonly(&pending.temp_path, pending.part_start, part_len),
+    };
+    let verified = bytes_opt
+        .as_deref()
+        .map(|bytes| mule_core::verify_part_hash(bytes, &pending.expected_hash))
+        .unwrap_or(false);
+
+    let mut part0_policy_error = None;
+    if verified && pending.inspect_part0_header {
+        if let Some(bytes) = bytes_opt.as_deref() {
+            let inspect_len =
+                mule_network_policy::content_policy::HEADER_INSPECT_BYTES.min(part_len);
+            if bytes.len() >= inspect_len {
+                if let Err(policy_err) = mule_network_policy::content_policy::validate_video_header(
+                    &bytes[..inspect_len],
+                    &pending.display_name,
+                ) {
+                    part0_policy_error = Some(policy_err.to_string());
+                }
+            }
+        }
+    }
+
+    VerifiedPartOutcome {
+        download_id: pending.download_id,
+        part_idx: pending.part_idx,
+        part_start: pending.part_start,
+        part_end: pending.part_end,
+        verified,
+        part0_policy_error,
+        ich_enabled: pending.ich_enabled,
+    }
+}
+
+fn read_part_readonly(path: &std::path::Path, offset: u64, len: usize) -> Option<Vec<u8>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path).ok()?;
+    file.seek(SeekFrom::Start(offset)).ok()?;
+    let mut buf = vec![0u8; len];
+    file.read_exact(&mut buf).ok()?;
+    Some(buf)
+}
+
 pub fn inject_range(
     db: &mut Database,
     active: &mut HashMap<Uuid, ActiveDownload>,
@@ -428,14 +504,33 @@ pub fn inject_range(
     data: &[u8],
     sender: Option<&str>,
 ) -> Result<DownloadSnapshot, DaemonError> {
-    inject_range_impl(db, active, id, offset, data, sender, true)
+    let (mut snap, pending) = inject_range_impl(db, active, id, offset, data, sender, true)?;
+    if let Some(p) = pending {
+        let outcome = verify_pending_part(p);
+        if let Some(updated) = apply_part_verification_outcome(db, active, outcome, true)? {
+            snap = updated;
+        }
+    }
+    Ok(snap)
 }
 
-/// Variante de ruta crítica de [`inject_range`]: misma ingestión pero la instantánea
-/// devuelta no incluye el resumen por parte (`parts` vacío —
-/// `compute_part_summaries` es O(partes × rangos), costoso por bloque de
-/// 180 KiB en archivos grandes). No emitir el retorno hacia los
-/// clientes RPC/WS — el llamador solo lee `status`/`progress`.
+/// Variante de ruta crítica de [`inject_range`]: inyecta el rango y extrae la
+/// eventual verificación MD4 de parte completada para ejecutarla **fuera** del
+/// mutex global de `DownloadService`.
+pub(crate) fn inject_range_brief_deferred(
+    db: &mut Database,
+    active: &mut HashMap<Uuid, ActiveDownload>,
+    id: &Uuid,
+    offset: u64,
+    data: &[u8],
+    sender: Option<&str>,
+) -> Result<(DownloadSnapshot, Option<PendingPartVerification>), DaemonError> {
+    inject_range_impl(db, active, id, offset, data, sender, false)
+}
+
+/// Variante síncrona de [`inject_range_brief_deferred`] para llamadores que no
+/// liberan el bloqueo entre escritura y verificación.
+#[cfg(test)]
 pub(crate) fn inject_range_brief(
     db: &mut Database,
     active: &mut HashMap<Uuid, ActiveDownload>,
@@ -444,36 +539,14 @@ pub(crate) fn inject_range_brief(
     data: &[u8],
     sender: Option<&str>,
 ) -> Result<DownloadSnapshot, DaemonError> {
-    inject_range_impl(db, active, id, offset, data, sender, false)
-}
-
-/// Inspecciona la cabecera binaria de la parte 0 recién verificada por MD4,
-/// leyendo primero desde el búfer en RAM (`staged_parts`, cero syscalls) y
-/// recurriendo a `PartFile` solo si la parte no estaba preparada en memoria.
-fn inspect_verified_part0_header(
-    act: &mut ActiveDownload,
-    part_len: usize,
-) -> Result<bool, mule_network_policy::ContentPolicyError> {
-    let inspect_len = mule_network_policy::content_policy::HEADER_INSPECT_BYTES.min(part_len);
-    if let Some(staged) = act.staged_parts.get(&0) {
-        if let Some(slice) = staged.prefix_slice(inspect_len) {
-            mule_network_policy::content_policy::validate_video_header(
-                slice,
-                &act.download.display_name,
-            )?;
-            return Ok(true);
+    let (mut snap, pending) = inject_range_impl(db, active, id, offset, data, sender, false)?;
+    if let Some(p) = pending {
+        let outcome = verify_pending_part(p);
+        if let Some(updated) = apply_part_verification_outcome(db, active, outcome, false)? {
+            snap = updated;
         }
     }
-    if let Some(pf) = act.part_file.as_mut() {
-        if let Ok(bytes) = pf.read_range(0, inspect_len) {
-            mule_network_policy::content_policy::validate_video_header(
-                &bytes,
-                &act.download.display_name,
-            )?;
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    Ok(snap)
 }
 
 /// Aborta una descarga rechazada por la política de contenido: cierra y borra sus
@@ -523,7 +596,7 @@ fn inject_range_impl(
     data: &[u8],
     sender: Option<&str>,
     full_snapshot: bool,
-) -> Result<DownloadSnapshot, DaemonError> {
+) -> Result<(DownloadSnapshot, Option<PendingPartVerification>), DaemonError> {
     let snap_of = |act: &ActiveDownload| {
         if full_snapshot {
             act.snapshot()
@@ -531,6 +604,10 @@ fn inject_range_impl(
             act.snapshot_brief()
         }
     };
+    let global_staged_bytes_used: usize = active
+        .values()
+        .map(|a| super::staged::total_staged_bytes(&a.staged_parts))
+        .sum();
     let act = active
         .get_mut(id)
         .ok_or_else(|| DaemonError::NotFound(format!("Download {id} not found")))?;
@@ -540,24 +617,24 @@ fn inject_range_impl(
             "Download {id} is already completed; ignoring incoming range {offset}..{}",
             offset + data.len() as u64
         );
-        return Ok(snap_of(act));
+        return Ok((snap_of(act), None));
     }
     if act.download.status == DownloadStatus::Verifying {
         tracing::debug!(
             "Download {id} is currently verifying; ignoring incoming range {offset}..{}",
             offset + data.len() as u64
         );
-        return Ok(snap_of(act));
+        return Ok((snap_of(act), None));
     }
     if act.download.status == DownloadStatus::Removed {
         tracing::debug!(
             "Download {id} is removed; ignoring incoming range {offset}..{}",
             offset + data.len() as u64
         );
-        return Ok(snap_of(act));
+        return Ok((snap_of(act), None));
     }
     if data.is_empty() {
-        return Ok(snap_of(act));
+        return Ok((snap_of(act), None));
     }
 
     let end = offset + data.len() as u64;
@@ -573,10 +650,15 @@ fn inject_range_impl(
         let ps = p * ED2K_PART_SIZE_U64;
         let pe = ((p + 1) * ED2K_PART_SIZE_U64).min(act.download.total_size);
         if pe > ps && act.ranges.contains(ps..pe) {
-            tracing::warn!(
-                "Download {id}: received data {offset}..{end} touches already complete part {p} — ignored (sender: {sender:?})"
+            let sender_label = sender.map(|s| {
+                s.parse::<std::net::SocketAddr>()
+                    .map(crate::services::peer_session::log_peer_addr)
+                    .unwrap_or_else(|_| "<desconocido>".to_string())
+            });
+            tracing::debug!(
+                "Download {id}: received data {offset}..{end} touches already complete part {p} — ignored (sender: {sender_label:?})"
             );
-            return Ok(snap_of(act));
+            return Ok((snap_of(act), None));
         }
     }
 
@@ -618,12 +700,14 @@ fn inject_range_impl(
     // Preparación en RAM (`m_tData` de eMule, libtorrent staging → hash → vaciado):
     // los bytes inyectados alimentan el búfer de su parte — la verificación
     // MD4 al completarse se hará en memoria, sin relectura de disco.
-    super::staged::stage_range(
+    super::staged::stage_range_with_budget(
         &mut act.staged_parts,
         act.download.total_size,
         ED2K_PART_SIZE_U64,
         offset,
         data,
+        global_staged_bytes_used,
+        super::staged::MAX_GLOBAL_STAGED_BYTES,
     );
 
     let was_complete =
@@ -640,6 +724,7 @@ fn inject_range_impl(
 
     let part_is_complete = part_end > part_start && act.ranges.contains(part_start..part_end);
     let mut met_dirty = false;
+    let mut pending_verification: Option<PendingPartVerification> = None;
     if part_is_complete && !part_was_complete {
         met_dirty = true;
         let total_parts = act.download.total_size.div_ceil(ED2K_PART_SIZE_U64).max(1);
@@ -681,88 +766,23 @@ fn inject_range_impl(
                 }
             });
             if let Some(expected_hash) = expected {
-                let part_len = (part_end - part_start) as usize;
-                // Hash desde el búfer preparado en RAM (cero `pread`) cuando
-                // la parte está completa en él; relectura de disco como respaldo
-                // (reanudación a media parte, límite `MAX_STAGED_PARTS` alcanzado).
-                let verified = match super::staged::verify_staged(
+                let staged_data = super::staged::take_staged_if_complete(
                     &mut act.staged_parts,
                     part_idx as u32,
                     part_end - part_start,
-                    &expected_hash,
-                ) {
-                    Some(v) => v,
-                    None => act
-                        .part_file
-                        .as_mut()
-                        .and_then(|pf| pf.read_range(part_start, part_len).ok())
-                        .map(|bytes| mule_core::verify_part_hash(&bytes, &expected_hash))
-                        .unwrap_or(false),
-                };
-                if verified {
-                    if part_idx == 0 && !act.content_header_verified {
-                        match inspect_verified_part0_header(act, part_len) {
-                            Ok(true) => {
-                                act.content_header_verified = true;
-                            }
-                            Ok(false) => {}
-                            Err(policy_err) => {
-                                let reason = policy_err.to_string();
-                                tracing::warn!(
-                                    "[CONTENT_POLICY] Descarga eD2K '{}' ({}) rechazada en vuelo en parte 0: {}",
-                                    act.download.display_name,
-                                    hash_hex,
-                                    reason
-                                );
-                                reject_download_by_content_policy(db, act, id, &reason);
-                                return Ok(snap_of(act));
-                            }
-                        }
-                    }
-                    let _ = db.mark_part_verified(id, part_idx as u32);
-                    act.corruption_blackbox
-                        .verified_data(part_idx as u32, part_start, part_end);
-                } else {
-                    // Ruta AICH de eMule: con un hash maestro de confianza la parte corrupta
-                    // se conserva y se pone en cola un OP_AICHREQUEST para que solo los
-                    // bloques corruptos de 180 KiB se vuelvan a descargar. Recae en la expulsión
-                    // de la parte completa cuando AICH no está disponible/agotado,
-                    // o cuando ICH está desactivado (redescarga completa).
-                    let attempts = act
-                        .aich_requested
-                        .get(&(part_idx as u32))
-                        .map(|&(_, c)| c)
-                        .unwrap_or(0);
-                    let already_pending =
-                        act.aich_pending.iter().any(|&(p, _)| p == part_idx as u32);
-                    if ich_enabled
-                        && act.download.aich_root.is_some()
-                        && attempts < AICH_MAX_ATTEMPTS
-                        && !already_pending
-                    {
-                        tracing::warn!(
-                        "[PART_CORRUPTED] File '{}' (hash: {}): part {} failed MD4 check, queued for AICH block recovery",
-                        act.download.display_name,
-                        hash_hex,
-                        part_idx
-                    );
-                        act.aich_pending
-                            .push_back((part_idx as u32, Instant::now()));
-                    } else {
-                        // Atribución a los remitentes solo en ausencia de AICH
-                        mark_part_corrupted(act, part_idx as u32, part_start, part_end);
-                        tracing::warn!(
-                        "[PART_CORRUPTED] File '{}' (hash: {}): part {} failed MD4 check, evicting range {}..{} for re-download",
-                        act.download.display_name,
-                        hash_hex,
-                        part_idx,
-                        part_start,
-                        part_end
-                    );
-                        let _ = act.ranges.remove(part_start..part_end);
-                        let _ = db.unmark_part_verified(id, part_idx as u32);
-                    }
-                }
+                );
+                pending_verification = Some(PendingPartVerification {
+                    download_id: *id,
+                    part_idx: part_idx as u32,
+                    part_start,
+                    part_end,
+                    expected_hash,
+                    staged_data,
+                    temp_path: act.download.temp_path.clone(),
+                    display_name: act.download.display_name.clone(),
+                    ich_enabled,
+                    inspect_part0_header: part_idx == 0 && !act.content_header_verified,
+                });
             }
         }
         // Búfer preparado liberado al completarse la parte, ya esté
@@ -792,26 +812,8 @@ fn inject_range_impl(
         persist_pending_ranges(db, act, id)?;
     }
 
-    if is_now_complete && !was_complete {
-        if let Some(pf) = act.part_file.take() {
-            // Balance de E/S del conducto de disco — invariante objetivo: 0 `pread`
-            // en recepción (todas las verificaciones pasaron por la preparación en
-            // RAM), `pwrite_bytes == total_size`.
-            let s = pf.io_stats();
-            tracing::info!(
-                "[IO_STATS] '{}' : {} writes/{} o écrits, {} reads/{} o relus, {} fsync",
-                act.download.display_name,
-                s.write_ops,
-                s.write_bytes,
-                s.read_ops,
-                s.read_bytes,
-                s.sync_ops
-            );
-        }
-        act.staged_parts.clear();
-        act.download.status = DownloadStatus::Verifying;
-        act.download.updated_at = now_ms();
-        let _ = db.update_status(id, DownloadStatus::Verifying);
+    if is_now_complete && !was_complete && pending_verification.is_none() {
+        finalize_complete_to_verifying(db, act, id);
         met_dirty = true;
     } else if matches!(
         act.download.status,
@@ -831,7 +833,144 @@ fn inject_range_impl(
         let _ = super::part_met::save_part_met(db, act);
     }
 
-    Ok(snap_of(act))
+    Ok((snap_of(act), pending_verification))
+}
+
+fn finalize_complete_to_verifying(
+    db: &mut Database,
+    act: &mut ActiveDownload,
+    id: &Uuid,
+) {
+    if let Some(pf) = act.part_file.take() {
+        // Balance de E/S del conducto de disco — invariante objetivo: 0 `pread`
+        // en recepción (todas las verificaciones pasaron por la preparación en
+        // RAM), `pwrite_bytes == total_size`.
+        let s = pf.io_stats();
+        tracing::info!(
+            "[IO_STATS] '{}' : {} writes/{} o écrits, {} reads/{} o relus, {} fsync",
+            act.download.display_name,
+            s.write_ops,
+            s.write_bytes,
+            s.read_ops,
+            s.read_bytes,
+            s.sync_ops
+        );
+    }
+    act.staged_parts.clear();
+    act.download.status = DownloadStatus::Verifying;
+    act.download.updated_at = now_ms();
+    let _ = db.update_status(id, DownloadStatus::Verifying);
+}
+
+/// Aplica el resultado de la verificación MD4 diferida bajo el bloqueo de
+/// `DownloadService` (operación ligera en RAM/SQLite sin hashing ni `pread`).
+pub(crate) fn apply_part_verification_outcome(
+    db: &mut Database,
+    active: &mut HashMap<Uuid, ActiveDownload>,
+    outcome: VerifiedPartOutcome,
+    full_snapshot: bool,
+) -> Result<Option<DownloadSnapshot>, DaemonError> {
+    let id = &outcome.download_id;
+    let Some(act) = active.get_mut(id) else {
+        return Ok(None);
+    };
+    if matches!(
+        act.download.status,
+        DownloadStatus::Completed | DownloadStatus::Removed | DownloadStatus::Failed
+    ) {
+        return Ok(None);
+    }
+
+    let hash_hex = act.download.ed2k_hash.to_hex().to_lowercase();
+    let part_idx = outcome.part_idx;
+    let part_start = outcome.part_start;
+    let part_end = outcome.part_end;
+    let mut met_dirty = false;
+
+    if outcome.verified {
+        if let Some(reason) = outcome.part0_policy_error {
+            tracing::warn!(
+                "[CONTENT_POLICY] Descarga eD2K '{}' ({}) rechazada en vuelo en parte 0: {}",
+                act.download.display_name,
+                hash_hex,
+                reason
+            );
+            reject_download_by_content_policy(db, act, id, &reason);
+            let snap = if full_snapshot {
+                act.snapshot()
+            } else {
+                act.snapshot_brief()
+            };
+            return Ok(Some(snap));
+        }
+        if part_idx == 0 {
+            act.content_header_verified = true;
+        }
+        let _ = db.mark_part_verified(id, part_idx);
+        act.corruption_blackbox
+            .verified_data(part_idx, part_start, part_end);
+    } else {
+        let attempts = act
+            .aich_requested
+            .get(&part_idx)
+            .map(|&(_, c)| c)
+            .unwrap_or(0);
+        let already_pending = act.aich_pending.iter().any(|&(p, _)| p == part_idx);
+        if outcome.ich_enabled
+            && act.download.aich_root.is_some()
+            && attempts < AICH_MAX_ATTEMPTS
+            && !already_pending
+        {
+            tracing::warn!(
+                "[PART_CORRUPTED] File '{}' (hash: {}): part {} failed MD4 check, queued for AICH block recovery",
+                act.download.display_name,
+                hash_hex,
+                part_idx
+            );
+            act.aich_pending.push_back((part_idx, Instant::now()));
+        } else {
+            mark_part_corrupted(act, part_idx, part_start, part_end);
+            tracing::warn!(
+                "[PART_CORRUPTED] File '{}' (hash: {}): part {} failed MD4 check, evicting range {}..{} for re-download",
+                act.download.display_name,
+                hash_hex,
+                part_idx,
+                part_start,
+                part_end
+            );
+            let _ = act.ranges.remove(part_start..part_end);
+            let _ = db.unmark_part_verified(id, part_idx);
+            act.persist_dirty = true;
+            met_dirty = true;
+        }
+    }
+
+    if met_dirty {
+        persist_pending_ranges(db, act, id)?;
+    }
+
+    let is_now_complete =
+        act.download.total_size > 0 && act.ranges.covered_len() == act.download.total_size;
+    if is_now_complete
+        && !matches!(
+            act.download.status,
+            DownloadStatus::Verifying | DownloadStatus::Completed
+        )
+    {
+        finalize_complete_to_verifying(db, act, id);
+        met_dirty = true;
+    }
+
+    if met_dirty {
+        let _ = super::part_met::save_part_met(db, act);
+    }
+
+    let snap = if full_snapshot {
+        act.snapshot()
+    } else {
+        act.snapshot_brief()
+    };
+    Ok(Some(snap))
 }
 
 /// Punto único de vaciado por lotes de la ruta de recepción: `sync_data` del
@@ -1573,6 +1712,34 @@ pub fn update_target_path(
         }
     }
     Ok(())
+}
+
+/// Sanea un nombre de archivo procedente de la red P2P eliminando rutas relativas (`../`),
+/// separadores de directorio, caracteres de control y caracteres prohibidos en NTFS.
+fn sanitize_p2p_filename(raw: &str) -> String {
+    let base = raw
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(raw)
+        .trim();
+    let mut cleaned: String = base
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    while cleaned.ends_with(['.', ' ']) {
+        cleaned.pop();
+    }
+    if cleaned.is_empty() || cleaned == "." || cleaned == ".." {
+        "download".to_string()
+    } else {
+        cleaned
+    }
 }
 
 /// Valida un nombre de archivo proporcionado por el usuario (`downloads.rename`,

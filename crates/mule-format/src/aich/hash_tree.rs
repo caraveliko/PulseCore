@@ -152,24 +152,24 @@ impl AichNode {
             return false;
         }
 
-        let left_size = self.left.as_ref().unwrap().data_size;
+        let Some(left) = self.left.as_mut() else {
+            return false;
+        };
+        let left_size = left.data_size;
         if start_pos < left_size {
             if start_pos + block_size > left_size {
                 return false;
             }
-            self.left
-                .as_mut()
-                .unwrap()
-                .set_leaf_hash(start_pos, block_size, hash)
+            left.set_leaf_hash(start_pos, block_size, hash)
         } else {
+            let Some(right) = self.right.as_mut() else {
+                return false;
+            };
             let relative_pos = start_pos - left_size;
-            if relative_pos + block_size > self.right.as_ref().unwrap().data_size {
+            if relative_pos + block_size > right.data_size {
                 return false;
             }
-            self.right
-                .as_mut()
-                .unwrap()
-                .set_leaf_hash(relative_pos, block_size, hash)
+            right.set_leaf_hash(relative_pos, block_size, hash)
         }
     }
 

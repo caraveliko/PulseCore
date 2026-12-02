@@ -56,6 +56,19 @@ impl DownloadService {
         peers_servers::add_share_uploaded_bytes(&mut self.db, file_hash, delta)
     }
 
+    /// Persiste en una única transacción SQLite los totales acumulados y los
+    /// deltas de subida por archivo compartido.
+    pub fn persist_stats_deltas(
+        &mut self,
+        lifetime_dl: Option<u64>,
+        lifetime_ul: Option<u64>,
+        share_deltas: &[(&str, u64)],
+    ) -> Result<(), DaemonError> {
+        self.db
+            .persist_stats_deltas(lifetime_dl, lifetime_ul, share_deltas)
+            .map_err(super::db_err("persisting stats deltas"))
+    }
+
     /// Totales subidos persistidos por hash de archivo (claves en minúsculas).
     pub fn list_share_uploaded_bytes(
         &self,
