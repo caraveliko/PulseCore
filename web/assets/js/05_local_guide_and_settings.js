@@ -939,6 +939,13 @@ function selectUsageMode(mode, applyPresets = false) {
   const hidden = document.getElementById('pref-usage-mode');
   if (hidden) hidden.value = validMode;
 
+  document.documentElement.dataset.usageMode = validMode;
+  try {
+    localStorage.setItem('pulsecore_usage_mode', validMode);
+  } catch (err) {
+    console.debug('No se pudo guardar pulsecore_usage_mode en localStorage:', err);
+  }
+
   const tabSettings = document.getElementById('tab-settings');
   if (tabSettings) tabSettings.dataset.usageMode = validMode;
 
@@ -986,12 +993,22 @@ function selectUsageMode(mode, applyPresets = false) {
   const summaryEl = document.getElementById('usage-mode-summary-text');
   if (summaryEl) {
     const summaries = {
-      direct: '📥 Modo Descarga Directa: solo ves carpetas de descarga, velocidad, red P2P y privacidad. Los vídeos se guardan tal cual sin renombrar.',
+      direct: '📥 Modo Descarga Directa: Filmoteca oculta; solo ves Descargas con buscador P2P directo, carpetas, velocidad y privacidad.',
       kodi: '🛋️ Modo Kodi / Local / DLNA: prioriza carpetas limpias, ficheros .nfo opcionales, subtítulos .es.srt y reproducción local o por Kodi JSON-RPC.',
       mediaserver: '🍿 Modo Servidor Multimedia: adaptado a Jellyfin (100 % libre) con etiquetas TMDB, Auto-Grabber y recorte de subida en streaming.',
       server247: '🖥️ Modo Servidor 24/7 / NAS: muestra todo el panel completo (protección NFS, autoactualización, integraciones *Arr, MCP y cuotas).'
     };
     summaryEl.textContent = summaries[validMode] || '';
+  }
+
+  // Si está en Descarga Directa y se encontraba en Filmoteca o Calendario, redirigir a Descargas
+  if (isDirect && typeof window.navigateShell === 'function') {
+    const mediaSection = document.getElementById('tab-media');
+    const isMediaActive = mediaSection && mediaSection.classList.contains('active');
+    const sub = mediaSection ? mediaSection.getAttribute('data-media-subview') : '';
+    if (isMediaActive && (sub === 'library' || sub === 'calendar')) {
+      window.navigateShell('media-queue');
+    }
   }
 
   if (applyPresets) {

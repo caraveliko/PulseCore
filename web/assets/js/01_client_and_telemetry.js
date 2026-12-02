@@ -412,6 +412,52 @@ async function refreshStorage() {
           const totalInfo = primaryVol.totalBytes ? ` de ${formatBytes(primaryVol.totalBytes)}` : '';
           hostMetricsEl.title = `Almacenamiento principal (${primaryVol.path}): ${formatBytes(primaryVol.freeBytes)} libres${totalInfo}`;
         }
+
+        // Indicador elegante en barra lateral (expandida + anillo SVG en rail)
+        const totalB = Number(primaryVol.totalBytes || 0);
+        const freeB = Number(primaryVol.freeBytes || 0);
+        const usedB = totalB > freeB ? totalB - freeB : 0;
+        const pctRound = Math.min(100, Math.max(0, Math.round(primaryPct)));
+        const toneClass = pctRound >= 90 ? 'is-crit' : (pctRound >= 78 ? 'is-warn' : '');
+
+        const sbDiskWidget = document.getElementById('sidebar-disk-widget');
+        const sbDiskLabel = document.getElementById('sidebar-disk-label');
+        const sbDiskFree = document.getElementById('sidebar-disk-free');
+        const sbDiskFill = document.getElementById('sidebar-disk-fill');
+        const sbDiskUsed = document.getElementById('sidebar-disk-used');
+        const sbDiskPct = document.getElementById('sidebar-disk-pct');
+        const sbRingFg = document.getElementById('sidebar-disk-ring-fg');
+        const sbRingTxt = document.getElementById('sidebar-disk-ring-text');
+
+        if (sbDiskLabel) sbDiskLabel.textContent = primaryLabel;
+        if (sbDiskFree) sbDiskFree.textContent = `${formatBytes(freeB)} libre`;
+        if (sbDiskUsed) {
+          sbDiskUsed.textContent = totalB
+            ? `${formatBytes(usedB)} / ${formatBytes(totalB)}`
+            : `${formatBytes(freeB)} libre`;
+        }
+        if (sbDiskPct) sbDiskPct.textContent = `${pctRound}%`;
+        if (sbDiskFill) {
+          sbDiskFill.style.width = `${pctRound}%`;
+          sbDiskFill.classList.remove('is-warn', 'is-crit');
+          if (toneClass) sbDiskFill.classList.add(toneClass);
+        }
+        if (sbRingFg) {
+          const circ = 94.25;
+          sbRingFg.style.strokeDashoffset = String((circ - (circ * pctRound) / 100).toFixed(2));
+          sbRingFg.classList.remove('is-warn', 'is-crit');
+          if (toneClass) sbRingFg.classList.add(toneClass);
+        }
+        if (sbRingTxt) {
+          const gb = freeB / (1024 * 1024 * 1024);
+          sbRingTxt.textContent = gb >= 1000
+            ? `${(gb / 1024).toFixed(1)}T`
+            : (gb >= 1 ? `${Math.round(gb)}G` : `${Math.max(1, Math.round(freeB / (1024 * 1024)))}M`);
+        }
+        if (sbDiskWidget) {
+          const totalTip = totalB ? ` · Ocupado: ${formatBytes(usedB)} de ${formatBytes(totalB)} (${pctRound}%)` : '';
+          sbDiskWidget.title = `${primaryLabel}${primaryVol.path ? ' (' + primaryVol.path + ')' : ''}: ${formatBytes(freeB)} libres${totalTip}`;
+        }
       }
 
       // 2. Segundo volumen de almacenamiento (solo visible si es distinto al primario o es montaje en red)
