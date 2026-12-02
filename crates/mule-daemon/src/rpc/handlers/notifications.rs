@@ -90,10 +90,7 @@ pub async fn handle_notifications_mark_read(
     let params = params.ok_or_else(|| {
         JsonRpcError::invalid_params("Se requiere el objeto de parámetros con 'id' o 'all'")
     })?;
-    let mark_all = params
-        .get("all")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let mark_all = params.get("all").and_then(|v| v.as_bool()).unwrap_or(false);
 
     let (updated, unread_count) = {
         let mut dl = state.downloads.lock().await;
@@ -146,7 +143,10 @@ pub async fn handle_notifications_get_config(state: &AppState) -> Result<Value, 
 }
 
 /// Extrae un booleano opcional de un objeto JSON, rechazando tipos distintos de `bool`/`null`.
-fn opt_bool(obj: &serde_json::Map<String, Value>, field: &str) -> Result<Option<bool>, JsonRpcError> {
+fn opt_bool(
+    obj: &serde_json::Map<String, Value>,
+    field: &str,
+) -> Result<Option<bool>, JsonRpcError> {
     match obj.get(field) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Bool(b)) => Ok(Some(*b)),
@@ -263,12 +263,16 @@ fn parse_quiet_hours_config(
 }
 
 /// Construye `NotificationConfigPatch` extrayendo explícitamente cada campo desde JSON.
-fn parse_notification_config_patch(params: &Value) -> Result<NotificationConfigPatch, JsonRpcError> {
+fn parse_notification_config_patch(
+    params: &Value,
+) -> Result<NotificationConfigPatch, JsonRpcError> {
     let obj = params
         .as_object()
         .ok_or_else(|| JsonRpcError::invalid_params("Se requiere un objeto de configuración"))?;
 
-    let events = opt_object(obj, "events")?.map(parse_events_config).transpose()?;
+    let events = opt_object(obj, "events")?
+        .map(parse_events_config)
+        .transpose()?;
     let quiet_hours = opt_object(obj, "quietHours")?
         .map(parse_quiet_hours_config)
         .transpose()?;

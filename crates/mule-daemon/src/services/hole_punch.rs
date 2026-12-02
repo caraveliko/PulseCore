@@ -9,7 +9,26 @@
 
 use std::net::SocketAddr;
 use std::time::Duration;
+use thiserror::Error;
 use tokio::net::UdpSocket;
+
+/// Errores tipados del coordinador de perforación UDP (`PCHP`).
+#[derive(Debug, Error)]
+pub enum HolePunchError {
+    /// Fallo al enviar un paquete `Sync` hacia uno de los pares participantes.
+    #[error("error enviando Sync PCHP a {peer}: {source}")]
+    SyncSend {
+        peer: SocketAddr,
+        #[source]
+        source: std::io::Error,
+    },
+    /// Fallo de E/S al recibir una respuesta `Ping`/`Ack` en el socket UDP.
+    #[error("error recibiendo respuesta de perforación UDP: {0}")]
+    Recv(#[from] std::io::Error),
+    /// Se agotó el tiempo máximo esperando confirmación del par remoto.
+    #[error("tiempo de espera agotado en perforación UDP PCHP")]
+    Timeout,
+}
 
 /// Marcador mágico de 4 bytes para mensajes del protocolo `PCHP`.
 pub const HOLE_PUNCH_MAGIC: [u8; 4] = *b"PCHP";
@@ -84,16 +103,22 @@ impl UdpHolePunchCoordinator {
         peer_a: SocketAddr,
         peer_b: SocketAddr,
         session_id: u64,
-    ) -> Result<(), String> {
+    ) -> Result<(), HolePunchError> {
         let sync_frame = encode_punch_frame(PunchMsgKind::Sync, session_id);
         relay_sock
             .send_to(&sync_frame, peer_a)
             .await
-            .map_err(|e| format!("Error enviando Sync PCHP a par A {peer_a}: {e}"))?;
+            .map_err(|source| HolePunchError::SyncSend {
+                peer: peer_a,
+                source,
+            })?;
         relay_sock
             .send_to(&sync_frame, peer_b)
             .await
-            .map_err(|e| format!("Error enviando Sync PCHP a par B {peer_b}: {e}"))?;
+            .map_err(|source| HolePunchError::SyncSend {
+                peer: peer_b,
+                source,
+            })?;
         Ok(())
     }
 
@@ -104,7 +129,7 @@ impl UdpHolePunchCoordinator {
         local_sock: &UdpSocket,
         remote_peer: SocketAddr,
         session_id: u64,
-    ) -> Result<SocketAddr, String> {
+    ) -> Result<SocketAddr, HolePunchError> {
         let ping_frame = encode_punch_frame(PunchMsgKind::Ping, session_id);
         let ack_frame = encode_punch_frame(PunchMsgKind::Ack, session_id);
 
@@ -113,7 +138,8 @@ impl UdpHolePunchCoordinator {
 
         for _ in 0..DEFAULT_PUNCH_ATTEMPTS {
             let _ = local_sock.send_to(&ping_frame, remote_peer).await;
-            let recv_res = tokio::time::timeout(PUNCH_INTERVAL, local_sock.recv_from(&mut buf)).await;
+            let recv_res =
+                tokio::time::timeout(PUNCH_INTERVAL, local_sock.recv_from(&mut buf)).await;
             if let Ok(Ok((n, from))) = recv_res {
                 if let Some((kind, sid)) = decode_punch_frame(&buf[..n]) {
                     if sid == session_id && from.ip() == remote_peer.ip() {
@@ -139,15 +165,15 @@ impl UdpHolePunchCoordinator {
 
         let final_res = tokio::time::timeout(PUNCH_ACK_TIMEOUT, async {
             loop {
-                let (n, from) = local_sock.recv_from(&mut buf).await.map_err(|e| e.to_string())?;
+                let (n, from) = local_sock.recv_from(&mut buf).await?;
                 if let Some((kind, sid)) = decode_punch_frame(&buf[..n]) {
                     if sid == session_id && from.ip() == remote_peer.ip() {
                         match kind {
                             PunchMsgKind::Ping => {
                                 let _ = local_sock.send_to(&ack_frame, from).await;
-                                return Ok::<SocketAddr, String>(from);
+                                return Ok::<SocketAddr, HolePunchError>(from);
                             }
-                            PunchMsgKind::Ack => return Ok::<SocketAddr, String>(from),
+                            PunchMsgKind::Ack => return Ok::<SocketAddr, HolePunchError>(from),
                             PunchMsgKind::Sync => {}
                         }
                     }
@@ -158,8 +184,8 @@ impl UdpHolePunchCoordinator {
 
         match final_res {
             Ok(Ok(addr)) => Ok(addr),
-            Ok(Err(e)) => Err(format!("Error recibiendo respuesta de perforación UDP: {e}")),
-            Err(_) => Err("Tiempo de espera agotado en perforación UDP PCHP".to_string()),
+            Ok(Err(err)) => Err(err),
+            Err(_) => Err(HolePunchError::Timeout),
         }
     }
 }
@@ -187,11 +213,17 @@ mod tests {
         // Verificar que ambos pares reciben la señal Sync de coordinación.
         let mut buf_a = [0u8; 32];
         let (na, _) = peer_a.recv_from(&mut buf_a).await.unwrap();
-        assert_eq!(decode_punch_frame(&buf_a[..na]), Some((PunchMsgKind::Sync, session_id)));
+        assert_eq!(
+            decode_punch_frame(&buf_a[..na]),
+            Some((PunchMsgKind::Sync, session_id))
+        );
 
         let mut buf_b = [0u8; 32];
         let (nb, _) = peer_b.recv_from(&mut buf_b).await.unwrap();
-        assert_eq!(decode_punch_frame(&buf_b[..nb]), Some((PunchMsgKind::Sync, session_id)));
+        assert_eq!(
+            decode_punch_frame(&buf_b[..nb]),
+            Some((PunchMsgKind::Sync, session_id))
+        );
 
         let (res_a, res_b) = tokio::join!(
             coord.punch_bidirectional(&peer_a, addr_b, session_id),

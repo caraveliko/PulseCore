@@ -11,7 +11,7 @@ use super::constants::{
     BYTES_PER_GIB, BYTES_PER_KIB, BYTES_PER_MIB, DEFAULT_DISK_LOW_THRESHOLD_GB,
     DEFAULT_QUIET_END_HOUR, DEFAULT_QUIET_END_MINUTE, DEFAULT_QUIET_START_HOUR,
     DEFAULT_QUIET_START_MINUTE, MAX_DISK_LOW_THRESHOLD_GB, MAX_HOUR_24H, MAX_MINUTE_HOUR,
-    MIN_DISK_LOW_THRESHOLD_GB, MINUTES_PER_HOUR,
+    MINUTES_PER_HOUR, MIN_DISK_LOW_THRESHOLD_GB,
 };
 
 /// Tipo específico de suceso notificable.
@@ -352,7 +352,10 @@ impl NotificationConfig {
     }
 
     /// Construye la proyección segura sin exponer secretos en claro al cliente RPC.
-    pub fn to_view(&self, channel_statuses: HashMap<String, ChannelStatus>) -> NotificationConfigView {
+    pub fn to_view(
+        &self,
+        channel_statuses: HashMap<String, ChannelStatus>,
+    ) -> NotificationConfigView {
         NotificationConfigView {
             enabled: self.enabled,
             external_enabled: self.external_enabled,

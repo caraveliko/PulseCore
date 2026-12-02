@@ -88,7 +88,9 @@ pub fn derive_responder_peer_raw_keys(
 /// Deriva cifradores de ofuscación drop1024 para una conexión Cliente <-> Servidor a partir del secreto compartido DH.
 ///
 /// Devuelve `(send_cipher, recv_cipher)`.
-pub fn derive_server_ciphers(shared_secret: &[u8; 96]) -> (WireObfuscationCipher, WireObfuscationCipher) {
+pub fn derive_server_ciphers(
+    shared_secret: &[u8; 96],
+) -> (WireObfuscationCipher, WireObfuscationCipher) {
     let mut mat_send = [0u8; 97];
     mat_send[..96].copy_from_slice(shared_secret);
     mat_send[96] = MAGICVALUE_REQUESTER;

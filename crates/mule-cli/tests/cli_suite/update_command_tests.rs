@@ -10,7 +10,9 @@ use tempfile::tempdir;
 
 #[tokio::test]
 async fn test_cli_update_status_and_rollback_without_backup() {
-    let (addr, token, _dir) = spawn_test_daemon("cli_secret_token_0123456789abcdef0123456789abcdef0123456789abcdef").await;
+    let (addr, token, _dir) =
+        spawn_test_daemon("cli_secret_token_0123456789abcdef0123456789abcdef0123456789abcdef")
+            .await;
     let base_url = format!("http://{addr}");
     let tmp = tempdir().expect("directorio temporal");
 
@@ -46,7 +48,10 @@ async fn test_cli_update_upload_rejects_invalid_binary_and_bad_token() {
 
     // Verificar lectura automática de auth.token desde data_dir
     DaemonSession::write_token(tmp.path(), valid_token).expect("guardar auth.token");
-    assert_eq!(resolve_token(None, tmp.path()).as_deref(), Some(valid_token));
+    assert_eq!(
+        resolve_token(None, tmp.path()).as_deref(),
+        Some(valid_token)
+    );
 
     let fake_bin = tmp.path().join("binario_invalido");
     std::fs::write(&fake_bin, b"texto-plano-no-elf").expect("escribir binario falso");

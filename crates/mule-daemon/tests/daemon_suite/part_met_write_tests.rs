@@ -157,7 +157,8 @@ fn session_downloaded_bytes_counts_only_bytes_received_this_session() {
     assert_eq!(svc.session_downloaded_bytes(), 0);
     svc.inject_range(&snap.id, 0, &[0xAAu8; 400], None).unwrap();
     assert_eq!(svc.session_downloaded_bytes(), 400);
-    svc.inject_range(&snap.id, 400, &[0xBBu8; 200], None).unwrap();
+    svc.inject_range(&snap.id, 400, &[0xBBu8; 200], None)
+        .unwrap();
     assert_eq!(svc.session_downloaded_bytes(), 600);
 }
 
@@ -538,10 +539,7 @@ fn missing_part_file_removes_download_at_startup() {
 
     let (temp_path, met_path) = {
         let mut svc = DownloadService::new(&db_path, temp_dir.clone()).unwrap();
-        let link = format!(
-            "ed2k://|file|gone.mkv|500|{}|/",
-            hex::encode([0x66u8; 16])
-        );
+        let link = format!("ed2k://|file|gone.mkv|500|{}|/", hex::encode([0x66u8; 16]));
         let snap = svc
             .add_ed2k_link(&link, &target_dir, AllocationPolicy::None, None)
             .unwrap();

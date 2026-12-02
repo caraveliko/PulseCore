@@ -38,7 +38,9 @@ impl StagedPart {
     fn stage(&mut self, local_start: u64, bytes: &[u8]) {
         let s = local_start as usize;
         self.data[s..s + bytes.len()].copy_from_slice(bytes);
-        let _ = self.covered.insert(local_start..local_start + bytes.len() as u64);
+        let _ = self
+            .covered
+            .insert(local_start..local_start + bytes.len() as u64);
     }
 
     /// Todos los bytes `[0, part_len)` se han preparado en esta sesión → la
@@ -84,7 +86,9 @@ pub(crate) fn stage_range(
             continue;
         }
         let part_len = (pe - ps) as usize;
-        let sp = staged.entry(key).or_insert_with(|| StagedPart::new(part_len));
+        let sp = staged
+            .entry(key)
+            .or_insert_with(|| StagedPart::new(part_len));
         let ds = (s - offset) as usize;
         let de = (e - offset) as usize;
         sp.stage(s - ps, &data[ds..de]);

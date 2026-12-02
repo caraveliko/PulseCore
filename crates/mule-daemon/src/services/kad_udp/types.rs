@@ -56,9 +56,9 @@ fn opcode_rate_limit_per_min(opcode: u8) -> Option<u32> {
         | KADEMLIA2_SEARCH_SOURCE_REQ
         | KADEMLIA2_SEARCH_NOTES_REQ
         | KADEMLIA_SEARCH_NOTES_REQ_LEGACY => Some(MAX_KAD_SEARCH_PER_MIN_PER_IP),
-        KADEMLIA2_PUBLISH_KEY_REQ
-        | KADEMLIA2_PUBLISH_SOURCE_REQ
-        | KADEMLIA2_PUBLISH_NOTES_REQ => Some(MAX_KAD_PUBLISH_PER_MIN_PER_IP),
+        KADEMLIA2_PUBLISH_KEY_REQ | KADEMLIA2_PUBLISH_SOURCE_REQ | KADEMLIA2_PUBLISH_NOTES_REQ => {
+            Some(MAX_KAD_PUBLISH_PER_MIN_PER_IP)
+        }
         _ => None,
     }
 }
@@ -722,8 +722,10 @@ mod tests {
 
         // Una entrada caducada deja de coincidir — el par fue consultado hace >180 s.
         t.pending_tcp_ips.clear();
-        t.pending_tcp_ips
-            .push((ip, Instant::now() - TCP_FW_CHECK_IP_TTL - Duration::from_secs(1)));
+        t.pending_tcp_ips.push((
+            ip,
+            Instant::now() - TCP_FW_CHECK_IP_TTL - Duration::from_secs(1),
+        ));
         assert!(!t.is_tcp_check_ip(ip));
     }
 
@@ -774,18 +776,15 @@ mod tests {
             },
         );
 
-        let exact_hit = find_matching_tx_id(
-            &inf,
-            "198.51.100.10:4672".parse().unwrap(),
-            |tx| tx.expected_response == KadExpectedResponse::Pong,
-        );
+        let exact_hit = find_matching_tx_id(&inf, "198.51.100.10:4672".parse().unwrap(), |tx| {
+            tx.expected_response == KadExpectedResponse::Pong
+        });
         assert_eq!(exact_hit, Some(2));
 
-        let nat_fallback = find_matching_tx_id(
-            &inf,
-            "198.51.100.10:59999".parse().unwrap(),
-            |tx| tx.expected_response == KadExpectedResponse::Pong,
-        );
+        let nat_fallback =
+            find_matching_tx_id(&inf, "198.51.100.10:59999".parse().unwrap(), |tx| {
+                tx.expected_response == KadExpectedResponse::Pong
+            });
         assert!(matches!(nat_fallback, Some(1) | Some(2)));
     }
 }

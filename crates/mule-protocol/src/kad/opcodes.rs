@@ -104,11 +104,11 @@ pub const KADEMLIA2_PING: u8 = 0x60;
 pub const KADEMLIA2_PONG: u8 = 0x61;
 /// Prueba de cortafuegos UDP de Kad2 (0x62).
 pub const KADEMLIA2_FIREWALLUDP: u8 = 0x62;
-/// Petición de búsqueda de buddy de Kad (0x51): [buddy_id:16][user_id:16][tcp_port:2].
+/// Petición de búsqueda de buddy de Kad (0x51): `[buddy_id:16][user_id:16][tcp_port:2]`.
 pub const KADEMLIA_FINDBUDDY_REQ: u8 = 0x51;
-/// Petición de retransmisión de callback buddy de Kad (0x52): [buddy_id:16][file_id:16][tcp_port:2].
+/// Petición de retransmisión de callback buddy de Kad (0x52): `[buddy_id:16][file_id:16][tcp_port:2]`.
 pub const KADEMLIA_CALLBACK_REQ: u8 = 0x52;
-/// Respuesta de búsqueda de buddy de Kad (0x5A): [buddy_id:16][client_id:16][tcp_port:2][connect_opts:1].
+/// Respuesta de búsqueda de buddy de Kad (0x5A): `[buddy_id:16][client_id:16][tcp_port:2][connect_opts:1]`.
 pub const KADEMLIA_FINDBUDDY_RES: u8 = 0x5A;
 /// Petición de comprobación de cortafuegos TCP de Kad (0x50): `[tcp_port u16]` (heredada, previa a Kad7).
 pub const KADEMLIA_FIREWALLED_REQ: u8 = 0x50;

@@ -30,7 +30,10 @@ pub async fn run_repl(session: &mut Session) -> Result<(), AssistantError> {
     let (events_tx, mut events_rx) = mpsc::unbounded_channel::<AssistantEvent>();
     let (confirm_tx, mut confirm_rx) = mpsc::channel::<ConfirmRequest>(8);
 
-    println!("Assistant eMuleRust — {} outils visibles. 'quit' pour sortir.", session.visible_tool_count());
+    println!(
+        "Assistant eMuleRust — {} outils visibles. 'quit' pour sortir.",
+        session.visible_tool_count()
+    );
 
     loop {
         print!("> ");
@@ -51,7 +54,17 @@ pub async fn run_repl(session: &mut Session) -> Result<(), AssistantError> {
             break;
         }
 
-        if let Err(e) = run_one_turn(session, input, &events_tx, &confirm_tx, &mut events_rx, &mut confirm_rx, &mut reader).await {
+        if let Err(e) = run_one_turn(
+            session,
+            input,
+            &events_tx,
+            &confirm_tx,
+            &mut events_rx,
+            &mut confirm_rx,
+            &mut reader,
+        )
+        .await
+        {
             println!("[erreur] {e}");
         }
         println!();

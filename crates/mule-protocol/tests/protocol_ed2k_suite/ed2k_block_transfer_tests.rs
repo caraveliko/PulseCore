@@ -686,8 +686,7 @@ fn test_compressed_part_wire_layout_and_roundtrip() {
     // zlib stream for b"hello hello hello" (deterministic vector).
     let zlib = {
         use std::io::Write;
-        let mut e =
-            flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(1));
+        let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(1));
         e.write_all(b"hello hello hello").unwrap();
         e.finish().unwrap()
     };
@@ -744,10 +743,7 @@ fn test_compressed_part_rejects_short_header_and_oversized_slice() {
             Bytes::from(short),
         ))
         .expect_err("short header must fail");
-    assert!(matches!(
-        err.kind,
-        Ed2kErrorKind::UnexpectedEof { .. }
-    ));
+    assert!(matches!(err.kind, Ed2kErrorKind::UnexpectedEof { .. }));
 
     // compressed_size smaller than the carried slice — impossible per eMule
     // (the field repeats the TOTAL stream size).

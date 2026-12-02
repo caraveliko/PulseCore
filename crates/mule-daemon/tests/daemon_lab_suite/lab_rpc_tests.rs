@@ -11,7 +11,8 @@ use tokio_tungstenite::tungstenite::Message;
 
 #[tokio::test]
 async fn test_lab_rpc_full_lifecycle() {
-    let (addr, token, dir) = spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::Portable).await;
+    let (addr, token, dir) =
+        spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::Portable).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)
@@ -153,7 +154,8 @@ async fn test_lab_rpc_full_lifecycle() {
 
 #[tokio::test]
 async fn test_lab_cleanup_refused_in_installed_default_mode() {
-    let (addr, token, _dir) = spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::InstalledDefault).await;
+    let (addr, token, _dir) =
+        spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::InstalledDefault).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)
@@ -211,7 +213,8 @@ async fn test_lab_cleanup_refused_in_installed_default_mode() {
 
 #[tokio::test]
 async fn test_lab_create_fixture_pattern_9728001() {
-    let (addr, token, dir) = spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::Portable).await;
+    let (addr, token, dir) =
+        spawn_test_daemon_with_mode("lab_test_token_456", WorkDirMode::Portable).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)

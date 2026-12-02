@@ -92,12 +92,12 @@ fn emule072a_hello_answer() -> Vec<u8> {
         0x4D7F_0001, // HighID-ish client id
         49662,
         &[
-            t_str(0x01, "eMule peer"),        // CT_NAME
-            t_u32(0x11, 0x3C),                // CT_VERSION = 0x3C
+            t_str(0x01, "eMule peer"),          // CT_NAME
+            t_u32(0x11, 0x3C),                  // CT_VERSION = 0x3C
             t_u32(0xF9, (49672 << 16) | 49662), // CT_EMULE_UDPPORTS
-            t_u32(0xFB, EMULE072A_VERSION),   // CT_EMULE_VERSION
-            t_u32(0xFA, EMULE072A_MISC1),     // CT_EMULE_MISCOPTIONS1
-            t_u32(0xFE, EMULE072A_MISC2),     // CT_EMULE_MISCOPTIONS2
+            t_u32(0xFB, EMULE072A_VERSION),     // CT_EMULE_VERSION
+            t_u32(0xFA, EMULE072A_MISC1),       // CT_EMULE_MISCOPTIONS1
+            t_u32(0xFE, EMULE072A_MISC2),       // CT_EMULE_MISCOPTIONS2
         ],
     )
 }
@@ -116,13 +116,13 @@ fn amule301_hello_answer() -> Vec<u8> {
         0x4D7F_0002,
         49665,
         &[
-            t_str(0x01, "aMule 3.0.1"),       // CT_NAME
-            t_u32(0x11, 0x3C),                // CT_VERSION
+            t_str(0x01, "aMule 3.0.1"),         // CT_NAME
+            t_u32(0x11, 0x3C),                  // CT_VERSION
             t_u32(0xF9, (49675 << 16) | 49665), // CT_EMULE_UDPPORTS
-            t_u32(0xFB, AMULE301_VERSION),    // CT_EMULE_VERSION (SO_AMULE)
-            t_u32(0xFA, AMULE301_MISC1),      // CT_EMULE_MISCOPTIONS1
-            t_u32(0xFE, AMULE301_MISC2),      // CT_EMULE_MISCOPTIONS2
-            t_u32(0xEF, 0x0000_0001),         // CT_EMULECOMPAT_OPTIONS
+            t_u32(0xFB, AMULE301_VERSION),      // CT_EMULE_VERSION (SO_AMULE)
+            t_u32(0xFA, AMULE301_MISC1),        // CT_EMULE_MISCOPTIONS1
+            t_u32(0xFE, AMULE301_MISC2),        // CT_EMULE_MISCOPTIONS2
+            t_u32(0xEF, 0x0000_0001),           // CT_EMULECOMPAT_OPTIONS
         ],
     )
 }

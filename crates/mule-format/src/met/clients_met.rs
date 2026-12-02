@@ -121,8 +121,7 @@ fn parse_credit_struct(raw: &[u8], legacy: bool) -> ClientsMetRecord {
         None
     } else {
         let key_size = raw[38] as usize;
-        (key_size > 0 && key_size <= MAXPUBKEYSIZE)
-            .then(|| raw[39..39 + key_size].to_vec())
+        (key_size > 0 && key_size <= MAXPUBKEYSIZE).then(|| raw[39..39 + key_size].to_vec())
     };
     ClientsMetRecord {
         key,

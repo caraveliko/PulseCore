@@ -121,9 +121,7 @@ fn scan_log_file_reverse(
     let mut skip_oversized = false;
 
     while pos > 0 && *remaining_budget > 0 && entries.len() < limit {
-        let to_read = pos
-            .min(*remaining_budget)
-            .min(LOG_READ_CHUNK_BYTES as u64) as usize;
+        let to_read = pos.min(*remaining_budget).min(LOG_READ_CHUNK_BYTES as u64) as usize;
         if to_read == 0 {
             break;
         }
@@ -275,7 +273,12 @@ mod logs_tests {
         let mut f = std::fs::File::create(&path).unwrap();
         let total_lines = 1500;
         for i in 0..total_lines {
-            let line = make_log_line(i, "INFO", "mule_daemon::test", &format!("entry-{i:04}-payload-padding-0123456789abcdef"));
+            let line = make_log_line(
+                i,
+                "INFO",
+                "mule_daemon::test",
+                &format!("entry-{i:04}-payload-padding-0123456789abcdef"),
+            );
             writeln!(f, "{line}").unwrap();
         }
         assert!(f.metadata().unwrap().len() > 150 * 1024);
@@ -283,7 +286,10 @@ mod logs_tests {
         let entries = read_recent_log_entries(dir.path(), 5, None, None, LOG_MAX_SCAN_BYTES);
         assert_eq!(entries.len(), 5);
         for (offset, entry) in entries.iter().enumerate() {
-            let expected = format!("entry-{:04}-payload-padding-0123456789abcdef", total_lines - 5 + offset);
+            let expected = format!(
+                "entry-{:04}-payload-padding-0123456789abcdef",
+                total_lines - 5 + offset
+            );
             assert_eq!(entry["message"].as_str().unwrap(), expected);
         }
     }
@@ -341,7 +347,10 @@ mod logs_tests {
         .unwrap();
 
         let entries = read_recent_log_entries(dir.path(), 4, None, None, LOG_MAX_SCAN_BYTES);
-        let msgs: Vec<&str> = entries.iter().map(|e| e["message"].as_str().unwrap()).collect();
+        let msgs: Vec<&str> = entries
+            .iter()
+            .map(|e| e["message"].as_str().unwrap())
+            .collect();
         assert_eq!(msgs, vec!["old-2", "old-3", "new-1", "new-2"]);
     }
 
@@ -365,10 +374,14 @@ mod logs_tests {
             Some("net"),
             LOG_MAX_SCAN_BYTES,
         );
-        let msgs: Vec<&str> = entries.iter().map(|e| e["message"].as_str().unwrap()).collect();
+        let msgs: Vec<&str> = entries
+            .iter()
+            .map(|e| e["message"].as_str().unwrap())
+            .collect();
         assert_eq!(msgs, vec!["Timeout crítico", "Último sin salto"]);
 
-        let all_entries = read_recent_log_entries(dir.path(), 10, Some("ALL"), None, LOG_MAX_SCAN_BYTES);
+        let all_entries =
+            read_recent_log_entries(dir.path(), 10, Some("ALL"), None, LOG_MAX_SCAN_BYTES);
         assert_eq!(all_entries.len(), 4);
     }
 
@@ -378,7 +391,12 @@ mod logs_tests {
         let path = dir.path().join("daemon.2026-11-21.log");
         let mut raw = String::new();
         for i in 0..100 {
-            raw.push_str(&make_log_line(i, "INFO", "mod::budget", &format!("msg-{i:03}")));
+            raw.push_str(&make_log_line(
+                i,
+                "INFO",
+                "mod::budget",
+                &format!("msg-{i:03}"),
+            ));
             raw.push('\n');
         }
         std::fs::write(&path, raw.as_bytes()).unwrap();
@@ -388,8 +406,14 @@ mod logs_tests {
         let entries = read_recent_log_entries(dir.path(), 100, None, None, budget);
         assert!(!entries.is_empty());
         assert!(entries.len() < 10);
-        assert_eq!(entries.last().unwrap()["message"].as_str().unwrap(), "msg-099");
+        assert_eq!(
+            entries.last().unwrap()["message"].as_str().unwrap(),
+            "msg-099"
+        );
         // La línea 0 no pudo leerse dentro de 500 bytes y no debe aparecer ni truncada.
-        assert_ne!(entries.first().unwrap()["message"].as_str().unwrap(), "msg-000");
+        assert_ne!(
+            entries.first().unwrap()["message"].as_str().unwrap(),
+            "msg-000"
+        );
     }
 }

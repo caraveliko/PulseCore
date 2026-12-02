@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
+use super::{obj_schema, prop};
 use crate::client::DaemonClient;
 use crate::protocol::{ToolCallResult, ToolDefinition};
-use super::{obj_schema, prop};
 use serde_json::{json, Value};
 
 pub fn list_tools() -> Vec<ToolDefinition> {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
+use super::{obj_schema, prop};
 use crate::client::DaemonClient;
 use crate::protocol::ToolDefinition;
-use super::{obj_schema, prop};
 use serde_json::{json, Value};
 
 pub fn list_tools() -> Vec<ToolDefinition> {
@@ -388,9 +388,7 @@ pub async fn handle_tool(
         }
         "emule_search_all" => {
             let Some(term) = args.get("term").and_then(|s| s.as_str()) else {
-                return Some(ToolCallResult::error(
-                    "Missing required parameter: 'term'",
-                ));
+                return Some(ToolCallResult::error("Missing required parameter: 'term'"));
             };
             let mut params = json!({ "term": term });
             if let Some(min_s) = args.get("min_size").and_then(|n| n.as_u64()) {

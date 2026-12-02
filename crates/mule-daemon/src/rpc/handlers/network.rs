@@ -185,7 +185,9 @@ fn extract_budget_u64(
 }
 
 /// Construye `ResourceBudgets` extrayendo explícitamente cada campo desde JSON.
-fn parse_resource_budgets(val: &Value) -> Result<mule_network_policy::ResourceBudgets, JsonRpcError> {
+fn parse_resource_budgets(
+    val: &Value,
+) -> Result<mule_network_policy::ResourceBudgets, JsonRpcError> {
     let obj = val
         .as_object()
         .ok_or_else(|| JsonRpcError::invalid_params("Invalid budgets format: expected object"))?;
@@ -196,10 +198,7 @@ fn parse_resource_budgets(val: &Value) -> Result<mule_network_policy::ResourceBu
 
     Ok(mule_network_policy::ResourceBudgets {
         max_active_peer_connections: extract_budget_usize(obj, "max_active_peer_connections")?,
-        max_active_server_connections: extract_budget_usize(
-            obj,
-            "max_active_server_connections",
-        )?,
+        max_active_server_connections: extract_budget_usize(obj, "max_active_server_connections")?,
         max_active_listeners: extract_budget_usize(obj, "max_active_listeners")?,
         connect_timeout_ms: extract_budget_u64(obj, "connect_timeout_ms")?,
         handshake_timeout_ms: extract_budget_u64(obj, "handshake_timeout_ms")?,
@@ -435,7 +434,10 @@ pub async fn handle_limits_set(
     if !state.uss.snapshot().enabled {
         state
             .uss
-            .apply_split_upload_limit(cfg.upload_bytes_per_sec, &state.network_policy.rate_limiters())
+            .apply_split_upload_limit(
+                cfg.upload_bytes_per_sec,
+                &state.network_policy.rate_limiters(),
+            )
             .await;
     }
     if let Some(engine) = state.torrent.get() {

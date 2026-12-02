@@ -423,9 +423,7 @@ pub async fn handle_identity_import_emule(
             "Provide 'cryptkeyPath' and/or 'preferencesDatPath'",
         ));
     }
-    let replace = params
-        .and_then(|p| p["replace"].as_bool())
-        .unwrap_or(false);
+    let replace = params.and_then(|p| p["replace"].as_bool()).unwrap_or(false);
     let report = state
         .import_emule_identity(cryptkey.as_deref(), preferences.as_deref(), replace)
         .await

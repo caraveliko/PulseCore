@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use serde_json::{json, Value};
 use tracing::info;
 use uuid::Uuid;
 
@@ -15,28 +15,50 @@ use crate::state::AppState;
 /// Extensiones de archivos residuales o no deseados a eliminar en las carpetas de descargas entrantes.
 /// NOTA: "nfo", las imágenes y los subtítulos NUNCA están en esta lista porque son datos legítimos de Jellyfin/Kodi.
 pub const JUNK_EXTENSIONS: &[&str] = &[
-    "url", "html", "htm", "exe", "bat", "cmd", "scr", "lnk",
-    "sfv", "md5", "srr", "srs", "nzb", "torrent", "ds_store", "db",
+    "url", "html", "htm", "exe", "bat", "cmd", "scr", "lnk", "sfv", "md5", "srr", "srs", "nzb",
+    "torrent", "ds_store", "db",
 ];
 
 /// Nombres de imágenes de carátula estándar de Jellyfin/Kodi a preservar en las carpetas raíz de títulos.
 const PRESERVED_ARTWORK_STEMS: &[&str] = &[
-    "poster", "fanart", "backdrop", "banner", "clearlogo", "landscape", "logo",
+    "poster",
+    "fanart",
+    "backdrop",
+    "banner",
+    "clearlogo",
+    "landscape",
+    "logo",
     "season-specials-poster",
 ];
 
 /// Comprueba si una imagen (.jpg, .png...) es un archivo basura/residual
 fn is_junk_image(path: &Path) -> bool {
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
     if !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "gif") {
         return false;
     }
 
-    let fname = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
-    let stem = path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+    let fname = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
+    let stem = path
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase();
 
     // Toda imagen ubicada en una subcarpeta de temporada ("Season 01", etc.) es un residuo P2P
-    if let Some(parent_name) = path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()) {
+    if let Some(parent_name) = path
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+    {
         let parent_lower = parent_name.to_lowercase();
         if parent_lower.starts_with("season") || parent_lower.starts_with("temporada") {
             return true;
@@ -44,7 +66,12 @@ fn is_junk_image(path: &Path) -> bool {
     }
 
     // Imágenes nombradas explícitamente thumbnail / proof / screen / rarbg
-    if fname.contains("thumb") || fname.contains("sample") || fname.contains("proof") || fname.contains("screen") || fname.contains("rarbg") {
+    if fname.contains("thumb")
+        || fname.contains("sample")
+        || fname.contains("proof")
+        || fname.contains("screen")
+        || fname.contains("rarbg")
+    {
         return true;
     }
 
@@ -244,14 +271,18 @@ impl MediaCleaner {
         // Volver a comprobar tras la posible eliminación de subdirectorios
         if let Ok(mut remaining) = std::fs::read_dir(dir) {
             if remaining.next().is_none() {
-                report.empty_dirs_removed.push(dir.to_string_lossy().to_string());
+                report
+                    .empty_dirs_removed
+                    .push(dir.to_string_lossy().to_string());
                 if !dry_run {
                     let _ = std::fs::remove_dir(dir);
                     info!("[CLEANER] Removed empty directory: '{}'", dir.display());
                 }
             }
         } else if !has_entries {
-            report.empty_dirs_removed.push(dir.to_string_lossy().to_string());
+            report
+                .empty_dirs_removed
+                .push(dir.to_string_lossy().to_string());
             if !dry_run {
                 let _ = std::fs::remove_dir(dir);
             }
@@ -285,7 +316,11 @@ impl MediaCleaner {
             }
 
             let fname = entry.file_name().to_string_lossy().to_string();
-            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+            let ext = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_lowercase();
             let size = p.metadata().map(|m| m.len()).unwrap_or(0);
 
             // En las carpetas de biblioteca (movies_dir y series_dir), nunca eliminar archivos de portada o metadatos:
@@ -293,7 +328,22 @@ impl MediaCleaner {
             // y archivos de puntos (.ignore) son recursos oficiales de Jellyfin/Kodi.
             let is_artwork_or_meta = matches!(
                 ext.as_str(),
-                "nfo" | "xml" | "json" | "jpg" | "jpeg" | "png" | "webp" | "tbn" | "gif" | "bif" | "srt" | "sub" | "vtt" | "ass" | "ssa" | "idx"
+                "nfo"
+                    | "xml"
+                    | "json"
+                    | "jpg"
+                    | "jpeg"
+                    | "png"
+                    | "webp"
+                    | "tbn"
+                    | "gif"
+                    | "bif"
+                    | "srt"
+                    | "sub"
+                    | "vtt"
+                    | "ass"
+                    | "ssa"
+                    | "idx"
             ) || fname.starts_with('.');
 
             if is_library_folder && is_artwork_or_meta {
@@ -315,11 +365,17 @@ impl MediaCleaner {
             };
 
             if is_junk {
-                report.junk_files_removed.push(p.to_string_lossy().to_string());
+                report
+                    .junk_files_removed
+                    .push(p.to_string_lossy().to_string());
                 report.bytes_freed += size;
                 if !dry_run {
                     let _ = std::fs::remove_file(&p);
-                    info!("[CLEANER] Removed junk file: '{}' ({} bytes)", p.display(), size);
+                    info!(
+                        "[CLEANER] Removed junk file: '{}' ({} bytes)",
+                        p.display(),
+                        size
+                    );
                 }
                 continue;
             }
@@ -327,11 +383,17 @@ impl MediaCleaner {
             // 2. Vídeos de muestra / tráiler
             if VIDEO_EXTENSIONS.contains(&ext.as_str()) {
                 if Self::is_sample_or_trailer(&p, size) {
-                    report.junk_files_removed.push(p.to_string_lossy().to_string());
+                    report
+                        .junk_files_removed
+                        .push(p.to_string_lossy().to_string());
                     report.bytes_freed += size;
                     if !dry_run {
                         let _ = std::fs::remove_file(&p);
-                        info!("[CLEANER] Removed sample video: '{}' ({} bytes)", p.display(), size);
+                        info!(
+                            "[CLEANER] Removed sample video: '{}' ({} bytes)",
+                            p.display(),
+                            size
+                        );
                     }
                     continue;
                 }
@@ -361,11 +423,16 @@ impl MediaCleaner {
             });
 
             if !matches_video {
-                report.orphan_subtitles_removed.push(sub_path.to_string_lossy().to_string());
+                report
+                    .orphan_subtitles_removed
+                    .push(sub_path.to_string_lossy().to_string());
                 report.bytes_freed += size;
                 if !dry_run {
                     let _ = std::fs::remove_file(&sub_path);
-                    info!("[CLEANER] Removed orphan subtitle: '{}'", sub_path.display());
+                    info!(
+                        "[CLEANER] Removed orphan subtitle: '{}'",
+                        sub_path.display()
+                    );
                 }
             }
         }
@@ -384,7 +451,10 @@ impl MediaCleaner {
 
         let shows = {
             let dl_svc = state.downloads.lock().await;
-            dl_svc.db().list_media_items(Some("tv"), None).unwrap_or_default()
+            dl_svc
+                .db()
+                .list_media_items(Some("tv"), None)
+                .unwrap_or_default()
         };
 
         for s_entry in series_entries.flatten() {
@@ -402,7 +472,8 @@ impl MediaCleaner {
                         return true;
                     }
                 }
-                clean_movie_title(&s.title).to_lowercase() == clean_movie_title(&s_folder_name).to_lowercase()
+                clean_movie_title(&s.title).to_lowercase()
+                    == clean_movie_title(&s_folder_name).to_lowercase()
             });
 
             // Recopilar todos los archivos de vídeo a través de las carpetas de temporada y la raíz de la serie
@@ -416,7 +487,11 @@ impl MediaCleaner {
                         if p.is_dir() {
                             to_visit.push(p);
                         } else if p.is_file() {
-                            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                            let ext = p
+                                .extension()
+                                .and_then(|e| e.to_str())
+                                .unwrap_or("")
+                                .to_lowercase();
                             if VIDEO_EXTENSIONS.contains(&ext.as_str()) {
                                 let size = p.metadata().map(|m| m.len()).unwrap_or(0);
                                 if !Self::is_sample_or_trailer(&p, size) {
@@ -432,7 +507,11 @@ impl MediaCleaner {
             let mut episodes_map: HashMap<(u32, u32), Vec<(PathBuf, u64)>> = HashMap::new();
 
             for (vpath, size) in all_video_files {
-                let fname = vpath.file_name().unwrap_or_default().to_string_lossy().to_string();
+                let fname = vpath
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .to_string();
                 // Determinar la pista de temporada a partir de la carpeta contenedora (ej. "Season 01")
                 let season_hint = vpath
                     .parent()
@@ -441,14 +520,23 @@ impl MediaCleaner {
                     .and_then(|name| {
                         let lower = name.to_lowercase();
                         if lower.starts_with("season") || lower.starts_with("temporada") {
-                            name.chars().filter(|c| c.is_ascii_digit()).collect::<String>().parse::<u32>().ok()
+                            name.chars()
+                                .filter(|c| c.is_ascii_digit())
+                                .collect::<String>()
+                                .parse::<u32>()
+                                .ok()
                         } else {
                             None
                         }
                     });
 
-                if let Some((s_num, ep_num)) = crate::services::disk_scanner::extract_season_episode(season_hint, &fname) {
-                    episodes_map.entry((s_num, ep_num)).or_default().push((vpath, size));
+                if let Some((s_num, ep_num)) =
+                    crate::services::disk_scanner::extract_season_episode(season_hint, &fname)
+                {
+                    episodes_map
+                        .entry((s_num, ep_num))
+                        .or_default()
+                        .push((vpath, size));
                 }
             }
 
@@ -476,7 +564,8 @@ impl MediaCleaner {
                 // Mayor puntuación primero; en caso de empate, mayor tamaño de archivo primero
                 scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.2.cmp(&a.2)));
 
-                let (winner_score, winner, winner_size) = (&scored[0].0, &scored[0].1, &scored[0].2);
+                let (winner_score, winner, winner_size) =
+                    (&scored[0].0, &scored[0].1, &scored[0].2);
                 let winner_str = winner.to_string_lossy().to_string();
 
                 for (loser_score, loser_path, loser_size) in &scored[1..] {
@@ -511,7 +600,10 @@ impl MediaCleaner {
                         let dl_svc = state.downloads.lock().await;
                         let db = dl_svc.db();
                         if let Ok(eps) = db.get_episodes_for_media(&series.id) {
-                            if let Some(ep) = eps.into_iter().find(|e| e.season_number == s_num && e.episode_number == ep_num) {
+                            if let Some(ep) = eps
+                                .into_iter()
+                                .find(|e| e.season_number == s_num && e.episode_number == ep_num)
+                            {
                                 let _ = db.update_episode_status(
                                     &ep.id,
                                     "completed",
@@ -550,7 +642,10 @@ impl MediaCleaner {
 
     /// Calcula la identidad canónica de una carpeta de película para agrupar duplicados
     /// incluso cuando existen carpetas distintas (con o sin `[tmdbid-...]`).
-    fn canonical_movie_key(folder_name: &str, movies: &[mule_core::model::MediaItem]) -> (String, String) {
+    fn canonical_movie_key(
+        folder_name: &str,
+        movies: &[mule_core::model::MediaItem],
+    ) -> (String, String) {
         if let Some(pos) = folder_name.find("tmdbid-") {
             let digits: String = folder_name[pos + 7..]
                 .chars()
@@ -577,7 +672,10 @@ impl MediaCleaner {
             return (format!("title:{clean_folder}"), m.title.clone());
         }
 
-        (format!("title:{clean_folder}"), clean_movie_title(folder_name))
+        (
+            format!("title:{clean_folder}"),
+            clean_movie_title(folder_name),
+        )
     }
 
     /// Deduplica películas en `movies_dir`, detectando copias repetidas tanto dentro de la misma
@@ -594,7 +692,10 @@ impl MediaCleaner {
 
         let movies = {
             let dl_svc = state.downloads.lock().await;
-            dl_svc.db().list_media_items(Some("movie"), None).unwrap_or_default()
+            dl_svc
+                .db()
+                .list_media_items(Some("movie"), None)
+                .unwrap_or_default()
         };
 
         struct MovieGroup {
@@ -625,7 +726,11 @@ impl MediaCleaner {
                 for entry in entries.flatten() {
                     let p = entry.path();
                     if p.is_file() {
-                        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                        let ext = p
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .unwrap_or("")
+                            .to_lowercase();
                         if VIDEO_EXTENSIONS.contains(&ext.as_str()) {
                             let size = p.metadata().map(|m| m.len()).unwrap_or(0);
                             if !Self::is_sample_or_trailer(&p, size) {
@@ -692,7 +797,9 @@ impl MediaCleaner {
             }
 
             if !dry_run {
-                let tmdb_opt = key.strip_prefix("tmdb:").and_then(|s| s.parse::<u64>().ok());
+                let tmdb_opt = key
+                    .strip_prefix("tmdb:")
+                    .and_then(|s| s.parse::<u64>().ok());
                 if let Some(m) = movies.iter().find(|m| {
                     if let (Some(tid), Some(mtid)) = (tmdb_opt, m.tmdb_id) {
                         if tid == mtid {
@@ -705,7 +812,9 @@ impl MediaCleaner {
                         .any(|fnm| clean_movie_title(fnm).to_lowercase() == m_clean)
                 }) {
                     let dl_svc = state.downloads.lock().await;
-                    let _ = dl_svc.db().update_media_completed(&m.id, &winner_str, now_ms());
+                    let _ = dl_svc
+                        .db()
+                        .update_media_completed(&m.id, &winner_str, now_ms());
                 }
             }
         }
@@ -766,7 +875,10 @@ impl MediaCleaner {
                         continue;
                     }
                     let fname = entry.file_name().to_string_lossy().to_string();
-                    if fname.ends_with(".part") || fname.ends_with(".part.met") || fname.ends_with(".part.met.keep") {
+                    if fname.ends_with(".part")
+                        || fname.ends_with(".part.met")
+                        || fname.ends_with(".part.met.keep")
+                    {
                         if active_temp_paths.contains(&fname) {
                             continue;
                         }
@@ -779,11 +891,17 @@ impl MediaCleaner {
                             .unwrap_or(0);
 
                         if age_secs >= ORPHAN_TEMP_MIN_AGE_SECS {
-                            report.incoming_cleaned.push(p.to_string_lossy().to_string());
+                            report
+                                .incoming_cleaned
+                                .push(p.to_string_lossy().to_string());
                             report.bytes_freed += size;
                             if !dry_run {
                                 let _ = tokio::fs::remove_file(&p).await;
-                                info!("[CLEANER] Removed orphaned temporary file: '{}' ({} bytes)", p.display(), size);
+                                info!(
+                                    "[CLEANER] Removed orphaned temporary file: '{}' ({} bytes)",
+                                    p.display(),
+                                    size
+                                );
                             }
                         }
                     }
@@ -810,13 +928,23 @@ impl MediaCleaner {
                 }
 
                 // Comprobar si el episodio o película correspondiente ya está completado en disco
-                let already_completed = if let Ok(Some(ep)) = db.find_episode_by_download_id(&dl_id_str) {
-                    ep.status == "completed" && ep.file_path.as_ref().map(|p| Path::new(p).exists()).unwrap_or(false)
-                } else if let Ok(Some(m)) = db.find_media_by_download_id(&dl_id_str) {
-                    m.status == "completed" && m.file_path.as_ref().map(|p| Path::new(p).exists()).unwrap_or(false)
-                } else {
-                    false
-                };
+                let already_completed =
+                    if let Ok(Some(ep)) = db.find_episode_by_download_id(&dl_id_str) {
+                        ep.status == "completed"
+                            && ep
+                                .file_path
+                                .as_ref()
+                                .map(|p| Path::new(p).exists())
+                                .unwrap_or(false)
+                    } else if let Ok(Some(m)) = db.find_media_by_download_id(&dl_id_str) {
+                        m.status == "completed"
+                            && m.file_path
+                                .as_ref()
+                                .map(|p| Path::new(p).exists())
+                                .unwrap_or(false)
+                    } else {
+                        false
+                    };
 
                 if already_completed {
                     to_cancel.push((dl_id_str, grab_item.release_title));
@@ -825,7 +953,9 @@ impl MediaCleaner {
         }
 
         for (dl_id_str, release_title) in to_cancel {
-            report.redundant_downloads_cancelled.push(format!("{} ('{}')", dl_id_str, release_title));
+            report
+                .redundant_downloads_cancelled
+                .push(format!("{} ('{}')", dl_id_str, release_title));
             if !dry_run {
                 if let Ok(dl_uuid) = Uuid::parse_str(&dl_id_str) {
                     let mut dl_svc_mut = state.downloads.lock().await;
@@ -853,10 +983,7 @@ impl MediaCleaner {
             ..Default::default()
         };
 
-        info!(
-            "[CLEANER] Starting media cleanup (dry_run: {})...",
-            dry_run
-        );
+        info!("[CLEANER] Starting media cleanup (dry_run: {})...", dry_run);
 
         // 1. Deduplicar episodios de series de TV
         Self::deduplicate_series(state, dry_run, &mut report).await;
@@ -897,7 +1024,8 @@ impl MediaCleaner {
                             let p = e.path();
                             if p.is_dir() {
                                 let name = e.file_name().to_string_lossy().to_lowercase();
-                                let norm_n = crate::services::scorer::normalize_accents_and_symbols(&name);
+                                let norm_n =
+                                    crate::services::scorer::normalize_accents_and_symbols(&name);
                                 if name.contains(&clean_t) || norm_n.contains(&norm_t) {
                                     list.push(p);
                                 }
@@ -910,7 +1038,8 @@ impl MediaCleaner {
                             let p = e.path();
                             if p.is_dir() {
                                 let name = e.file_name().to_string_lossy().to_lowercase();
-                                let norm_n = crate::services::scorer::normalize_accents_and_symbols(&name);
+                                let norm_n =
+                                    crate::services::scorer::normalize_accents_and_symbols(&name);
                                 if name.contains(&clean_t) || norm_n.contains(&norm_t) {
                                     list.push(p);
                                 }
@@ -989,11 +1118,23 @@ mod tests {
         MediaCleaner::clean_junk_and_orphan_subtitles(p, true, false, &mut report);
 
         assert!(video1.exists(), "Main video must be kept");
-        assert!(valid_sub.exists(), "Companion subtitle must be kept in library");
-        assert!(poster.exists(), "Jellyfin poster art must be kept in library");
+        assert!(
+            valid_sub.exists(),
+            "Companion subtitle must be kept in library"
+        );
+        assert!(
+            poster.exists(),
+            "Jellyfin poster art must be kept in library"
+        );
         assert!(thumb.exists(), "Episode thumbnail must be kept in library");
-        assert!(nfo.exists(), "Jellyfin .nfo metadata must be kept in library");
-        assert!(!malware.exists(), "Dangerous executable malware must be removed");
+        assert!(
+            nfo.exists(),
+            "Jellyfin .nfo metadata must be kept in library"
+        );
+        assert!(
+            !malware.exists(),
+            "Dangerous executable malware must be removed"
+        );
         assert!(!sample.exists(), "Sample video clip must be removed");
         assert_eq!(report.junk_files_removed.len(), 2);
     }
@@ -1017,8 +1158,14 @@ mod tests {
         let protected = vec![protected_sub.clone()];
         MediaCleaner::purge_empty_dirs_recursive(p, &protected, false, &mut report);
 
-        assert!(!empty_sub.exists(), "Unprotected empty directory must be purged");
-        assert!(protected_sub.exists(), "Protected empty directory must NOT be purged");
+        assert!(
+            !empty_sub.exists(),
+            "Unprotected empty directory must be purged"
+        );
+        assert!(
+            protected_sub.exists(),
+            "Protected empty directory must NOT be purged"
+        );
         assert!(non_empty.exists(), "Non-empty directory must be kept");
     }
 
@@ -1042,6 +1189,9 @@ mod tests {
             root_folder: "/movies".to_string(),
             file_path: None,
             original_release_name: None,
+            release_date: None,
+            digital_release_date: None,
+            release_status: None,
             download_id: None,
             created_at: 0,
             updated_at: 0,
@@ -1054,6 +1204,9 @@ mod tests {
 
         let hd = Path::new("/movies/The Matrix (1999)/The Matrix (1999) [1080p] Castellano.mkv");
         let sd = Path::new("/movies/The Matrix (1999)/The Matrix (1999) [720p].avi");
-        assert!(MediaCleaner::score_candidate(hd, 3_000_000_000) > MediaCleaner::score_candidate(sd, 1_500_000_000));
+        assert!(
+            MediaCleaner::score_candidate(hd, 3_000_000_000)
+                > MediaCleaner::score_candidate(sd, 1_500_000_000)
+        );
     }
 }

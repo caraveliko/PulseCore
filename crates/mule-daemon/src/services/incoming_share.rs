@@ -63,17 +63,14 @@ pub async fn scan_download_dir_shares(
     // eMule comparte subdirectorios recursivamente — recopilar todos los archivos
     // compartibles bajo `dir` en el grupo bloqueante (profundidad arbitraria, limitado por E/S).
     let walk_dir = dir.clone();
-    let entries: Vec<PathBuf> = match tokio::task::spawn_blocking(move || {
-        collect_shareable_files(&walk_dir)
-    })
-    .await
-    {
-        Ok(v) => v,
-        Err(e) => {
-            tracing::warn!("[INCOMING_SHARE] directory walk failed: {e}");
-            return ShareScanReport::default();
-        }
-    };
+    let entries: Vec<PathBuf> =
+        match tokio::task::spawn_blocking(move || collect_shareable_files(&walk_dir)).await {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!("[INCOMING_SHARE] directory walk failed: {e}");
+                return ShareScanReport::default();
+            }
+        };
 
     // Reconciliación al estilo `CSharedFileList::Reload`: los recursos compartidos cuyo
     // archivo bajo la carpeta Incoming haya desaparecido del disco
@@ -172,10 +169,7 @@ pub async fn scan_download_dir_shares(
 /// una ruta inaccesible allí es indistinguible de una unidad fuera de línea.
 /// La comprobación `exists()` por archivo (y no la pertenencia a la lista
 /// escaneada) inmuniza frente a subcarpetas ilegibles.
-async fn prune_stale_incoming_shares(
-    downloads: &Arc<Mutex<DownloadService>>,
-    dir: &Path,
-) -> usize {
+async fn prune_stale_incoming_shares(downloads: &Arc<Mutex<DownloadService>>, dir: &Path) -> usize {
     let dir_norm = normalize_path_str(dir);
     let mut dl = downloads.lock().await;
     let shares = match dl.list_shared_files() {

@@ -624,7 +624,9 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for ObfuscatedStream<S> {
                 let sealed = state
                     .send_cipher
                     .seal_record(&buf[..chunk_size])
-                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("PC26: {e}")))?;
+                    .map_err(|e| {
+                        io::Error::new(io::ErrorKind::InvalidData, format!("PC26: {e}"))
+                    })?;
                 (chunk_size, sealed)
             }
         };
@@ -972,7 +974,10 @@ mod tests {
             let mut server_io = server_io;
             let mut magic = [0u8; 4];
             server_io.read_exact(&mut magic).await.unwrap();
-            assert_eq!(magic, mule_protocol::ed2k::obfuscation::PC26_OPPORTUNISTIC_MAGIC);
+            assert_eq!(
+                magic,
+                mule_protocol::ed2k::obfuscation::PC26_OPPORTUNISTIC_MAGIC
+            );
 
             let mut stream = ObfuscatedStream::accept_peer_pc26_after_magic(server_io, true)
                 .await
@@ -1016,7 +1021,10 @@ mod tests {
             let mut server_io = server_io;
             let mut magic = [0u8; 4];
             server_io.read_exact(&mut magic).await.unwrap();
-            assert_eq!(magic, mule_protocol::ed2k::obfuscation::PC26_OPPORTUNISTIC_MAGIC);
+            assert_eq!(
+                magic,
+                mule_protocol::ed2k::obfuscation::PC26_OPPORTUNISTIC_MAGIC
+            );
 
             let mut stream = ObfuscatedStream::accept_peer_pc26_after_magic(server_io, true)
                 .await

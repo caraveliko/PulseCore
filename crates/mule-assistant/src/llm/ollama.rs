@@ -24,9 +24,7 @@ use tracing::debug;
 
 use crate::config::{AssistantConfig, LLM_CONNECT_TIMEOUT};
 use crate::error::AssistantError;
-use crate::llm::{
-    AssistantTurn, ChatMessage, LlmBackend, LlmMetrics, Role, ToolCall, ToolSchema,
-};
+use crate::llm::{AssistantTurn, ChatMessage, LlmBackend, LlmMetrics, Role, ToolCall, ToolSchema};
 
 /// Las duraciones de Ollama se reportan en nanosegundos.
 const NS_PER_MS: u64 = 1_000_000;
@@ -106,8 +104,8 @@ impl OllamaBackend {
         let mut stream = resp.bytes_stream();
 
         while let Some(chunk) = stream.next().await {
-            let bytes = chunk
-                .map_err(|e| AssistantError::Backend(format!("stream Ollama : {e}")))?;
+            let bytes =
+                chunk.map_err(|e| AssistantError::Backend(format!("stream Ollama : {e}")))?;
             buffer.push_str(&String::from_utf8_lossy(&bytes));
 
             // Consume las líneas completas; el resto espera al siguiente fragmento.

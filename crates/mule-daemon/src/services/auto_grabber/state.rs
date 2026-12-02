@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
-use std::collections::HashMap;
-use serde::{Deserialize, Serialize};
-use crate::services::scorer::normalize_accents_and_symbols;
 use super::TITLE_BLACKLIST_PREFIX;
+use crate::services::scorer::normalize_accents_and_symbols;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -90,17 +90,28 @@ impl AutoGrabberState {
         self.blacklisted_hashes
             .get(target_id)
             .map(|list| {
-                list.iter()
-                    .any(|e| !e.title.is_empty() && Self::normalized_title_key(&e.title) == title_key)
+                list.iter().any(|e| {
+                    !e.title.is_empty() && Self::normalized_title_key(&e.title) == title_key
+                })
             })
             .unwrap_or(false)
     }
 
-    pub fn blacklist_hash(&mut self, target_id: &str, hash: &str, title: &str, reason: &str, now: i64) {
+    pub fn blacklist_hash(
+        &mut self,
+        target_id: &str,
+        hash: &str,
+        title: &str,
+        reason: &str,
+        now: i64,
+    ) {
         if hash.is_empty() {
             return;
         }
-        let entry = self.blacklisted_hashes.entry(target_id.to_string()).or_default();
+        let entry = self
+            .blacklisted_hashes
+            .entry(target_id.to_string())
+            .or_default();
         if !entry.iter().any(|e| e.hash.eq_ignore_ascii_case(hash)) {
             entry.push(BlacklistedEntry {
                 hash: hash.to_lowercase(),
@@ -131,5 +142,31 @@ impl AutoGrabberState {
         let synthetic_hash = format!("{TITLE_BLACKLIST_PREFIX}{title_key}");
         self.blacklist_hash(target_id, &synthetic_hash, title, reason, now);
     }
-}
 
+    /// Indica si un motivo de lista negra debe ser permanente (idioma erróneo o archivo inválido)
+    /// frente a motivos transitorios de disponibilidad o estancamiento en red P2P.
+    pub fn is_permanent_blacklist_reason(reason: &str) -> bool {
+        let lower = reason.to_lowercase();
+        lower == super::WRONG_LANGUAGE_REASON
+            || lower.contains("idioma")
+            || lower.contains("wrong_language")
+            || lower.contains("corrupt")
+            || lower.contains("fake")
+    }
+
+    /// Purga las entradas temporales de lista negra (estancamiento / sin fuentes) cuyo plazo `ttl_ms`
+    /// haya caducado, manteniendo intactas las exclusiones permanentes por idioma erróneo o archivo inválido.
+    pub fn prune_expired_blacklists(&mut self, now: i64, ttl_ms: i64) -> usize {
+        let mut pruned = 0usize;
+        self.blacklisted_hashes.retain(|_, entries| {
+            let before = entries.len();
+            entries.retain(|entry| {
+                Self::is_permanent_blacklist_reason(&entry.reason)
+                    || now.saturating_sub(entry.timestamp_ms) < ttl_ms
+            });
+            pruned += before.saturating_sub(entries.len());
+            !entries.is_empty()
+        });
+        pruned
+    }
+}

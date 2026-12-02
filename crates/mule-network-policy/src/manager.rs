@@ -212,7 +212,11 @@ impl NetworkPolicyManager {
 
     /// Devuelve los presupuestos de recursos configurados.
     pub fn budgets(&self) -> ResourceBudgets {
-        self.inner.read().unwrap_or_else(|e| e.into_inner()).budgets.clone()
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .budgets
+            .clone()
     }
 
     /// Actualiza los presupuestos de recursos tras validar los límites de los parámetros.
@@ -517,7 +521,11 @@ impl NetworkPolicyManager {
 
     /// Devuelve el token de cancelación asociado con el administrador de red.
     pub fn cancellation_token(&self) -> CancellationToken {
-        self.inner.read().unwrap_or_else(|e| e.into_inner()).cancel_token.clone()
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .cancel_token
+            .clone()
     }
 
     /// Devuelve el número de conexiones de pares actualmente activas.

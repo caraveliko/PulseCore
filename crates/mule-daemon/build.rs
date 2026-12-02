@@ -51,7 +51,10 @@ fn main() {
         .status();
 
     if matches!(status, Ok(s) if s.success()) && res_file.is_file() {
-        println!("cargo:rustc-link-arg-bin=mule-daemon={}", res_file.display());
+        println!(
+            "cargo:rustc-link-arg-bin=mule-daemon={}",
+            res_file.display()
+        );
     }
 }
 

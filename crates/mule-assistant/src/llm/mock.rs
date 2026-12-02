@@ -10,9 +10,7 @@ use std::pin::Pin;
 use std::sync::Mutex;
 
 use crate::error::AssistantError;
-use crate::llm::{
-    AssistantTurn, ChatMessage, LlmBackend, LlmMetrics, TokenSink, ToolSchema,
-};
+use crate::llm::{AssistantTurn, ChatMessage, LlmBackend, LlmMetrics, TokenSink, ToolSchema};
 
 /// Backend LLM de extracción de cola: cada llamada a [`LlmBackend::chat`]
 /// consume el siguiente [`AssistantTurn`] preparado y envía su contenido
@@ -34,7 +32,10 @@ impl MockBackend {
 
     /// Copia del último historial recibido (aserciones de prueba).
     pub fn last_history(&self) -> Vec<ChatMessage> {
-        self.last_history.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.last_history
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 }
 

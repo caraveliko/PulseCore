@@ -8,9 +8,9 @@ use uuid::Uuid;
 use crate::error::CoreError;
 use crate::kad::{KadContact, KadIndexedNote, KadIndexedSource, KadKeywordEntry};
 use crate::model::{
-    CalendarEpisode, Download, DownloadCategory, DownloadStatus, Ed2kServer, EpisodeItem, ExternalIndexer, Friend,
-    HistoryEntry, HistoryFilter, HistoryStats, MediaItem, NotificationFilter, NotificationRecord,
-    PeerCredit, PeerSource, PeerSourceStatus, SharedFile,
+    CalendarEpisode, Download, DownloadCategory, DownloadStatus, Ed2kServer, EpisodeItem,
+    ExternalIndexer, Friend, HistoryEntry, HistoryFilter, HistoryStats, MediaItem,
+    NotificationFilter, NotificationRecord, PeerCredit, PeerSource, PeerSourceStatus, SharedFile,
 };
 use crate::persistence::traits::{
     DownloadRepository, KadRepository, PeerSourceRepository, ServerRepository,
@@ -264,11 +264,7 @@ impl Database {
     }
 
     /// Persiste la prioridad por descarga ("low" | "normal" | "high").
-    pub fn update_priority(
-        &mut self,
-        download_id: &Uuid,
-        priority: &str,
-    ) -> Result<(), CoreError> {
+    pub fn update_priority(&mut self, download_id: &Uuid, priority: &str) -> Result<(), CoreError> {
         downloads::update_priority(&mut self.conn, download_id, priority)
     }
 
@@ -712,7 +708,11 @@ impl Database {
     }
 
     /// Registra un hash enmascarado bajo `seed` (idempotente).
-    pub fn add_cancelled_hash(&mut self, seed: u32, masked_hash_hex: &str) -> Result<(), CoreError> {
+    pub fn add_cancelled_hash(
+        &mut self,
+        seed: u32,
+        masked_hash_hex: &str,
+    ) -> Result<(), CoreError> {
         cancelled::add_cancelled_hash(&mut self.conn, seed, masked_hash_hex)
     }
 
@@ -1091,6 +1091,13 @@ impl Database {
         media::find_media_by_download_id(&self.conn, download_id)
     }
 
+    pub fn find_episodes_by_download_id(
+        &self,
+        download_id: &str,
+    ) -> Result<Vec<EpisodeItem>, CoreError> {
+        media::find_episodes_by_download_id(&self.conn, download_id)
+    }
+
     pub fn find_episode_by_download_id(
         &self,
         download_id: &str,
@@ -1105,6 +1112,29 @@ impl Database {
         now_ms: i64,
     ) -> Result<(), CoreError> {
         media::set_media_original_release_name(&self.conn, id, release_name, now_ms)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_media_release_info(
+        &self,
+        id: &str,
+        year: Option<u32>,
+        release_date: Option<&str>,
+        digital_release_date: Option<&str>,
+        release_status: Option<&str>,
+        status: Option<&str>,
+        now_ms: i64,
+    ) -> Result<(), CoreError> {
+        media::update_media_release_info(
+            &self.conn,
+            id,
+            year,
+            release_date,
+            digital_release_date,
+            release_status,
+            status,
+            now_ms,
+        )
     }
 
     pub fn set_episode_original_release_name(
@@ -1124,7 +1154,14 @@ impl Database {
         reason: Option<&str>,
         now_ms: i64,
     ) -> Result<(), CoreError> {
-        media::add_subtitle_blacklist(&self.conn, media_key, provider, provider_sub_id, reason, now_ms)
+        media::add_subtitle_blacklist(
+            &self.conn,
+            media_key,
+            provider,
+            provider_sub_id,
+            reason,
+            now_ms,
+        )
     }
 
     pub fn is_subtitle_blacklisted(

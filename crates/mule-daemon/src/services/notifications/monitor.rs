@@ -200,10 +200,7 @@ async fn handle_bus_frame(
                         .and_then(|v| v.as_str())
                         .map(str::trim)
                         .filter(|s| !s.is_empty());
-                    *last_server_label = name
-                        .or(addr)
-                        .unwrap_or("el servidor eD2K")
-                        .to_string();
+                    *last_server_label = name.or(addr).unwrap_or("el servidor eD2K").to_string();
                 }
                 "disconnected" if *was_connected => {
                     *was_connected = false;

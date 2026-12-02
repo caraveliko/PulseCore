@@ -71,18 +71,14 @@ impl InboundListenerService {
             Some(id) => id.lock().await.ed25519_public_key(),
             None => None,
         };
-        let ipv6_endpoint = self
-            .listen_addr
-            .lock()
-            .await
-            .and_then(|addr| match addr {
-                SocketAddr::V6(v6) if !v6.ip().is_unspecified() && !v6.ip().is_loopback() => {
-                    Some((v6.ip().octets(), tcp_port))
-                }
-                _ => None,
-            });
-        let quic_port = Some(self.quic_port.load(std::sync::atomic::Ordering::Relaxed))
-            .filter(|&p| p > 0);
+        let ipv6_endpoint = self.listen_addr.lock().await.and_then(|addr| match addr {
+            SocketAddr::V6(v6) if !v6.ip().is_unspecified() && !v6.ip().is_loopback() => {
+                Some((v6.ip().octets(), tcp_port))
+            }
+            _ => None,
+        });
+        let quic_port =
+            Some(self.quic_port.load(std::sync::atomic::Ordering::Relaxed)).filter(|&p| p > 0);
         let pc26 = crate::services::hello_caps::local_pc26_caps(
             ed25519_pubkey,
             ipv6_endpoint,
@@ -131,12 +127,7 @@ impl InboundListenerService {
         // 1b. `IsBannedClient` de eMule (`ListenSocket.cpp:1987`): una IP
         // baneada (corrupción, inundación de peticiones, userhash cambiado) se
         // rechaza antes de cualquier procesamiento protocolario, al igual que el ipfilter.
-        if self
-            .downloads
-            .lock()
-            .await
-            .is_source_banned(&remote_str)
-        {
+        if self.downloads.lock().await.is_source_banned(&remote_str) {
             tracing::info!(
                 "[BAN] Dropped inbound TCP connection from banned IP {}",
                 log_addr_str(&remote_str)
@@ -313,11 +304,8 @@ impl InboundListenerService {
                 // de usurpación → `Ban()` (IP 2 h) + desconexión.
                 {
                     let mut dl = self.downloads.lock().await;
-                    if !dl.check_prior_userhash(
-                        remote_addr.ip(),
-                        hello.tcp_port,
-                        &hello.user_hash,
-                    ) {
+                    if !dl.check_prior_userhash(remote_addr.ip(), hello.tcp_port, &hello.user_hash)
+                    {
                         dl.ban_source(&remote_str);
                         tracing::warn!(
                             "[BAN] Inbound peer {} userhash changed vs tracked (ip,port) — banned 2h and dropped",
@@ -395,7 +383,8 @@ impl InboundListenerService {
                             let kad_version =
                                 mule_protocol::ed2k::Ed2kPeerInfo::from_hello(hello).kad_version();
                             if let IpAddr::V4(ip4) = remote_addr.ip() {
-                                let kad_svc = self.kad.read().unwrap_or_else(|p| p.into_inner()).clone();
+                                let kad_svc =
+                                    self.kad.read().unwrap_or_else(|p| p.into_inner()).clone();
                                 if let Some(k) = kad_svc {
                                     tokio::spawn(async move {
                                         k.maybe_bootstrap_from_peer(
@@ -420,7 +409,11 @@ impl InboundListenerService {
         // OP_REASKCALLBACKTCP de los solicitantes (`IncomingBuddy` +
         // `KS_CONNECTED_BUDDY` de eMule).
         let pending_buddy = {
-            let kad_udp = self.kad_udp.read().unwrap_or_else(|p| p.into_inner()).clone();
+            let kad_udp = self
+                .kad_udp
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
             match kad_udp {
                 Some(k) => k
                     .buddy_registry()
@@ -447,7 +440,11 @@ impl InboundListenerService {
             if hello.client_id == 0 || hello.client_id >= 16_777_216 {
                 return None;
             }
-            let ps = self.peer_session.read().unwrap_or_else(|p| p.into_inner()).clone()?;
+            let ps = self
+                .peer_session
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone()?;
             ps.take_pending_callback(hello.client_id)
                 .map(|file_hash| (ps, file_hash, hello.client_id))
         });
@@ -497,7 +494,11 @@ impl InboundListenerService {
         // Adopción de devolución de compañero Kad: una fuente Kad LowID a la que hicimos
         // ping vía KADEMLIA_CALLBACK_REQ se conecta entrante; asociada por IP remota.
         let pending_kad_cb = {
-            let ps = self.peer_session.read().unwrap_or_else(|p| p.into_inner()).clone();
+            let ps = self
+                .peer_session
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
             ps.and_then(|ps| {
                 ps.take_pending_kad_callback(remote_addr.ip())
                     .map(|file_hash| (ps, file_hash))
@@ -561,7 +562,11 @@ impl InboundListenerService {
         // coincidan con la semántica de su GetUDPVersion() (estado de partes solo para ver > 3).
         if let Some(hello) = callback_hello.as_ref() {
             let peer_info = mule_protocol::ed2k::Ed2kPeerInfo::from_hello(hello);
-            let svc = self.client_udp.read().unwrap_or_else(|p| p.into_inner()).clone();
+            let svc = self
+                .client_udp
+                .read()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
             if let Some(svc) = svc {
                 svc.note_client_udp_version(remote_addr.ip(), peer_info.udp_version())
                     .await;
@@ -797,7 +802,12 @@ impl InboundListenerService {
         pending: crate::services::kad_udp::PendingBuddy,
         cancel_token: mule_network_policy::CancellationToken,
     ) {
-        let Some(kad_udp) = self.kad_udp.read().unwrap_or_else(|p| p.into_inner()).clone() else {
+        let Some(kad_udp) = self
+            .kad_udp
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+        else {
             return;
         };
         let registry = kad_udp.buddy_registry();

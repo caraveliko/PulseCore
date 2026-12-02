@@ -164,9 +164,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Command::Serve { port } => {
             let bind = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port);
-            let token = resolve_expected_token(&cli).ok_or(
-                "jeton de session daemon introuvable — passer --token explicitement",
-            )?;
+            let token = resolve_expected_token(&cli)
+                .ok_or("jeton de session daemon introuvable — passer --token explicitement")?;
             let listener = tokio::net::TcpListener::bind(bind).await?;
             serve_ws(listener, session, token).await?;
         }
@@ -180,9 +179,10 @@ fn resolve_expected_token(cli: &Cli) -> Option<String> {
     if let Some(t) = &cli.token {
         return Some(t.clone());
     }
-    let workdir = cli.workdir.clone().unwrap_or_else(|| {
-        WorkDirectoryResolver::resolve(None, None).workdir
-    });
+    let workdir = cli
+        .workdir
+        .clone()
+        .unwrap_or_else(|| WorkDirectoryResolver::resolve(None, None).workdir);
     DaemonSession::read_token(&workdir)
 }
 

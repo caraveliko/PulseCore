@@ -210,16 +210,15 @@ impl UpnpService {
                     if gw.control_schema.contains_key("AddPinhole") {
                         if let Some(local_v6) = ipv6_pinhole::detect_local_global_ipv6() {
                             let ctl_url = format!("http://{}{}", gw.addr, gw.control_url);
-                            if let Ok(id) = ipv6_pinhole::add_ipv6_pinhole(
-                                &ipv6_pinhole::Ipv6PinholeRequest {
+                            if let Ok(id) =
+                                ipv6_pinhole::add_ipv6_pinhole(&ipv6_pinhole::Ipv6PinholeRequest {
                                     gateway_control_url: ctl_url,
                                     internal_client: local_v6,
                                     internal_port: tcp_port,
                                     protocol: 6,
                                     lease_secs: ipv6_pinhole::DEFAULT_PINHOLE_LEASE_SECS,
-                                },
-                            )
-                            .await
+                                })
+                                .await
                             {
                                 pinhole_id = Some(id);
                             }
@@ -268,10 +267,8 @@ impl UpnpService {
 
         // Respaldo cascada PCP (RFC 6887) -> NAT-PMP (RFC 6886) si el router no ofrece UPnP IGD.
         if let Some(gw_v4) = pcp_natpmp::detect_default_gateway_ipv4() {
-            let gw_sock = std::net::SocketAddr::V4(SocketAddrV4::new(
-                gw_v4,
-                pcp_natpmp::PCP_NATPMP_PORT,
-            ));
+            let gw_sock =
+                std::net::SocketAddr::V4(SocketAddrV4::new(gw_v4, pcp_natpmp::PCP_NATPMP_PORT));
             if is_valid_gateway_addr(gw_sock) {
                 if let Some(local_v4) = detect_local_ipv4_for_gateway(gw_sock) {
                     if let Ok(cascade) = pcp_natpmp::map_ports_cascade_at(

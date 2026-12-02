@@ -495,7 +495,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Auto-iniciar automatización multimedia autónoma (organizador + subtítulos + auto-descarga)
     let media_automation_handle = mule_daemon::services::MediaAutomation::start(state.clone());
-    state.register_task(media_automation_handle.abort_handle()).await;
+    state
+        .register_task(media_automation_handle.abort_handle())
+        .await;
 
     // Auto-iniciar monitor reactivo de notificaciones (eventos, torrents y espacio libre)
     let notification_monitor_handle =
@@ -507,9 +509,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Supervisor periódico de autoactualización desatendida (activo solo si el usuario lo habilita)
     let auto_update_handle =
         mule_daemon::rpc::handlers::updater::start_auto_update_monitor(state.clone());
-    state
-        .register_task(auto_update_handle.abort_handle())
-        .await;
+    state.register_task(auto_update_handle.abort_handle()).await;
 
     let shutdown_notify = state.shutdown_notify.clone();
     let upnp_cleanup = state.upnp.clone();
@@ -553,37 +553,37 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
-        .with_graceful_shutdown(async move {
-            tokio::select! {
-                _ = async {
-                    if tokio::signal::ctrl_c().await.is_err() {
-                        std::future::pending::<()>().await;
-                    }
-                } => {
-                    tracing::info!("==> Shutting down mule-daemon via Ctrl+C...");
+    .with_graceful_shutdown(async move {
+        tokio::select! {
+            _ = async {
+                if tokio::signal::ctrl_c().await.is_err() {
+                    std::future::pending::<()>().await;
                 }
-                _ = wait_for_sigterm() => {
-                    tracing::info!("==> Apagando mule-daemon por señal SIGTERM...");
-                }
-                _ = shutdown_notify.notified() => {
-                    tracing::info!("==> Shutting down mule-daemon via shutdown signal/watchdog...");
-                }
+            } => {
+                tracing::info!("==> Shutting down mule-daemon via Ctrl+C...");
             }
-            DaemonSession::remove(&data_dir_cleanup);
-            listener_cleanup.stop().await;
-            // eMule guarda cada .part.met al salir para que el estado de reanudación
-            // nunca quede obsoleto (CPartFile::~CPartFile → SavePartFile).
-            {
-                let mut dl = downloads_cleanup.lock().await;
-                dl.save_active_part_mets();
+            _ = wait_for_sigterm() => {
+                tracing::info!("==> Apagando mule-daemon por señal SIGTERM...");
             }
-            // Mejor esfuerzo acotado a 500 ms: las llamadas SOAP hacia la puerta de enlace
-            // se ejecutan en un hilo independiente — un router lento o ausente nunca
-            // debe retrasar la detención del proceso (Tokio esperaría a spawn_blocking
-            // al salir).
-            upnp_cleanup.unmap_ports_for_shutdown().await;
-        })
-        .await?;
+            _ = shutdown_notify.notified() => {
+                tracing::info!("==> Shutting down mule-daemon via shutdown signal/watchdog...");
+            }
+        }
+        DaemonSession::remove(&data_dir_cleanup);
+        listener_cleanup.stop().await;
+        // eMule guarda cada .part.met al salir para que el estado de reanudación
+        // nunca quede obsoleto (CPartFile::~CPartFile → SavePartFile).
+        {
+            let mut dl = downloads_cleanup.lock().await;
+            dl.save_active_part_mets();
+        }
+        // Mejor esfuerzo acotado a 500 ms: las llamadas SOAP hacia la puerta de enlace
+        // se ejecutan en un hilo independiente — un router lento o ausente nunca
+        // debe retrasar la detención del proceso (Tokio esperaría a spawn_blocking
+        // al salir).
+        upnp_cleanup.unmap_ports_for_shutdown().await;
+    })
+    .await?;
 
     if let Some(handle) = tray_handle {
         handle.stop();

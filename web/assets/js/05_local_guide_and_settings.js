@@ -382,17 +382,20 @@ if (searchInput) {
 let activeNetworkSubView = 'servers';
 
 /**
- * Cambia entre la subvista de Servidores eD2k y Red Kademlia DHT bajo la pestaña Red P2P.
+ * Cambia entre las subvistas de Servidores eD2k y Red Kademlia DHT bajo Red P2P.
  */
 function switchNetworkView(sub) {
   activeNetworkSubView = sub === 'kad' ? 'kad' : 'servers';
+
   const targetId = activeNetworkSubView === 'kad' ? 'tab-kad' : 'tab-servers';
+
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
   const netNav = document.querySelector('.nav-btn[data-tab="tab-servers"]');
   if (netNav) netNav.classList.add('active');
   const target = document.getElementById(targetId);
   if (target) target.classList.add('active');
+
   if (activeNetworkSubView === 'kad') {
     refreshKad();
     refreshKadContacts();
@@ -660,20 +663,20 @@ function updateRamProfileBadge() {
 function renderHardlinkStatus(hardlinkCapable) {
   const box = document.getElementById('hardlink-status-box');
   if (!box) return;
+  box.style.borderColor = '';
+  box.style.background = '';
+  box.style.color = '';
   if (hardlinkCapable === true) {
-    box.style.display = 'block';
-    box.style.borderColor = 'rgba(34, 197, 94, 0.38)';
-    box.style.background = 'rgba(34, 197, 94, 0.10)';
-    box.style.color = '#86efac';
-    box.innerHTML = '🟢 <strong>Mismo volumen detectado:</strong> enlaces duros (<em>hardlinks</em>) instantáneos activos entre descargas y mediateca, sin duplicar espacio en disco.';
+    box.style.display = 'flex';
+    box.className = 'lib-copy-notice is-ok';
+    box.innerHTML = '<span class="lib-status-dot is-ok"></span><div><strong>Movimiento instantáneo activo:</strong> descargas y filmoteca están en el mismo volumen (sin duplicar espacio).</div>';
   } else if (hardlinkCapable === false) {
-    box.style.display = 'block';
-    box.style.borderColor = 'rgba(245, 158, 11, 0.45)';
-    box.style.background = 'rgba(245, 158, 11, 0.10)';
-    box.style.color = '#fde68a';
-    box.innerHTML = '⚠️ <strong>Volúmenes o discos distintos (EXDEV):</strong> el organizador tendrá que copiar los archivos completos en lugar de crear enlaces duros. Si usas Docker o NAS, monta descargas y mediateca dentro del mismo volumen (p. ej. <code>/data</code>).';
+    box.style.display = 'flex';
+    box.className = 'lib-copy-notice is-warn';
+    box.innerHTML = '<span class="lib-status-dot is-warn"></span><div><strong>Descargas y filmoteca en discos distintos:</strong> al terminar, los vídeos se copiarán al NAS en lugar de moverse al instante. <span class="lib-notice-tip" title="Error EXDEV entre volúmenes: para mover al instante con enlaces duros, monta descargas y mediateca dentro del mismo volumen (p. ej. /data).">¿Por qué?</span></div>';
   } else {
     box.style.display = 'none';
+    box.className = 'lib-copy-notice';
     box.innerHTML = '';
   }
 }
@@ -683,41 +686,59 @@ function renderNfsMountStatus(nfsStatus, discoveredMounts) {
   if (!box) return;
 
   let statusHtml = '';
+  const activeMountPoint = nfsStatus?.mountPoint || '';
   if (nfsStatus) {
-    let icon = '🟡';
-    let color = '#fbbf24';
+    let dotCls = 'is-warn';
+    let titleColor = '#fbbf24';
     let title = `Almacenamiento local (${escapeHtml(nfsStatus.targetPath || '')})`;
     if (nfsStatus.unmountedFstabTrap) {
-      icon = '🔴';
-      color = '#f87171';
+      dotCls = 'is-err';
+      titleColor = '#f87171';
       const exp = nfsStatus.remoteExport ? ` (${escapeHtml(nfsStatus.remoteExport)})` : '';
-      title = `Montaje NFS/red en /etc/fstab desmontado${exp} — escritura bloqueada para proteger el disco local`;
+      title = `Montaje de red desmontado${exp} — escritura bloqueada para proteger el disco local`;
     } else if (nfsStatus.nfsPortReachable === false) {
-      icon = '🔴';
-      color = '#f87171';
+      dotCls = 'is-err';
+      titleColor = '#f87171';
       const host = nfsStatus.serverHost ? `${escapeHtml(nfsStatus.serverHost)}:2049` : 'puerto 2049';
-      title = `Servidor NFS no responde en TCP ${host} — transferencias al NAS pausadas`;
+      title = `Servidor NFS sin respuesta en ${host} — transferencias al NAS pausadas`;
     } else if (nfsStatus.isNetworkMount) {
-      icon = '🟢';
-      color = '#4ade80';
+      dotCls = 'is-ok';
+      titleColor = '#4ade80';
       const kind = escapeHtml((nfsStatus.fsKind || 'nfs').toUpperCase());
       const exp = escapeHtml(nfsStatus.remoteExport || nfsStatus.mountPoint || '');
-      const portTag = nfsStatus.nfsPortReachable === true ? ' · TCP 2049 OK' : '';
-      title = `Montaje ${kind} activo: ${exp}${portTag}`;
+      title = `${kind} conectado · ${exp}`;
     }
-    const subdirs = `<div style="color: #94a3b8; font-size: 0.74rem; margin-top: 4px; word-break: break-all;">🎬 Películas: <code>${escapeHtml(nfsStatus.resolvedMoviesDir || '')}</code> · 📺 Series: <code>${escapeHtml(nfsStatus.resolvedSeriesDir || '')}</code></div>`;
-    statusHtml += `<div style="color: ${color}; font-weight: 600;">${icon} ${title}</div>${subdirs}`;
+    const moviesDir = nfsStatus.resolvedMoviesDir || '';
+    const seriesDir = nfsStatus.resolvedSeriesDir || '';
+    statusHtml += `
+      <div class="lib-status-head" style="color: ${titleColor};">
+        <span class="lib-status-dot ${dotCls}"></span>
+        <span>${title}</span>
+      </div>
+      <div class="lib-resolved-dirs">
+        <div class="lib-resolved-row"><span>Películas</span><code title="${escapeHtml(moviesDir)}">${escapeHtml(moviesDir)}</code></div>
+        <div class="lib-resolved-row"><span>Series</span><code title="${escapeHtml(seriesDir)}">${escapeHtml(seriesDir)}</code></div>
+      </div>`;
   }
 
   if (Array.isArray(discoveredMounts) && discoveredMounts.length > 0) {
-    statusHtml += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.18);">
-      <div style="color: #cbd5e1; font-size: 0.74rem; margin-bottom: 6px;">Montajes de red detectados en el sistema (clic para usar):</div>
-      <div style="display: flex; flex-wrap: wrap; gap: 6px;">`;
+    statusHtml += `<details class="lib-mounts-details">
+      <summary>Cambiar volumen detectado (${discoveredMounts.length})</summary>
+      <div class="lib-mounts-list">`;
     discoveredMounts.forEach((m, idx) => {
-      const stateBadge = m.mounted ? '🟢' : '⚠️ Desmontado';
-      statusHtml += `<button type="button" class="btn btn-sm btn-select-nfs-mount" data-mount-idx="${idx}" style="font-size: 0.74rem; padding: 4px 8px;">${stateBadge} Usar ${escapeHtml(m.mountPoint)} (${escapeHtml(m.remoteExport)} [${escapeHtml(m.fsType)}])</button>`;
+      const isActive = activeMountPoint && m.mountPoint === activeMountPoint;
+      const dotCls = m.mounted ? 'is-ok' : 'is-warn';
+      const badge = isActive ? '<span class="lib-mount-badge is-active">En uso</span>' : (!m.mounted ? '<span class="lib-mount-badge is-warn">Desmontado</span>' : '');
+      statusHtml += `<button type="button" class="btn btn-sm btn-select-nfs-mount lib-mount-chip" data-mount-idx="${idx}">
+        <span class="lib-mount-main">
+          <span class="lib-status-dot ${dotCls}"></span>
+          <span class="lib-mount-path">${escapeHtml(m.mountPoint)}</span>
+          <span class="lib-mount-remote">${escapeHtml(m.remoteExport)} [${escapeHtml(m.fsType)}]</span>
+        </span>
+        ${badge}
+      </button>`;
     });
-    statusHtml += `</div></div>`;
+    statusHtml += `</div></details>`;
   }
 
   if (!statusHtml) {

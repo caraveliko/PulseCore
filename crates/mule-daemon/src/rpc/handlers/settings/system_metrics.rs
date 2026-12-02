@@ -25,7 +25,12 @@ fn query_disk_space(path: &std::path::Path) -> (Option<u64>, Option<u64>) {
     (free, total)
 }
 
-pub(super) type NasDiskCacheEntry = (std::time::Instant, std::path::PathBuf, Option<u64>, Option<u64>);
+pub(super) type NasDiskCacheEntry = (
+    std::time::Instant,
+    std::path::PathBuf,
+    Option<u64>,
+    Option<u64>,
+);
 
 pub(super) static NAS_DISK_CACHE: std::sync::RwLock<Option<NasDiskCacheEntry>> =
     std::sync::RwLock::new(None);
@@ -42,11 +47,9 @@ pub fn get_cached_nas_disk_space(nas_path: std::path::PathBuf) -> (Option<u64>, 
     let nas_for_task = nas_path.clone();
     tokio::task::spawn(async move {
         let res = tokio::task::spawn_blocking(move || {
-            let ready = crate::services::nfs_mount::verify_destination_mount_ready(
-                &nas_for_task,
-                false,
-            )
-            .is_ok();
+            let ready =
+                crate::services::nfs_mount::verify_destination_mount_ready(&nas_for_task, false)
+                    .is_ok();
             if ready && nas_for_task.exists() {
                 (nas_for_task.clone(), query_disk_space(&nas_for_task))
             } else {
@@ -90,8 +93,7 @@ pub async fn handle_status(state: &AppState) -> Result<Value, JsonRpcError> {
 
     let (dl_free, dl_total) = query_disk_space(std::path::Path::new(&default_dl_dir));
     let (data_free, data_total) = query_disk_space(&state.config.data_dir);
-    let (nas_free, nas_total) =
-        get_cached_nas_disk_space(std::path::PathBuf::from(&nas_root_dir));
+    let (nas_free, nas_total) = get_cached_nas_disk_space(std::path::PathBuf::from(&nas_root_dir));
 
     Ok(json!({
         "version": DAEMON_VERSION,
@@ -184,10 +186,18 @@ fn get_host_metrics() -> Value {
         if let Ok(meminfo) = std::fs::read_to_string("/proc/meminfo") {
             for line in meminfo.lines() {
                 if let Some(rest) = line.strip_prefix("MemTotal:") {
-                    let kb: u64 = rest.split_whitespace().next().and_then(|s| s.parse().ok()).unwrap_or(0);
+                    let kb: u64 = rest
+                        .split_whitespace()
+                        .next()
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(0);
                     total = kb * 1024;
                 } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
-                    let kb: u64 = rest.split_whitespace().next().and_then(|s| s.parse().ok()).unwrap_or(0);
+                    let kb: u64 = rest
+                        .split_whitespace()
+                        .next()
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(0);
                     avail = kb * 1024;
                 }
             }
@@ -230,8 +240,7 @@ pub async fn handle_disk_space(state: &AppState) -> Result<Value, JsonRpcError> 
 
     let (dl_free, dl_total) = query_disk_space(std::path::Path::new(&default_dl_dir));
     let (data_free, data_total) = query_disk_space(&state.config.data_dir);
-    let (nas_free, nas_total) =
-        get_cached_nas_disk_space(std::path::PathBuf::from(&nas_root_dir));
+    let (nas_free, nas_total) = get_cached_nas_disk_space(std::path::PathBuf::from(&nas_root_dir));
 
     Ok(json!({
         "incoming": {
@@ -506,4 +515,3 @@ pub async fn handle_stats_reset_lifetime_totals(state: &AppState) -> Result<Valu
     dl.set_setting("lifetime_uploaded_bytes", "0")?;
     Ok(json!({ "reset": true }))
 }
-

@@ -79,8 +79,13 @@ pub fn adaptive_pending_block_count(
     is_emule_client: bool,
 ) -> usize {
     if peer_bps <= HIGH_SPEED_BDP_THRESHOLD_BPS {
-        return super::transfer::emule_pending_block_count(peer_bps, is_emule_client)
-            .max(if peer_bps == 0 { MIN_ADAPTIVE_BLOCKS } else { 1 });
+        return super::transfer::emule_pending_block_count(peer_bps, is_emule_client).max(
+            if peer_bps == 0 {
+                MIN_ADAPTIVE_BLOCKS
+            } else {
+                1
+            },
+        );
     }
     let Some(rtt_ms) = srtt_ms.filter(|&r| r > 0) else {
         return HIGH_SPEED_BASE_BLOCKS;

@@ -419,7 +419,8 @@ fn test_english_unknown_and_foreign_releases_strictly_rejected_and_bilingual_mat
 
 #[test]
 fn test_ali_g_who_iz_i_matches_spanish_slang_release() {
-    let cand = "Ali G Kien es yo (2026) [(Who Iz I) m1080p h264 AC3 5.1 Spa Eng +EAC3 Spa +Sub yamil].mkv";
+    let cand =
+        "Ali G Kien es yo (2026) [(Who Iz I) m1080p h264 AC3 5.1 Spa Eng +EAC3 Spa +Sub yamil].mkv";
     assert!(matches_release(
         cand,
         "Ali G: Who Iz I?",
@@ -545,18 +546,25 @@ fn test_spanish_title_variants_for_roan_and_luna() {
 
     let luna_variants =
         spanish_title_search_variants("A Trip to the Moon", Some("Le Voyage dans la Lune"));
-    assert!(luna_variants.iter().any(|v| v.to_lowercase().contains("viaje")));
+    assert!(luna_variants
+        .iter()
+        .any(|v| v.to_lowercase().contains("viaje")));
 }
 
 #[test]
 fn test_series_with_disambiguation_year_suffix_and_the_body_2026() {
     assert_eq!(strip_trailing_year_suffix("The Body (2026)"), "The Body");
     assert_eq!(strip_trailing_year_suffix("1923"), "1923");
-    assert_eq!(strip_trailing_year_suffix("The Office (US)"), "The Office (US)");
+    assert_eq!(
+        strip_trailing_year_suffix("The Office (US)"),
+        "The Office (US)"
+    );
 
     let body_variants = spanish_title_search_variants("The Body (2026)", None);
     assert!(
-        body_variants.iter().any(|v| v.eq_ignore_ascii_case("El cuerpo")),
+        body_variants
+            .iter()
+            .any(|v| v.eq_ignore_ascii_case("El cuerpo")),
         "Se esperaba la variante 'El cuerpo', obtenido: {body_variants:?}"
     );
 
@@ -656,9 +664,15 @@ fn test_strict_castilian_confidence_and_filter() {
     };
 
     let rel_verified = make_rel("Dune.Parte.Dos.2024.1080p.Castellano.x265.mkv", "Prowlarr");
-    let rel_group = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.by.Bryan_122.mkv", "Prowlarr");
+    let rel_group = make_rel(
+        "Dune.Parte.Dos.2024.1080p.Spanish.by.Bryan_122.mkv",
+        "Prowlarr",
+    );
     let rel_indexer = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.mkv", "DonTorrent");
-    let rel_dual = make_rel("Dune.Parte.Dos.2024.1080p.Dual.Spanish.English.mkv", "Prowlarr");
+    let rel_dual = make_rel(
+        "Dune.Parte.Dos.2024.1080p.Dual.Spanish.English.mkv",
+        "Prowlarr",
+    );
     let rel_possible = make_rel("Dune.Parte.Dos.2024.1080p.Spanish.mkv", "1337x");
     let rel_vose = make_rel("Dune.Parte.Dos.2024.1080p.VOSE.mkv", "1337x");
     let rel_latino = make_rel("Dune.Parte.Dos.2024.1080p.Latino.mkv", "1337x");
@@ -678,7 +692,12 @@ fn test_strict_castilian_confidence_and_filter() {
     assert!(!is_strict_castilian_release(&rel_vose));
     assert!(!is_strict_castilian_release(&rel_latino));
 
-    let mut batch = vec![rel_possible.clone(), rel_verified.clone(), rel_vose, rel_latino];
+    let mut batch = vec![
+        rel_possible.clone(),
+        rel_verified.clone(),
+        rel_vose,
+        rel_latino,
+    ];
     apply_strict_castilian_filter(&mut batch);
 
     assert!(!batch[0].is_rejected);
@@ -686,4 +705,291 @@ fn test_strict_castilian_confidence_and_filter() {
     assert!(batch[1].score > batch[0].score);
     assert!(batch[2].is_rejected);
     assert!(batch[3].is_rejected);
+}
+
+#[test]
+fn test_sequel_three_never_matches_first_installment() {
+    assert!(!matches_release_with_alts(
+        "Dune.2021.1080p.Castellano.BluRay.x264.mkv",
+        "Dune: Part Three",
+        Some("Dune: Part Three"),
+        &["Dune", "Dune 3"],
+        None,
+        true,
+        None,
+    ));
+    assert!(!matches_release_with_alts(
+        "Dune.1.1080p.Castellano.mkv",
+        "Dune 3",
+        None,
+        &["Dune"],
+        None,
+        true,
+        None,
+    ));
+    assert!(matches_release_with_alts(
+        "Dune.Parte.Tres.2026.1080p.Castellano.mkv",
+        "Dune: Part Three",
+        Some("Dune: Part Three"),
+        &["Dune 3"],
+        Some(2026),
+        true,
+        None,
+    ));
+}
+
+#[test]
+fn test_anime_absolute_episode_numbering() {
+    // Formato NarutoSpain eD2K: "Naruto 1x36 ..." corresponde a S02E01 (abs 36) cuando es anime
+    assert!(matches_release_with_options(
+        "Naruto 1x36 Clones contra clones (DVD+SAT by Redencion)(Spanish-Japones)(NarutoSpain.com).avi",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((2, 1)),
+        Some(36),
+    ));
+    // Formato anime con número absoluto de 3 dígitos
+    assert!(matches_release_with_options(
+        "Naruto - 036 [1080p][Castellano].mkv",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((2, 1)),
+        Some(36),
+    ));
+    // Formato anime con número absoluto de 3 dígitos y título de episodio tras guion
+    assert!(matches_release_with_options(
+        "Naruto - 036 - Clones contra clones [1080p][Castellano].mkv",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((2, 1)),
+        Some(36),
+    ));
+    // Formato tusSeries con temporada alternativa y número absoluto entre paréntesis
+    assert!(matches_release_with_options(
+        "Naruto.7x20.(176).DVBRip.Spanish.tusSeries.com.avi",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((4, 20)),
+        Some(176),
+    ));
+    // Spin-off (Shippuden) debe seguir rechazándose aunque coincida el número absoluto
+    assert!(!matches_release_with_options(
+        "Naruto Shippuden - 036 - El regreso [1080p][Castellano].mkv",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((2, 1)),
+        Some(36),
+    ));
+    // Si NO es anime (absolute_episode = None), "1x36" NO debe coincidir con S02E01
+    assert!(!matches_release_with_options(
+        "Naruto 1x36 Clones contra clones.avi",
+        "Naruto",
+        None,
+        &[],
+        Some(2002),
+        false,
+        Some((2, 1)),
+        None,
+    ));
+}
+
+#[test]
+fn test_ed2k_healthy_sources_outscore_single_source_ghost() {
+    let ghost_1080p = evaluate_release(
+        "Naruto.01x005.1080p.WEB-DL.Castellano.x265.mkv",
+        "ed2k",
+        "ed2k://|file|a|400000000|0123456789abcdef0123456789abcdef|/",
+        "0123456789abcdef0123456789abcdef",
+        400_000_000,
+        1,
+        "eD2k/Kad",
+        false,
+        "1080p-es",
+        "es",
+    );
+    let healthy_720p = evaluate_release(
+        "Naruto.01x005.720p.Castellano.mkv",
+        "ed2k",
+        "ed2k://|file|b|400000000|abcdef0123456789abcdef0123456789|/",
+        "abcdef0123456789abcdef0123456789",
+        400_000_000,
+        8,
+        "eD2k/Server+Kad",
+        false,
+        "1080p-es",
+        "es",
+    );
+    let healthy_1080p = evaluate_release(
+        "Naruto.01x005.1080p.WEB-DL.Castellano.x265.mkv",
+        "ed2k",
+        "ed2k://|file|c|400000000|fedcba9876543210fedcba9876543210|/",
+        "fedcba9876543210fedcba9876543210",
+        400_000_000,
+        6,
+        "eD2k/Server+Kad",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(!ghost_1080p.is_rejected);
+    assert!(
+        healthy_720p.score > ghost_1080p.score,
+        "720p con 8 fuentes ({}) debería superar a 1080p fantasma de 1 fuente ({})",
+        healthy_720p.score,
+        ghost_1080p.score
+    );
+    assert!(healthy_1080p.score > healthy_720p.score);
+}
+
+#[test]
+fn test_spaced_episode_synthetic_emule_qt_and_dual_lat_rejected() {
+    let title = "El señor de los anillos Los anillos de poder (2022) S01 E05 1080p.mp4";
+    assert_eq!(extract_tv_episode_numbers(title, 1), vec![5]);
+    assert!(!matches_season_pack_release(
+        title,
+        "The Lord of the Rings: The Rings of Power",
+        Some("The Lord of the Rings: The Rings of Power"),
+        Some(2022),
+        1,
+    ));
+
+    assert!(is_single_video_file_ed2k(title, "ed2k"));
+    assert!(is_single_video_file_ed2k("serie.s01.1080p.mkv", "ed2k"));
+    assert!(!is_single_video_file_ed2k("serie.s01.1080p.mkv", "torrent"));
+    assert!(!is_single_video_file_ed2k("serie.s01.1080p.rar", "ed2k"));
+
+    let syn_torrent = evaluate_release(
+        "[torrent emule-qt.org] El señor de los anillos Los anillos de poder (2022) S01 E05 1080p.dual-lat.cinecalidad.run.mp4",
+        "ed2k",
+        "ed2k://|file|a|1945517076|ed2b0112000099b507b934ed56e09e8d|/",
+        "ed2b0112000099b507b934ed56e09e8d",
+        1_945_517_076,
+        10,
+        "eD2k/Server",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(syn_torrent.is_rejected);
+
+    let syn_kad = evaluate_release(
+        "[kad emule-qt.org] naruto.(2002).s02e26.1080p.esp.mkv",
+        "ed2k",
+        "ed2k://|file|b|1248840079|6155eb4b6f79f57661cf644533ba7eea|/",
+        "6155eb4b6f79f57661cf644533ba7eea",
+        1_248_840_079,
+        5,
+        "eD2k/Kad",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(syn_kad.is_rejected);
+
+    let syn_hash = evaluate_release(
+        "El señor de los anillos S01E05 1080p Castellano.mkv",
+        "ed2k",
+        "ed2k://|file|c|1200000000|ed2b0112000099b507b934ed56e09e8d|/",
+        "ed2b0112000099b507b934ed56e09e8d",
+        1_200_000_000,
+        5,
+        "eD2k/Server",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(syn_hash.is_rejected);
+
+    let dual_lat = evaluate_release(
+        "El señor de los anillos Los anillos de poder (2022) S01 E05 1080p.dual-lat.cinecalidad.run.mp4",
+        "ed2k",
+        "ed2k://|file|d|1945517076|1234567890abcdef1234567890abcdef|/",
+        "1234567890abcdef1234567890abcdef",
+        1_945_517_076,
+        10,
+        "eD2k/Server",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(dual_lat.is_rejected);
+    assert_eq!(dual_lat.language, "Latino");
+}
+
+#[test]
+fn rejects_s10e11_as_s01e11_and_s20e05_as_s02e05() {
+    use super::matching::{extract_tv_episode_numbers, matches_release_with_options};
+
+    assert!(
+        extract_tv_episode_numbers("South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv", 1)
+            .is_empty()
+    );
+    assert!(!matches_release_with_options(
+        "South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv",
+        "South Park",
+        None,
+        &[],
+        Some(1997),
+        false,
+        Some((1, 11)),
+        None,
+    ));
+    assert!(matches_release_with_options(
+        "South.Park.S10E11.El.infierno.en.la.tierra.2006.mkv",
+        "South Park",
+        None,
+        &[],
+        Some(1997),
+        false,
+        Some((10, 11)),
+        None,
+    ));
+    assert!(extract_tv_episode_numbers("Serie.S20E05.1080p.mkv", 2).is_empty());
+}
+
+#[test]
+fn accepts_spanish_t1_complete_season_pack_for_south_park() {
+    use super::matching::matches_season_pack_release;
+
+    assert!(matches_season_pack_release(
+        "South Park T1 completa castellano",
+        "South Park",
+        None,
+        Some(1997),
+        1,
+    ));
+
+    let res = evaluate_release(
+        "South Park T1 completa castellano",
+        "torrent",
+        "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+        "0123456789abcdef0123456789abcdef01234567",
+        2_500_000_000,
+        2,
+        "BT/apibay",
+        false,
+        "1080p-es",
+        "es",
+    );
+    assert!(
+        !res.is_rejected,
+        "pack rechazado: {:?}",
+        res.rejection_reason
+    );
+    assert!(res.score >= 25, "puntuación insuficiente: {}", res.score);
 }

@@ -15,22 +15,69 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::Mutex;
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 /// Tamaño de cola *backlog* para el socket de escucha TCP dual-stack.
 const TCP_LISTEN_BACKLOG: i32 = 1024;
+
+/// Espera tras un error transitorio de `accept()` (p. ej. agotamiento de descriptores)
+/// para evitar bucles de CPU sin detener el listener.
+const ACCEPT_TRANSIENT_BACKOFF_MS: u64 = 100;
+
+/// Códigos POSIX/Linux de `accept(2)` que representan condiciones transitorias
+/// y pueden no mapearse a un `ErrorKind` específico en todas las plataformas.
+#[cfg(unix)]
+const ERRNO_ENOMEM: i32 = 12;
+#[cfg(unix)]
+const ERRNO_ENFILE: i32 = 23;
+#[cfg(unix)]
+const ERRNO_EMFILE: i32 = 24;
+#[cfg(unix)]
+const ERRNO_EPROTO: i32 = 71;
+#[cfg(unix)]
+const ERRNO_ENOBUFS: i32 = 105;
+
+/// Determina si un error de `accept()` es transitorio y permite reintentar
+/// sin cerrar el socket de escucha TCP.
+pub(crate) fn is_transient_accept_error(err: &std::io::Error) -> bool {
+    let by_kind = matches!(
+        err.kind(),
+        std::io::ErrorKind::ConnectionRefused
+            | std::io::ErrorKind::ConnectionAborted
+            | std::io::ErrorKind::ConnectionReset
+            | std::io::ErrorKind::Interrupted
+            | std::io::ErrorKind::WouldBlock
+            | std::io::ErrorKind::TimedOut
+            | std::io::ErrorKind::OutOfMemory
+    );
+
+    #[cfg(unix)]
+    {
+        by_kind
+            || err.raw_os_error().is_some_and(|code| {
+                matches!(
+                    code,
+                    ERRNO_ENOMEM | ERRNO_ENFILE | ERRNO_EMFILE | ERRNO_EPROTO | ERRNO_ENOBUFS
+                )
+            })
+    }
+
+    #[cfg(not(unix))]
+    {
+        by_kind
+    }
+}
 
 /// Enlaza un `TcpListener` de Tokio con soporte dual-stack IPv6+IPv4 (`IPV6_V6ONLY = false`)
 /// cuando se escucha en `[::]`.
 async fn bind_dual_stack_tcp_listener(bind_addr: SocketAddr) -> Result<TcpListener, String> {
     if bind_addr.is_ipv6() && bind_addr.ip().is_unspecified() {
         let domain = socket2::Domain::IPV6;
-        let sock = socket2::Socket::new(
-            domain,
-            socket2::Type::STREAM,
-            Some(socket2::Protocol::TCP),
-        )
-        .map_err(|e| format!("Failed to create dual-stack IPv6 socket for {bind_addr}: {e}"))?;
+        let sock =
+            socket2::Socket::new(domain, socket2::Type::STREAM, Some(socket2::Protocol::TCP))
+                .map_err(|e| {
+                    format!("Failed to create dual-stack IPv6 socket for {bind_addr}: {e}")
+                })?;
         let _ = sock.set_only_v6(false);
         let _ = sock.set_reuse_address(true);
         sock.set_nonblocking(true)
@@ -114,12 +161,16 @@ impl InboundListenerService {
     /// propia política de red del listener + hash de usuario cuando `AppState` no
     /// inyectó uno (pruebas, construcción manual).
     pub(crate) fn sx_env(&self) -> crate::services::peer_session::source_exchange::SxEnv {
-        self.sx_env.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| {
-            crate::services::peer_session::source_exchange::SxEnv::new(
-                (*self.network_policy).clone(),
-                *self.user_hash.read().unwrap_or_else(|e| e.into_inner()),
-            )
-        })
+        self.sx_env
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .unwrap_or_else(|| {
+                crate::services::peer_session::source_exchange::SxEnv::new(
+                    (*self.network_policy).clone(),
+                    *self.user_hash.read().unwrap_or_else(|e| e.into_inner()),
+                )
+            })
     }
 
     /// Vista de identidad eD2K local para las autocomprobaciones de `CanAddSource` (eMule
@@ -132,7 +183,12 @@ impl InboundListenerService {
         use crate::services::peer_session::source_exchange::SxLocalIds;
         // `CKademlia::IsConnected() && !IsFirewalled()` — socket UDP
         // activo + prueba de cortafuegos positiva.
-        let kad_udp_svc = { self.kad_udp.read().unwrap_or_else(|e| e.into_inner()).clone() };
+        let kad_udp_svc = {
+            self.kad_udp
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
+        };
         let kad_open = match kad_udp_svc {
             Some(svc) => {
                 let snap = svc.get_snapshot().await;
@@ -142,12 +198,15 @@ impl InboundListenerService {
                     fw.status
                 };
                 snap.is_active
-                    && fw_status
-                        == crate::services::kad_udp::types::UdpFirewallStatus::Open
+                    && fw_status == crate::services::kad_udp::types::UdpFirewallStatus::Open
             }
             None => false,
         };
-        let session = self.server_session.read().unwrap_or_else(|e| e.into_inner()).clone();
+        let session = self
+            .server_session
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
         match session {
             Some(sm) => {
                 let snap = sm.snapshot().await;
@@ -220,7 +279,10 @@ impl InboundListenerService {
         &mut self,
         server_session: crate::services::server_session::ServerSessionManager,
     ) {
-        *self.server_session.write().unwrap_or_else(|e| e.into_inner()) = Some(server_session);
+        *self
+            .server_session
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Some(server_session);
     }
 
     /// Inyecta el servicio de identidad local para poder firmar desafíos entrantes.
@@ -232,7 +294,10 @@ impl InboundListenerService {
     /// rotación de clave (`identity.rotate` / `identityRotationHours`).
     pub fn set_identity_material(&self, user_hash: [u8; 16], sui_pubkey_der: Option<Vec<u8>>) {
         *self.user_hash.write().unwrap_or_else(|e| e.into_inner()) = user_hash;
-        *self.sui_pubkey_der.write().unwrap_or_else(|e| e.into_inner()) = sui_pubkey_der;
+        *self
+            .sui_pubkey_der
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = sui_pubkey_der;
     }
 
     /// Activa/desactiva el modo paranoide (pares ofuscados + SUI verificados
@@ -361,8 +426,21 @@ impl InboundListenerService {
                                     }
                                 });
                             }
+                            Err(e) if is_transient_accept_error(&e) => {
+                                warn!(
+                                    "Error transitorio en accept() sobre {}: {}; reintentando en {} ms",
+                                    actual_addr, e, ACCEPT_TRANSIENT_BACKOFF_MS
+                                );
+                                tokio::select! {
+                                    _ = cancel_token.cancelled() => {
+                                        info!("Inbound listener cancelled by network policy / kill switch");
+                                        break;
+                                    }
+                                    _ = tokio::time::sleep(std::time::Duration::from_millis(ACCEPT_TRANSIENT_BACKOFF_MS)) => {}
+                                }
+                            }
                             Err(e) => {
-                                warn!("Error accepting inbound connection on {}: {}", actual_addr, e);
+                                error!("Error fatal en accept() sobre {}: {}", actual_addr, e);
                                 break;
                             }
                         }
@@ -410,6 +488,70 @@ impl InboundListenerService {
             active_uploads: active_snaps.len(),
             queued_uploads: queue.len(),
             upload_rate_bps: upload_rate,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clasifica_errores_transitorios_de_accept() {
+        let transitorios = [
+            std::io::ErrorKind::ConnectionAborted,
+            std::io::ErrorKind::ConnectionReset,
+            std::io::ErrorKind::ConnectionRefused,
+            std::io::ErrorKind::Interrupted,
+            std::io::ErrorKind::WouldBlock,
+            std::io::ErrorKind::TimedOut,
+            std::io::ErrorKind::OutOfMemory,
+        ];
+        for kind in transitorios {
+            let err = std::io::Error::new(kind, "error transitorio");
+            assert!(
+                is_transient_accept_error(&err),
+                "Se esperaba transitorio para {kind:?}"
+            );
+        }
+
+        #[cfg(unix)]
+        {
+            for errno in [
+                ERRNO_EMFILE,
+                ERRNO_ENFILE,
+                ERRNO_ENOMEM,
+                ERRNO_ENOBUFS,
+                ERRNO_EPROTO,
+            ] {
+                let err = std::io::Error::from_raw_os_error(errno);
+                assert!(
+                    is_transient_accept_error(&err),
+                    "Se esperaba transitorio para errno {errno}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn clasifica_errores_fatales_de_accept() {
+        let fatales = [
+            std::io::ErrorKind::InvalidInput,
+            std::io::ErrorKind::BrokenPipe,
+        ];
+        for kind in fatales {
+            let err = std::io::Error::new(kind, "error fatal");
+            assert!(
+                !is_transient_accept_error(&err),
+                "Se esperaba fatal para {kind:?}"
+            );
+        }
+
+        #[cfg(unix)]
+        {
+            // EBADF (9): descriptor de socket cerrado/inválido, irrecuperable.
+            let ebadf = std::io::Error::from_raw_os_error(9);
+            assert!(!is_transient_accept_error(&ebadf));
         }
     }
 }

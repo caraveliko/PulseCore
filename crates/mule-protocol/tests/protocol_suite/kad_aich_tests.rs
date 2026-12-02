@@ -45,15 +45,15 @@ fn find_tag_bytes(entry_bytes: &[u8], want_name: u8) -> Option<Vec<u8>> {
         let name = entry_bytes[pos];
         pos += nlen;
         let val_len = match ty {
-            0x01 => 16,          // HASH
+            0x01 => 16, // HASH
             0x02 => {
                 let l = u16::from_le_bytes([entry_bytes[pos], entry_bytes[pos + 1]]) as usize;
                 pos += 2;
                 l
             }
-            0x03 => 4,           // UINT32
-            0x04 => 4,           // FLOAT32
-            0x05 => 1,           // BOOL
+            0x03 => 4, // UINT32
+            0x04 => 4, // FLOAT32
+            0x05 => 1, // BOOL
             0x07 => {
                 let l = u32::from_le_bytes([
                     entry_bytes[pos],
@@ -64,8 +64,8 @@ fn find_tag_bytes(entry_bytes: &[u8], want_name: u8) -> Option<Vec<u8>> {
                 pos += 4;
                 l
             }
-            0x08 => 2,           // UINT16
-            0x09 => 1,           // UINT8
+            0x08 => 2, // UINT16
+            0x09 => 1, // UINT8
             0x0A => {
                 // BSOB: u8 len + data
                 let l = entry_bytes[pos] as usize;
@@ -75,7 +75,7 @@ fn find_tag_bytes(entry_bytes: &[u8], want_name: u8) -> Option<Vec<u8>> {
                 pos += 1;
                 l
             }
-            0x0B => 8,           // UINT64
+            0x0B => 8, // UINT64
             _ => return None,
         };
         if name == want_name {
@@ -119,8 +119,10 @@ fn publish_req_encodes_aich_pub_bsob() {
         KadMessage::PublishKeywordReq(r) => {
             let e = &r.entries[0];
             assert_eq!(e.aich_pub, Some(root));
-            assert!(!e.tags.iter().any(|t| t.name
-                == mule_protocol::ed2k::tags::TagName::Id(TAG_KADAICHHASH_PUB)));
+            assert!(!e
+                .tags
+                .iter()
+                .any(|t| t.name == mule_protocol::ed2k::tags::TagName::Id(TAG_KADAICHHASH_PUB)));
         }
         _ => panic!("expected PublishKeywordReq"),
     }
@@ -198,7 +200,10 @@ fn search_res_encodes_publishinfo_and_aich_result() {
     // TAG_PUBLISHINFO: UINT32 value verbatim.
     let info = find_tag_bytes(tags, TAG_PUBLISHINFO).expect("0x33 tag present");
     assert_eq!(info.len(), 4);
-    assert_eq!(u32::from_le_bytes(info.try_into().unwrap()), (2 << 24) | (5 << 16) | 150);
+    assert_eq!(
+        u32::from_le_bytes(info.try_into().unwrap()),
+        (2 << 24) | (5 << 16) | 150
+    );
     // TAG_KADAICHHASHRESULT: <u8 count><u8 pop><20B root>.
     // BSOB payload as returned by find_tag_bytes: [u8 bsob_len][u8 count]<u8 pop><20B>.
     let bsob = find_tag_bytes(tags, TAG_KADAICHHASH_RESULT).expect("0x37 tag present");

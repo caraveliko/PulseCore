@@ -29,7 +29,9 @@ fn test_insert_episodes_batch_and_indexes() {
         });
     }
 
-    let inserted = db.insert_episodes_batch(&episodes).expect("batch insert episodes");
+    let inserted = db
+        .insert_episodes_batch(&episodes)
+        .expect("batch insert episodes");
     assert_eq!(inserted, 24);
 
     let loaded = db.get_episodes_for_media(&media_id).expect("get episodes");
@@ -38,7 +40,9 @@ fn test_insert_episodes_batch_and_indexes() {
     assert_eq!(loaded[23].episode_number, 24);
 
     // Verify find_episode_by_download_id uses indexed lookup
-    let ep_dl = db.find_episode_by_download_id("dl-12").expect("lookup by download_id");
+    let ep_dl = db
+        .find_episode_by_download_id("dl-12")
+        .expect("lookup by download_id");
     assert!(ep_dl.is_some());
     assert_eq!(ep_dl.unwrap().episode_number, 12);
 }
@@ -66,7 +70,9 @@ fn test_upsert_shared_files_batch() {
         });
     }
 
-    let inserted = db.upsert_shared_files_batch(&files).expect("batch upsert shares");
+    let inserted = db
+        .upsert_shared_files_batch(&files)
+        .expect("batch upsert shares");
     assert_eq!(inserted, 10);
 
     let loaded = db.list_shared_files().expect("list shares");
@@ -96,24 +102,49 @@ fn test_media_release_name_and_subtitle_blacklist() {
         root_folder: "/movies".to_string(),
         file_path: Some("/movies/The Matrix (1999)/The Matrix (1999) [1080p].mkv".to_string()),
         original_release_name: None,
+        release_date: None,
+        digital_release_date: None,
+        release_status: None,
         download_id: None,
         created_at: 1000,
         updated_at: 1000,
     };
     db.insert_media_item(&item).expect("insert media");
-    db.set_media_original_release_name(&media_id, "The.Matrix.1999.1080p.BluRay.x264-SPARKS.mkv", 2000)
-        .expect("set release name");
+    db.set_media_original_release_name(
+        &media_id,
+        "The.Matrix.1999.1080p.BluRay.x264-SPARKS.mkv",
+        2000,
+    )
+    .expect("set release name");
 
-    let fetched = db.get_media_item(&media_id).expect("get media").expect("exists");
+    let fetched = db
+        .get_media_item(&media_id)
+        .expect("get media")
+        .expect("exists");
     assert_eq!(
         fetched.original_release_name.as_deref(),
         Some("The.Matrix.1999.1080p.BluRay.x264-SPARKS.mkv")
     );
 
-    assert!(!db.is_subtitle_blacklisted(&media_id, "opensubtitles", "sub-123").unwrap());
-    db.add_subtitle_blacklist(&media_id, "opensubtitles", "sub-123", Some("out_of_sync"), 3000)
-        .expect("add blacklist");
-    assert!(db.is_subtitle_blacklisted(&media_id, "opensubtitles", "sub-123").unwrap());
-    let list = db.list_subtitle_blacklist(&media_id).expect("list blacklist");
-    assert_eq!(list, vec![("opensubtitles".to_string(), "sub-123".to_string())]);
+    assert!(!db
+        .is_subtitle_blacklisted(&media_id, "opensubtitles", "sub-123")
+        .unwrap());
+    db.add_subtitle_blacklist(
+        &media_id,
+        "opensubtitles",
+        "sub-123",
+        Some("out_of_sync"),
+        3000,
+    )
+    .expect("add blacklist");
+    assert!(db
+        .is_subtitle_blacklisted(&media_id, "opensubtitles", "sub-123")
+        .unwrap());
+    let list = db
+        .list_subtitle_blacklist(&media_id)
+        .expect("list blacklist");
+    assert_eq!(
+        list,
+        vec![("opensubtitles".to_string(), "sub-123".to_string())]
+    );
 }

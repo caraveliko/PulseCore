@@ -150,9 +150,7 @@ impl ServerCertVerifier for Ed25519PeerCertVerifier {
         ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &pubkey)
             .verify(message, dss.signature())
             .map(|()| HandshakeSignatureValid::assertion())
-            .map_err(|_| {
-                rustls::Error::InvalidCertificate(rustls::CertificateError::BadSignature)
-            })
+            .map_err(|_| rustls::Error::InvalidCertificate(rustls::CertificateError::BadSignature))
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -273,13 +271,8 @@ impl QuicPeerTransport {
 
         let udp_sock = bind_udp_socket_dual_stack(bind_addr)?;
         let runtime = Arc::new(quinn::TokioRuntime);
-        let endpoint = Endpoint::new(
-            Default::default(),
-            Some(server_config),
-            udp_sock,
-            runtime,
-        )
-        .map_err(|e| format!("Error inicializando endpoint QUIC: {e}"))?;
+        let endpoint = Endpoint::new(Default::default(), Some(server_config), udp_sock, runtime)
+            .map_err(|e| format!("Error inicializando endpoint QUIC: {e}"))?;
 
         let local_addr = endpoint
             .local_addr()

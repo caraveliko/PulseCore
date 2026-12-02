@@ -121,12 +121,8 @@ impl DownloadService {
             return None;
         }
         let total_parts = total_size.div_ceil(ED2K_PART_SIZE as u64).max(1) as u32;
-        let verified: std::collections::HashSet<u32> = self
-            .db
-            .get_verified_parts(id)
-            .ok()?
-            .into_iter()
-            .collect();
+        let verified: std::collections::HashSet<u32> =
+            self.db.get_verified_parts(id).ok()?.into_iter().collect();
         if !(0..total_parts).all(|p| verified.contains(&p)) {
             return None;
         }
@@ -510,5 +506,4 @@ impl DownloadService {
             entries,
         )
     }
-
 }

@@ -41,7 +41,10 @@ pub fn export_ipfilter_to_librqbit_file(
             writeln!(writer, "mule-filter:{start}-{end}")?;
         }
         writer.flush()?;
-        writer.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+        writer
+            .into_inner()
+            .map_err(|e| e.into_error())?
+            .sync_all()?;
     }
     std::fs::rename(&tmp_path, &final_path)?;
 

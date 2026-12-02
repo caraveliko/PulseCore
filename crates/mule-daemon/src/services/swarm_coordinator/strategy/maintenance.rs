@@ -136,7 +136,14 @@ impl SwarmCoordinator {
         };
 
         // 3. Downloads info
-        let (active_dl_count, other_dl_count, total_dl_rate, total_sources, dl_session_bytes, banned_count) = {
+        let (
+            active_dl_count,
+            other_dl_count,
+            total_dl_rate,
+            total_sources,
+            dl_session_bytes,
+            banned_count,
+        ) = {
             let dl_guard = self.state.downloads.lock().await;
             let dls = dl_guard.list_downloads();
             let mut active = 0;

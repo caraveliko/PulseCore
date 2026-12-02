@@ -1449,7 +1449,13 @@ client.on('connected', () => {
         refreshKad().catch(e => console.error('Scheduler refreshKad error:', e));
         refreshKadContacts().catch(e => console.error('Scheduler refreshKadContacts error:', e));
       } else if (activeTab === 'tab-servers') {
-        refreshServers().catch(e => console.error('Scheduler refreshServers error:', e));
+        const activePanel = document.querySelector('.view-panel.active');
+        if (activePanel && activePanel.id === 'tab-kad') {
+          refreshKad().catch(e => console.error('Scheduler refreshKad error:', e));
+          refreshKadContacts().catch(e => console.error('Scheduler refreshKadContacts error:', e));
+        } else {
+          refreshServers().catch(e => console.error('Scheduler refreshServers error:', e));
+        }
       } else if (activeTab === 'tab-shares') {
         refreshShares().catch(e => console.error('Scheduler refreshShares error:', e));
       } else if (activeTab === 'tab-logs') {
@@ -1541,6 +1547,12 @@ client.on('event.downloadUpdated', (d) => {
   }
 });
 
+client.on('autograb.progress', (params) => {
+  if (typeof window.handleAutoGrabProgressEvent === 'function') {
+    window.handleAutoGrabProgressEvent(params || {});
+  }
+});
+
 client.on('event.downloadCompleted', (d) => {
   const dl = d && d.download ? d.download : d;
   const name = fixMojibake((dl && (dl.fileName || dl.file_name)) || 'Archivo');
@@ -1555,6 +1567,50 @@ client.on('event.downloadFailed', (d) => {
   const reason = d && d.reason ? ` (${d.reason})` : '';
   addLog('error', `Error en descarga: ${name}${reason}`);
   refreshDownloads();
+});
+
+client.on('event.downloadRemoved', () => {
+  refreshDownloads();
+});
+
+client.on('upload.uploadsUpdated', (d) => {
+  if (!d) return;
+  if (Array.isArray(d.active)) cachedUploadsActive = d.active;
+  if (Array.isArray(d.queue)) cachedUploadsQueued = d.queue;
+  const modal = document.getElementById('bandwidth-details-modal');
+  if (modal && modal.classList.contains('active') && typeof renderBandwidthModal === 'function') {
+    renderBandwidthModal();
+  }
+});
+
+client.on('kad.statusChanged', () => {
+  if (typeof refreshKad === 'function') {
+    refreshKad();
+  }
+});
+
+client.on('shares.changed', () => {
+  if (typeof refreshShares === 'function') {
+    refreshShares();
+  }
+});
+
+client.on('history.entryAdded', () => {
+  if (typeof refreshHistory === 'function') {
+    refreshHistory();
+  }
+});
+
+client.on('settings.changed', () => {
+  if (typeof loadSettings === 'function') {
+    loadSettings();
+  }
+});
+
+client.on('network.policyChanged', () => {
+  if (typeof refreshNetworkPolicy === 'function') {
+    refreshNetworkPolicy();
+  }
 });
 
 client.on('event.notificationCreated', (d) => {

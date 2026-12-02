@@ -192,9 +192,7 @@ impl KadSearchTerm {
                         (n, v) if tag_name_matches(n, name) => tag_int_value(v),
                         _ => None,
                     })
-                    .or_else(|| {
-                        (name.as_slice() == [TAG_ID_FILESIZE]).then_some(view.file_size)
-                    });
+                    .or_else(|| (name.as_slice() == [TAG_ID_FILESIZE]).then_some(view.file_size));
                 let Some(entry_value) = entry_value else {
                     return false;
                 };
@@ -520,8 +518,7 @@ mod tests {
 
     #[test]
     fn meta_str_matches_stored_tag_case_insensitive() {
-        let e =
-            KadSearchExpression::parse(PROTO, OP, &meta_str_leaf(b"codec", "X264")).unwrap();
+        let e = KadSearchExpression::parse(PROTO, OP, &meta_str_leaf(b"codec", "X264")).unwrap();
         let tag = Ed2kTag {
             name: TagName::Text("codec".to_string()),
             value: TagValue::String("x264".to_string()),
@@ -532,8 +529,7 @@ mod tests {
 
     #[test]
     fn meta_str_fileformat_matches_extension() {
-        let e =
-            KadSearchExpression::parse(PROTO, OP, &meta_str_leaf(&[0x04], "avi")).unwrap();
+        let e = KadSearchExpression::parse(PROTO, OP, &meta_str_leaf(&[0x04], "avi")).unwrap();
         assert!(eval(&e, &entry("clip.AVI", 1, 1, vec![])));
         assert!(!eval(&e, &entry("clip.mkv", 1, 1, vec![])));
         assert!(!eval(&e, &entry("noext", 1, 1, vec![])));
@@ -541,7 +537,8 @@ mod tests {
 
     #[test]
     fn num_filesize_virtual_tag() {
-        let e = KadSearchExpression::parse(PROTO, OP, &num_leaf(&[0x02], 0x03, 700, false)).unwrap();
+        let e =
+            KadSearchExpression::parse(PROTO, OP, &num_leaf(&[0x02], 0x03, 700, false)).unwrap();
         assert!(eval(&e, &entry("f.bin", 700, 1, vec![])));
         assert!(eval(&e, &entry("f.bin", 800, 1, vec![])));
         assert!(!eval(&e, &entry("f.bin", 699, 1, vec![])));
@@ -569,24 +566,25 @@ mod tests {
             value: TagValue::UInt32(100),
         };
         for (wire_op, expect) in [
-            (0x00u8, true),  // = 100
-            (0x01, false),   // > 100
-            (0x02, false),   // < 100
-            (0x03, true),    // >= 100
-            (0x04, true),    // <= 100
-            (0x05, false),   // <> 100
+            (0x00u8, true), // = 100
+            (0x01, false),  // > 100
+            (0x02, false),  // < 100
+            (0x03, true),   // >= 100
+            (0x04, true),   // <= 100
+            (0x05, false),  // <> 100
         ] {
-            let e = KadSearchExpression::parse(
-                PROTO,
-                OP,
-                &num_leaf(b"bitrate", wire_op, 100, false),
-            )
-            .unwrap();
+            let e =
+                KadSearchExpression::parse(PROTO, OP, &num_leaf(b"bitrate", wire_op, 100, false))
+                    .unwrap();
             let t = Ed2kTag {
                 name: tag.name.clone(),
                 value: tag.value.clone(),
             };
-            assert_eq!(eval(&e, &entry("f.bin", 1, 1, vec![t])), expect, "op {wire_op}");
+            assert_eq!(
+                eval(&e, &entry("f.bin", 1, 1, vec![t])),
+                expect,
+                "op {wire_op}"
+            );
         }
     }
 
@@ -595,7 +593,10 @@ mod tests {
         let e =
             KadSearchExpression::parse(PROTO, OP, &num_leaf(&[0x02], 0x01, u32::MAX as u64, true))
                 .unwrap();
-        assert!(eval(&e, &entry("big.iso", u64::from(u32::MAX) + 1, 1, vec![])));
+        assert!(eval(
+            &e,
+            &entry("big.iso", u64::from(u32::MAX) + 1, 1, vec![])
+        ));
         assert!(!eval(&e, &entry("small.bin", 10, 1, vec![])));
     }
 
@@ -637,7 +638,12 @@ mod tests {
         // Unknown node op.
         assert!(KadSearchExpression::parse(PROTO, OP, &[0x7F]).is_err());
         // Unknown bool op.
-        assert!(KadSearchExpression::parse(PROTO, OP, &[0x00, 0x09, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00]).is_err());
+        assert!(KadSearchExpression::parse(
+            PROTO,
+            OP,
+            &[0x00, 0x09, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00]
+        )
+        .is_err());
         // Unknown num op.
         let mut bad = vec![0x03u8, 1, 0, 0, 0, 0x09];
         bad.extend_from_slice(&1u16.to_le_bytes());
@@ -646,7 +652,10 @@ mod tests {
         // Truncated string.
         assert!(KadSearchExpression::parse(PROTO, OP, &[0x01, 0x05, 0x00, b'a']).is_err());
         // Truncated tag name.
-        assert!(KadSearchExpression::parse(PROTO, OP, &[0x02, 0x01, 0x00, b'x', 0x04, 0x00, 0x04]).is_err());
+        assert!(
+            KadSearchExpression::parse(PROTO, OP, &[0x02, 0x01, 0x00, b'x', 0x04, 0x00, 0x04])
+                .is_err()
+        );
     }
 
     #[test]

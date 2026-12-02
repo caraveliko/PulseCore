@@ -23,10 +23,10 @@ pub enum CompressionAlgo {
 
 /// Extensiones ya comprimidas o de alta entropía que no deben recomprimirse en vuelo.
 const INCOMPRESSIBLE_EXTENSIONS: &[&str] = &[
-    "zip", "rar", "7z", "cbz", "cbr", "ogm", "ace", "gz", "tgz", "bz2", "tbz2", "xz", "txz",
-    "zst", "lz4", "lzma", "mkv", "mp4", "m4v", "mov", "avi", "webm", "wmv", "ts", "m2ts",
-    "mp3", "aac", "m4a", "ogg", "oga", "opus", "flac", "wma", "jpg", "jpeg", "png", "webp",
-    "avif", "heic", "heif", "gif", "pdf", "docx", "xlsx", "pptx", "epub", "iso", "dmg",
+    "zip", "rar", "7z", "cbz", "cbr", "ogm", "ace", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst",
+    "lz4", "lzma", "mkv", "mp4", "m4v", "mov", "avi", "webm", "wmv", "ts", "m2ts", "mp3", "aac",
+    "m4a", "ogg", "oga", "opus", "flac", "wma", "jpg", "jpeg", "png", "webp", "avif", "heic",
+    "heif", "gif", "pdf", "docx", "xlsx", "pptx", "epub", "iso", "dmg",
 ];
 
 /// Devuelve `true` si el nombre de archivo es candidato a compresión antes del envío.

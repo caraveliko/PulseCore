@@ -158,8 +158,7 @@ async fn test_kad_aich_pub_gated_on_target_version() {
             .await
             .expect("bind mock peer");
         let mock_addr = mock_socket.local_addr().expect("mock addr");
-        let (aich_seen_tx, mut aich_seen_rx) =
-            tokio::sync::mpsc::channel::<Option<[u8; 20]>>(4);
+        let (aich_seen_tx, mut aich_seen_rx) = tokio::sync::mpsc::channel::<Option<[u8; 20]>>(4);
 
         let mock_task = tokio::spawn(async move {
             let mut buf = vec![0u8; 2048];
@@ -228,18 +227,13 @@ async fn test_kad_aich_pub_gated_on_target_version() {
         // Recopilar entradas publicadas durante una ventana acotada: hasta 5 s para el
         // primer paquete y 300 ms de inactividad para drenar envíos adicionales.
         let mut observed: Vec<Option<[u8; 20]>> = Vec::new();
-        if let Ok(Some(first)) = tokio::time::timeout(
-            std::time::Duration::from_secs(5),
-            aich_seen_rx.recv(),
-        )
-        .await
+        if let Ok(Some(first)) =
+            tokio::time::timeout(std::time::Duration::from_secs(5), aich_seen_rx.recv()).await
         {
             observed.push(first);
-            while let Ok(Some(extra)) = tokio::time::timeout(
-                std::time::Duration::from_millis(300),
-                aich_seen_rx.recv(),
-            )
-            .await
+            while let Ok(Some(extra)) =
+                tokio::time::timeout(std::time::Duration::from_millis(300), aich_seen_rx.recv())
+                    .await
             {
                 observed.push(extra);
             }

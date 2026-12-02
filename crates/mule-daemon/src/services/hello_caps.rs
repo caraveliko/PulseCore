@@ -130,10 +130,8 @@ pub(crate) fn local_pc26_caps(
     quic_port: Option<u16>,
     allow_pq: bool,
 ) -> Pc26PeerCaps {
-    let mut flags = PC26_CAP_X25519_CHACHA
-        | PC26_CAP_ZSTD
-        | PC26_CAP_BLAKE3_MERKLE
-        | PC26_CAP_UDP_HOLE_PUNCH;
+    let mut flags =
+        PC26_CAP_X25519_CHACHA | PC26_CAP_ZSTD | PC26_CAP_BLAKE3_MERKLE | PC26_CAP_UDP_HOLE_PUNCH;
     if allow_pq {
         flags |= PC26_CAP_HYBRID_MLKEM768;
     }

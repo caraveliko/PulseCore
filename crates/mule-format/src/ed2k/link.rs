@@ -278,10 +278,22 @@ mod tests {
 
     #[test]
     fn test_fix_mojibake_spanish() {
-        assert_eq!(fix_mojibake("La cabaÃ±a (2017).mkv"), "La cabaña (2017).mkv");
-        assert_eq!(fix_mojibake("Alien.Romulus.(2024).(Fede.Ãlvarez).mkv"), "Alien.Romulus.(2024).(Fede.Álvarez).mkv");
-        assert_eq!(fix_mojibake("Pel\u{c3}\u{ad}cula de acciÃ³n"), "Película de acción");
-        assert_eq!(fix_mojibake("Normal Movie (2020).mkv"), "Normal Movie (2020).mkv");
+        assert_eq!(
+            fix_mojibake("La cabaÃ±a (2017).mkv"),
+            "La cabaña (2017).mkv"
+        );
+        assert_eq!(
+            fix_mojibake("Alien.Romulus.(2024).(Fede.Ãlvarez).mkv"),
+            "Alien.Romulus.(2024).(Fede.Álvarez).mkv"
+        );
+        assert_eq!(
+            fix_mojibake("Pel\u{c3}\u{ad}cula de acciÃ³n"),
+            "Película de acción"
+        );
+        assert_eq!(
+            fix_mojibake("Normal Movie (2020).mkv"),
+            "Normal Movie (2020).mkv"
+        );
     }
 
     #[test]
@@ -290,7 +302,8 @@ mod tests {
         let parsed = Ed2kFileLink::parse(link_str).expect("Should parse");
         assert_eq!(parsed.file_name, "La cabaña (2017).mkv");
 
-        let direct_str = "ed2k://|file|La cabaÃ±a (2017).mkv|1000|0123456789abcdef0123456789abcdef|/";
+        let direct_str =
+            "ed2k://|file|La cabaÃ±a (2017).mkv|1000|0123456789abcdef0123456789abcdef|/";
         let parsed_direct = Ed2kFileLink::parse(direct_str).expect("Should parse direct");
         assert_eq!(parsed_direct.file_name, "La cabaña (2017).mkv");
     }

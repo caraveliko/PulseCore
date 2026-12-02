@@ -865,12 +865,7 @@ pub(crate) fn persist_pending_ranges(
 /// responsabilidad de los remitentes (`CorruptedData` + `EvaluateData` de eMule):
 /// todo remitente que supere `CBB_BANTHRESHOLD` se apila en
 /// `pending_corruption_bans` para su desconexión/rechazo por el llamador.
-fn mark_part_corrupted(
-    act: &mut ActiveDownload,
-    part_idx: u32,
-    part_start: u64,
-    part_end: u64,
-) {
+fn mark_part_corrupted(act: &mut ActiveDownload, part_idx: u32, part_start: u64, part_end: u64) {
     act.corruption_blackbox
         .corrupted_data(part_idx, part_start, part_end);
     for guilty in act.corruption_blackbox.evaluate(part_idx) {

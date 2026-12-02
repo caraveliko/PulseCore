@@ -61,9 +61,7 @@ pub fn get_verified_peer_pubkey(
     user_hash: &str,
 ) -> Result<Option<Vec<u8>>, CoreError> {
     let clean_uh = user_hash.trim().to_ascii_lowercase();
-    let mut stmt = conn.prepare(
-        "SELECT pubkey_der FROM sui_peer_pubkeys WHERE user_hash = ?1",
-    )?;
+    let mut stmt = conn.prepare("SELECT pubkey_der FROM sui_peer_pubkeys WHERE user_hash = ?1")?;
     let mut rows = stmt.query(params![clean_uh])?;
     if let Some(row) = rows.next()? {
         let der: Vec<u8> = row.get(0)?;

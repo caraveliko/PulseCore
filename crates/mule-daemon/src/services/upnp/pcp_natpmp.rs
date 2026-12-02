@@ -129,7 +129,10 @@ fn encode_pcp_map_request(
 /// Parsea una respuesta PCP `MAP` validando versión, opcode, nonce y código de resultado.
 fn decode_pcp_map_response(buf: &[u8], expected_nonce: [u8; 12]) -> Result<Option<IpAddr>, String> {
     if buf.len() < PCP_MAP_MIN_RESP_LEN {
-        return Err(format!("Respuesta PCP demasiado corta ({} bytes)", buf.len()));
+        return Err(format!(
+            "Respuesta PCP demasiado corta ({} bytes)",
+            buf.len()
+        ));
     }
     if buf[0] != PCP_VERSION || buf[1] != (PCP_OPCODE_MAP | RESPONSE_BIT) {
         return Err("Cabecera PCP inválida o versión no compatible".to_string());
@@ -232,7 +235,9 @@ async fn try_natpmp_map(
     }
     let ext_status = u16::from_be_bytes([ext_resp[2], ext_resp[3]]);
     if ext_status != 0 {
-        return Err(format!("NAT-PMP rechazó la consulta externa (código {ext_status})"));
+        return Err(format!(
+            "NAT-PMP rechazó la consulta externa (código {ext_status})"
+        ));
     }
     let external_ip = Some(IpAddr::V4(Ipv4Addr::new(
         ext_resp[8],
@@ -266,7 +271,9 @@ async fn try_natpmp_map(
         }
         let code = u16::from_be_bytes([resp[2], resp[3]]);
         if code != 0 {
-            return Err(format!("NAT-PMP falló mapeando puerto {port} (código {code})"));
+            return Err(format!(
+                "NAT-PMP falló mapeando puerto {port} (código {code})"
+            ));
         }
         if is_tcp {
             tcp_mapped = true;
@@ -334,7 +341,9 @@ mod tests {
                 resp[..PCP_MAP_MSG_LEN].copy_from_slice(&buf[..PCP_MAP_MSG_LEN]);
                 resp[1] = PCP_OPCODE_MAP | RESPONSE_BIT;
                 resp[3] = 0; // Éxito
-                resp[44..60].copy_from_slice(&ip_to_v6_mapped_bytes(IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77))));
+                resp[44..60].copy_from_slice(&ip_to_v6_mapped_bytes(IpAddr::V4(Ipv4Addr::new(
+                    198, 51, 100, 77,
+                ))));
                 server.send_to(&resp, peer).await.unwrap();
             }
         });
@@ -351,7 +360,10 @@ mod tests {
 
         assert_eq!(res.protocol, "pcp");
         assert!(res.tcp_mapped && res.udp_mapped);
-        assert_eq!(res.external_ip, Some(IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77))));
+        assert_eq!(
+            res.external_ip,
+            Some(IpAddr::V4(Ipv4Addr::new(198, 51, 100, 77)))
+        );
     }
 
     #[tokio::test]
@@ -392,19 +404,17 @@ mod tests {
             }
         });
 
-        let res = map_ports_cascade_at(
-            gw_addr,
-            IpAddr::V4(Ipv4Addr::LOCALHOST),
-            4662,
-            4672,
-        )
-        .await
-        .unwrap();
+        let res = map_ports_cascade_at(gw_addr, IpAddr::V4(Ipv4Addr::LOCALHOST), 4662, 4672)
+            .await
+            .unwrap();
         srv_handle.await.unwrap();
 
         assert_eq!(res.protocol, "nat-pmp");
         assert!(res.tcp_mapped && res.udp_mapped);
-        assert_eq!(res.external_ip, Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9))));
+        assert_eq!(
+            res.external_ip,
+            Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9)))
+        );
     }
 
     #[tokio::test]

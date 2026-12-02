@@ -119,7 +119,22 @@ fn url_encode(s: &str) -> String {
 fn is_common_stopword(w: &str) -> bool {
     matches!(
         w,
-        "the" | "and" | "for" | "with" | "los" | "las" | "del" | "por" | "para" | "una" | "uno" | "con" | "von" | "der" | "die" | "das"
+        "the"
+            | "and"
+            | "for"
+            | "with"
+            | "los"
+            | "las"
+            | "del"
+            | "por"
+            | "para"
+            | "una"
+            | "uno"
+            | "con"
+            | "von"
+            | "der"
+            | "die"
+            | "das"
     )
 }
 
@@ -133,7 +148,12 @@ pub async fn handle_torznab(
     if t != "caps" {
         let expected_token = state.config.auth_token.as_str();
         let is_loopback_bind = state.config.bind_addr.ip().is_loopback();
-        match params.apikey.as_deref().map(str::trim).filter(|k| !k.is_empty()) {
+        match params
+            .apikey
+            .as_deref()
+            .map(str::trim)
+            .filter(|k| !k.is_empty())
+        {
             Some(provided) if !expected_token.is_empty() && provided != expected_token => {
                 return (
                     StatusCode::UNAUTHORIZED,
@@ -285,7 +305,10 @@ pub async fn handle_torznab(
                     if query_words.is_empty() {
                         true
                     } else {
-                        let match_count = query_words.iter().filter(|w| name_lower.contains(*w)).count();
+                        let match_count = query_words
+                            .iter()
+                            .filter(|w| name_lower.contains(*w))
+                            .count();
                         if query_words.len() <= 2 {
                             match_count == query_words.len()
                         } else {
@@ -301,7 +324,11 @@ pub async fn handle_torznab(
             // Aplicar paginación
             let offset = params.offset.unwrap_or(0);
             let limit = params.limit.unwrap_or(100);
-            let page: Vec<_> = matched_results.into_iter().skip(offset).take(limit).collect();
+            let page: Vec<_> = matched_results
+                .into_iter()
+                .skip(offset)
+                .take(limit)
+                .collect();
 
             tracing::info!(
                 "Torznab returning {} results for '{}'",
@@ -310,14 +337,16 @@ pub async fn handle_torznab(
             );
 
             // Generar XML RSS de Torznab
-            let mut xml = String::from(r#"<?xml version="1.0" encoding="UTF-8"?>
+            let mut xml = String::from(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
   <channel>
     <title>eMule-Rust Torznab Indexer</title>
     <description>eMule-Rust eD2k/Kad Search Results</description>
     <link>http://localhost</link>
     <language>es-es</language>
-"#);
+"#,
+            );
 
             for (hash, name, size, sources) in page {
                 let esc_title = escape_xml(&name);

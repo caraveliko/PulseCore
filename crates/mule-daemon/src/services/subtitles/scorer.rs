@@ -105,7 +105,11 @@ pub fn parse_release_metadata(raw: &str) -> ReleaseMetadata {
 
     let source = if without_ext.contains("remux") {
         Some("remux".to_string())
-    } else if without_ext.contains("bluray") || without_ext.contains("blu-ray") || without_ext.contains("bdrip") || without_ext.contains("brrip") {
+    } else if without_ext.contains("bluray")
+        || without_ext.contains("blu-ray")
+        || without_ext.contains("bdrip")
+        || without_ext.contains("brrip")
+    {
         Some("bluray".to_string())
     } else if without_ext.contains("web-dl") || without_ext.contains("webdl") {
         Some("web-dl".to_string())
@@ -119,22 +123,30 @@ pub fn parse_release_metadata(raw: &str) -> ReleaseMetadata {
         None
     };
 
-    let streaming_service = ["amzn", "nf", "netflix", "dsnp", "atvp", "hmax", "hbo", "hulu", "pcok"]
-        .iter()
-        .find(|&&svc| has_token(without_ext, svc))
-        .map(|&svc| match svc {
-            "netflix" => "nf".to_string(),
-            _ => svc.to_string(),
-        });
+    let streaming_service = [
+        "amzn", "nf", "netflix", "dsnp", "atvp", "hmax", "hbo", "hulu", "pcok",
+    ]
+    .iter()
+    .find(|&&svc| has_token(without_ext, svc))
+    .map(|&svc| match svc {
+        "netflix" => "nf".to_string(),
+        _ => svc.to_string(),
+    });
 
     let resolution = ["2160p", "1080p", "720p", "480p"]
         .iter()
         .find(|&&r| without_ext.contains(r))
         .map(|s| (*s).to_string());
 
-    let codec = if without_ext.contains("x265") || without_ext.contains("h265") || without_ext.contains("hevc") {
+    let codec = if without_ext.contains("x265")
+        || without_ext.contains("h265")
+        || without_ext.contains("hevc")
+    {
         Some("hevc".to_string())
-    } else if without_ext.contains("x264") || without_ext.contains("h264") || without_ext.contains("avc") {
+    } else if without_ext.contains("x264")
+        || without_ext.contains("h264")
+        || without_ext.contains("avc")
+    {
         Some("h264".to_string())
     } else {
         None
@@ -215,8 +227,18 @@ fn extract_release_group(without_ext: &str) -> Option<String> {
     }
     if matches!(
         clean,
-        "dl" | "ray" | "rip" | "1080p" | "720p" | "2160p" | "x264" | "x265" | "h264" | "h265"
-            | "es" | "spa" | "eng"
+        "dl" | "ray"
+            | "rip"
+            | "1080p"
+            | "720p"
+            | "2160p"
+            | "x264"
+            | "x265"
+            | "h264"
+            | "h265"
+            | "es"
+            | "spa"
+            | "eng"
     ) {
         return None;
     }
@@ -239,10 +261,12 @@ pub fn score_candidate(
         };
     }
 
-    let check_name = cand.release_name.unwrap_or(cand.title).trim().to_ascii_lowercase();
-    if check_name.ends_with(".sub")
-        || check_name.ends_with(".idx")
-        || check_name.ends_with(".sup")
+    let check_name = cand
+        .release_name
+        .unwrap_or(cand.title)
+        .trim()
+        .to_ascii_lowercase();
+    if check_name.ends_with(".sub") || check_name.ends_with(".idx") || check_name.ends_with(".sup")
     {
         return CandidateScore {
             accepted: false,
@@ -386,7 +410,8 @@ mod tests {
 
     #[test]
     fn test_release_metadata_extraction() {
-        let meta = parse_release_metadata("Dune.Part.Two.2024.1080p.AMZN.WEB-DL.DDP5.1.H264-FLUX.mkv");
+        let meta =
+            parse_release_metadata("Dune.Part.Two.2024.1080p.AMZN.WEB-DL.DDP5.1.H264-FLUX.mkv");
         assert_eq!(meta.source.as_deref(), Some("web-dl"));
         assert_eq!(meta.streaming_service.as_deref(), Some("amzn"));
         assert_eq!(meta.resolution.as_deref(), Some("1080p"));

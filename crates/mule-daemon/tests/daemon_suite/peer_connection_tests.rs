@@ -18,7 +18,13 @@ use mule_test_support::{download_state, make_req};
 
 #[tokio::test]
 async fn test_sources_list_and_add_manual() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     // 1. La lista inicial debe estar vacía
@@ -56,7 +62,13 @@ async fn test_sources_list_and_add_manual() {
 
 #[tokio::test]
 async fn test_peer_connect_refused_when_ip_filtered() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     // Cargar una regla de filtrado de IP que bloquee 127.0.0.1
@@ -90,7 +102,13 @@ async fn test_peer_connect_refused_when_ip_filtered() {
 
 #[tokio::test]
 async fn test_peer_connect_refused_under_local_lab_profile() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     // El perfil por defecto es LocalLab. Conectar a una IP fuera de loopback debe ser rechazado.
@@ -112,7 +130,13 @@ async fn test_peer_connect_refused_under_local_lab_profile() {
 
 #[tokio::test]
 async fn test_peer_connect_nominal_handshake_and_transfer() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     // Iniciar servidor TCP de par eD2K simulado en 127.0.0.1
@@ -289,14 +313,15 @@ async fn test_peer_connect_nominal_handshake_and_transfer() {
 async fn test_peer_connect_a4af_socket_swap_on_fnf() {
     let hash_a = "11111111111111111111111111111111";
     let hash_b = "22222222222222222222222222222222";
-    let (state, _dir, _) =
-        download_state("test_token_a4af", "file_a.mkv", 9728001, hash_a).await;
+    let (state, _dir, _) = download_state("test_token_a4af", "file_a.mkv", 9728001, hash_a).await;
     let mut authenticated = true;
 
     // Segunda descarga = candidata al intercambio (swap).
     let link_b = format!("ed2k://|file|file_b.mkv|9728001|{hash_b}|/");
     let req = make_req(0, "downloads.addEd2kLink", Some(json!({ "link": link_b })));
-    let resp = handle_request(&state, req, &mut authenticated).await.unwrap();
+    let resp = handle_request(&state, req, &mut authenticated)
+        .await
+        .unwrap();
     assert!(resp.error.is_none());
 
     // Par eD2K simulado; registrado como fuente solo para el archivo B.
@@ -307,7 +332,9 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
         "sources.addManual",
         Some(json!({ "fileHash": hash_b, "address": peer_addr.to_string() })),
     );
-    let resp = handle_request(&state, req, &mut authenticated).await.unwrap();
+    let resp = handle_request(&state, req, &mut authenticated)
+        .await
+        .unwrap();
     assert!(resp.error.is_none());
 
     let ha_bytes: [u8; 16] = hex::decode(hash_a).unwrap().try_into().unwrap();
@@ -325,7 +352,10 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
         let mut sent_status_b = false;
         let mut sent_part = false;
 
-        async fn send_pkt(socket: &mut tokio::net::TcpStream, pkt: mule_protocol::framing::RawPacket) {
+        async fn send_pkt(
+            socket: &mut tokio::net::TcpStream,
+            pkt: mule_protocol::framing::RawPacket,
+        ) {
             let mut out = Vec::with_capacity(pkt.payload.len() + 6);
             out.push(pkt.protocol);
             out.extend_from_slice(&(pkt.frame_len() as u32).to_le_bytes());
@@ -358,7 +388,11 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
             server_ip: 0,
             server_port: 0,
         };
-        send_pkt(&mut socket, encoder.encode_hello_answer(&hello_answer).unwrap()).await;
+        send_pkt(
+            &mut socket,
+            encoder.encode_hello_answer(&hello_answer).unwrap(),
+        )
+        .await;
 
         // 2. Flujo de petición: FNF para A, servicio completo para B en el mismo socket.
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
@@ -388,15 +422,12 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
                             }
                         } else if pkt.payload[..16] == hb_bytes[..] {
                             if pkt.opcode == mule_protocol::ed2k::OP_REQFILENAME {
-                                swapped_mock
-                                    .store(true, std::sync::atomic::Ordering::SeqCst);
+                                swapped_mock.store(true, std::sync::atomic::Ordering::SeqCst);
                             } else if !sent_status_b {
                                 let fs = Ed2kFileStatus {
                                     file_hash: hb_bytes,
                                     part_count: 2,
-                                    availability_mask: PartAvailabilityMask::from_parts(
-                                        &[0, 1], 2,
-                                    ),
+                                    availability_mask: PartAvailabilityMask::from_parts(&[0, 1], 2),
                                 };
                                 send_pkt(&mut socket, encoder.encode_file_status(&fs).unwrap())
                                     .await;
@@ -415,17 +446,14 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
                         )
                         .await;
                     }
-                    OP_REQUESTPARTS | OP_REQUESTPARTS_EMULE
-                        if !sent_part =>
-                    {
+                    OP_REQUESTPARTS | OP_REQUESTPARTS_EMULE if !sent_part => {
                         let part = Ed2kSendingPart::new(
                             hb_bytes,
                             0,
                             1024,
                             Bytes::from(vec![0xCDu8; 1024]),
                         );
-                        send_pkt(&mut socket, encoder.encode_sending_part(&part).unwrap())
-                            .await;
+                        send_pkt(&mut socket, encoder.encode_sending_part(&part).unwrap()).await;
                         sent_part = true;
                     }
                     _ => {}
@@ -457,7 +485,11 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
     let resp = handle_request(&state, req, &mut authenticated)
         .await
         .unwrap();
-    assert!(resp.error.is_none(), "sources.connect failed: {:?}", resp.error);
+    assert!(
+        resp.error.is_none(),
+        "sources.connect failed: {:?}",
+        resp.error
+    );
 
     // Esperar a que el intercambio y la transferencia se completen (el simulador finaliza por límite de tiempo).
     tokio::time::timeout(Duration::from_secs(15), mock_peer)
@@ -473,17 +505,24 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
     // La fuente del archivo A se añade a la lista negra (FNF → Rejected) — el resultado de la sesión se
     // registró en el archivo B, por lo que el registro contable de A debe conservarse.
     let req = make_req(3, "sources.list", Some(json!({ "fileHash": hash_a })));
-    let resp = handle_request(&state, req, &mut authenticated).await.unwrap();
+    let resp = handle_request(&state, req, &mut authenticated)
+        .await
+        .unwrap();
     let list_a: Vec<Value> = serde_json::from_value(resp.result.unwrap()).unwrap();
     let src_a = list_a
         .iter()
         .find(|s| s["address"] == peer_addr.to_string())
         .expect("source for file A must exist");
-    assert_eq!(src_a["status"], "rejected", "FNF must deadlist the source on file A");
+    assert_eq!(
+        src_a["status"], "rejected",
+        "FNF must deadlist the source on file A"
+    );
 
     // La fuente del archivo B fue atendida activamente en el socket intercambiado.
     let req = make_req(4, "sources.list", Some(json!({ "fileHash": hash_b })));
-    let resp = handle_request(&state, req, &mut authenticated).await.unwrap();
+    let resp = handle_request(&state, req, &mut authenticated)
+        .await
+        .unwrap();
     let list_b: Vec<Value> = serde_json::from_value(resp.result.unwrap()).unwrap();
     assert!(
         list_b.iter().any(|s| s["address"] == peer_addr.to_string()),
@@ -492,7 +531,9 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
 
     // Fluyeron bytes reales en el socket intercambiado y quedaron guardados en el archivo B.
     let req = make_req(5, "downloads.list", None);
-    let resp = handle_request(&state, req, &mut authenticated).await.unwrap();
+    let resp = handle_request(&state, req, &mut authenticated)
+        .await
+        .unwrap();
     let result = resp.result.unwrap();
     let dl_b = result["downloads"]
         .as_array()
@@ -510,7 +551,13 @@ async fn test_peer_connect_a4af_socket_swap_on_fnf() {
 
 #[tokio::test]
 async fn test_peer_connect_swarm_peer_limit() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
     state.peer_session.set_swarm_limits(2, 4).await;
 
@@ -582,7 +629,13 @@ async fn test_peer_connect_swarm_peer_limit() {
 
 #[tokio::test]
 async fn test_peer_connect_aborted_by_kill_switch() {
-    let (state, _dir, hash) = download_state("test_token_peer", "test_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_peer",
+        "test_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -631,7 +684,13 @@ async fn test_peer_connect_aborted_by_kill_switch() {
 /// transferencia).
 #[tokio::test]
 async fn test_peer_connect_multipacket_file_request() {
-    let (state, _dir, hash) = download_state("test_token_mp", "mp_payload.mkv", 9728001, "31d6cfe0d16ae931b73c59d7e0c089c0").await;
+    let (state, _dir, hash) = download_state(
+        "test_token_mp",
+        "mp_payload.mkv",
+        9728001,
+        "31d6cfe0d16ae931b73c59d7e0c089c0",
+    )
+    .await;
     let mut authenticated = true;
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -695,9 +754,7 @@ async fn test_peer_connect_multipacket_file_request() {
             assert!(n > 0);
             read_buf.extend_from_slice(&raw_buf[..n]);
             while let Ok(Some(pkt)) = codec.decode(&mut read_buf) {
-                if pkt.protocol == PR_ED2K
-                    && (pkt.opcode == 0x58 || pkt.opcode == 0x4F)
-                {
+                if pkt.protocol == PR_ED2K && (pkt.opcode == 0x58 || pkt.opcode == 0x4F) {
                     saw_legacy_request = true;
                 }
                 if pkt.protocol == mule_protocol::ed2k::PR_EMULE
@@ -724,14 +781,14 @@ async fn test_peer_connect_multipacket_file_request() {
         .unwrap();
         assert_eq!(req.file.file_hash(), hash_bytes);
         // 9728001 bytes → 2 partes → SETREQFILEID presente (eMule lo omite para ≤1 parte).
-        assert!(req
-            .sub_requests
-            .iter()
-            .any(|s| matches!(s, mule_protocol::ed2k::Ed2kMultiPacketSubRequest::FileName { .. })));
-        assert!(req
-            .sub_requests
-            .iter()
-            .any(|s| matches!(s, mule_protocol::ed2k::Ed2kMultiPacketSubRequest::SetReqFileId)));
+        assert!(req.sub_requests.iter().any(|s| matches!(
+            s,
+            mule_protocol::ed2k::Ed2kMultiPacketSubRequest::FileName { .. }
+        )));
+        assert!(req.sub_requests.iter().any(|s| matches!(
+            s,
+            mule_protocol::ed2k::Ed2kMultiPacketSubRequest::SetReqFileId
+        )));
 
         // 3. Respuesta agrupada `OP_MULTIPACKETANSWER` (FileName + FileStatus
         // completo) — el cliente debe desglosarla y avanzar hacia la cola.

@@ -120,8 +120,7 @@ impl LedbatEstimator {
             / TARGET_QUEUING_DELAY_MS as f64)
             .clamp(-1.0, 1.0);
         let next = if off_target >= 0.0 {
-            let step = (current_limit_bps as f64 * LEDBAT_ADDITIVE_RATIO)
-                .max(LEDBAT_MIN_GAIN_BPS)
+            let step = (current_limit_bps as f64 * LEDBAT_ADDITIVE_RATIO).max(LEDBAT_MIN_GAIN_BPS)
                 * off_target;
             current_limit_bps.saturating_add(step.round() as u64)
         } else {
@@ -150,7 +149,9 @@ mod tests {
         assert_eq!(est.queuing_delay_ms(), Some(0));
 
         // Sin retardo de cola, permite incrementar lentamente.
-        let up = est.compute_rate_adjustment(200_000, 10_240, 1_000_000).unwrap();
+        let up = est
+            .compute_rate_adjustment(200_000, 10_240, 1_000_000)
+            .unwrap();
         assert!(up > 200_000);
 
         // Congestión de cola (+120 ms por encima del mínimo) -> debe reducir.
@@ -158,7 +159,9 @@ mod tests {
             est.record_rtt_sample(70_000 + (i as i64) * 100, 140);
         }
         assert_eq!(est.queuing_delay_ms(), Some(120));
-        let down = est.compute_rate_adjustment(200_000, 10_240, 1_000_000).unwrap();
+        let down = est
+            .compute_rate_adjustment(200_000, 10_240, 1_000_000)
+            .unwrap();
         assert!(down < 200_000);
     }
 

@@ -35,8 +35,8 @@ pub fn compress_zstd_bounded(data: &[u8], level: i32) -> Result<Vec<u8>, ZstdCod
 
 /// Descomprime `data` con Zstd asegurando que la salida no supere `max_out` bytes.
 pub fn decompress_zstd_bounded(data: &[u8], max_out: usize) -> Result<Vec<u8>, ZstdCodecError> {
-    let decoder =
-        zstd::stream::read::Decoder::new(Cursor::new(data)).map_err(|e| ZstdCodecError::Io(e.to_string()))?;
+    let decoder = zstd::stream::read::Decoder::new(Cursor::new(data))
+        .map_err(|e| ZstdCodecError::Io(e.to_string()))?;
     let mut limited = decoder.take((max_out as u64).saturating_add(1));
     let mut out = Vec::with_capacity(data.len().min(max_out));
     limited

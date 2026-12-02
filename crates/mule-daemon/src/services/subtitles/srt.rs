@@ -4,6 +4,32 @@
 //! Análisis, saneamiento, validación sintáctica y detección heurística de idioma para archivos SRT.
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+/// Errores tipados al analizar y validar subtítulos en formato SRT.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum SrtError {
+    /// El contenido recibido parece ser HTML o JSON en lugar de un archivo SRT.
+    #[error("El contenido descargado no es un archivo SRT válido (HTML/JSON)")]
+    InvalidFormatHtmlOrJson,
+    /// No se detectó ningún bloque de subtítulo válido al analizar el SRT.
+    #[error("No se encontraron bloques de subtítulos válidos en el SRT")]
+    NoValidCues,
+    /// El archivo SRT tiene menos bloques válidos que [`MIN_VALID_SRT_CUES`].
+    #[error("El archivo SRT solo contiene {count} bloques válidos (mínimo {min})")]
+    TooFewCues { count: usize, min: usize },
+    /// El último subtítulo excede ampliamente la duración del vídeo.
+    #[error(
+        "Duración incompatible: el subtítulo llega a {last_end_secs}s y el vídeo dura {vid_secs}s"
+    )]
+    DurationMismatch { last_end_secs: u64, vid_secs: u64 },
+    /// El subtítulo cubre una fracción insuficiente de un vídeo largo.
+    #[error("Subtítulo incompleto: termina en {last_end_secs}s para un vídeo de {vid_secs}s")]
+    IncompleteCoverage { last_end_secs: u64, vid_secs: u64 },
+    /// Se esperaba español y el contenido detectado está en inglés.
+    #[error("El archivo SRT descargado está en inglés y no en español")]
+    WrongLanguageEnglish,
+}
 
 /// Número mínimo de bloques de subtítulo válidos exigidos para aceptar un `.srt`.
 pub const MIN_VALID_SRT_CUES: usize = 10;
@@ -117,14 +143,18 @@ pub fn format_srt_timestamp_ms(ms: i64) -> String {
 }
 
 /// Parsea un documento SRT completo en una lista de bloques [`SrtCue`].
-pub fn parse_srt(content: &str) -> Result<Vec<SrtCue>, String> {
+pub fn parse_srt(content: &str) -> Result<Vec<SrtCue>, SrtError> {
     let trimmed_start = content.trim_start();
-    let lower_head: String = trimmed_start.chars().take(128).collect::<String>().to_lowercase();
+    let lower_head: String = trimmed_start
+        .chars()
+        .take(128)
+        .collect::<String>()
+        .to_lowercase();
     if lower_head.starts_with("<!doctype")
         || lower_head.starts_with("<html")
         || lower_head.starts_with("{")
     {
-        return Err("El contenido descargado no es un archivo SRT válido (HTML/JSON)".to_string());
+        return Err(SrtError::InvalidFormatHtmlOrJson);
     }
 
     let normalized = content.replace("\r\n", "\n").replace('\r', "\n");
@@ -180,7 +210,7 @@ pub fn parse_srt(content: &str) -> Result<Vec<SrtCue>, String> {
     }
 
     if cues.is_empty() {
-        return Err("No se encontraron bloques de subtítulos válidos en el SRT".to_string());
+        return Err(SrtError::NoValidCues);
     }
 
     Ok(cues)
@@ -268,9 +298,7 @@ pub fn detect_cue_language(cues: &[SrtCue]) -> String {
                 | "esta" | "está" | "están" | "estoy" | "eso" | "muy" | "más" | "también"
                 | "sí" | "qué" | "dónde" | "cuándo" | "quién" => es_hits += 1,
                 "the" | "and" | "you" | "that" | "this" | "with" | "what" | "have" | "for"
-                | "not" | "are" | "was" | "they" | "from" | "your" | "she" | "his" => {
-                    en_hits += 1
-                }
+                | "not" | "are" | "was" | "they" | "from" | "your" | "she" | "his" => en_hits += 1,
                 _ => {}
             }
         }
@@ -281,9 +309,7 @@ pub fn detect_cue_language(cues: &[SrtCue]) -> String {
         return "unknown".to_string();
     }
 
-    if (es_hits as f64) >= (en_hits as f64) * MIN_SPANISH_TO_ENGLISH_STOPWORD_RATIO
-        && es_hits > 0
-    {
+    if (es_hits as f64) >= (en_hits as f64) * MIN_SPANISH_TO_ENGLISH_STOPWORD_RATIO && es_hits > 0 {
         "es".to_string()
     } else if en_hits > es_hits * 2 {
         "en".to_string()
@@ -297,12 +323,12 @@ pub fn validate_srt_cues(
     cues: &[SrtCue],
     video_duration_secs: Option<u64>,
     expected_lang: &str,
-) -> Result<SrtValidationReport, String> {
+) -> Result<SrtValidationReport, SrtError> {
     if cues.len() < MIN_VALID_SRT_CUES {
-        return Err(format!(
-            "El archivo SRT solo contiene {} bloques válidos (mínimo {MIN_VALID_SRT_CUES})",
-            cues.len()
-        ));
+        return Err(SrtError::TooFewCues {
+            count: cues.len(),
+            min: MIN_VALID_SRT_CUES,
+        });
     }
 
     let last_end_ms = cues.iter().map(|c| c.end_ms).max().unwrap_or(0);
@@ -310,26 +336,30 @@ pub fn validate_srt_cues(
 
     if let Some(vid_secs) = video_duration_secs {
         if last_end_secs > vid_secs.saturating_add(MAX_DURATION_OVERFLOW_SECS) {
-            return Err(format!(
-                "Duración incompatible: el subtítulo llega a {last_end_secs}s y el vídeo dura {vid_secs}s"
-            ));
+            return Err(SrtError::DurationMismatch {
+                last_end_secs,
+                vid_secs,
+            });
         }
         if vid_secs >= MIN_VIDEO_DURATION_FOR_COVERAGE_CHECK_SECS {
             let min_expected_secs = (vid_secs * MIN_SUBTITLE_COVERAGE_PERCENT) / 100;
             if last_end_secs < min_expected_secs {
-                return Err(format!(
-                    "Subtítulo incompleto: termina en {last_end_secs}s para un vídeo de {vid_secs}s"
-                ));
+                return Err(SrtError::IncompleteCoverage {
+                    last_end_secs,
+                    vid_secs,
+                });
             }
         }
     }
 
     let detected_lang = detect_cue_language(cues);
     let norm_expected = expected_lang.trim().to_lowercase();
-    if matches!(norm_expected.as_str(), "es" | "spa" | "spanish" | "castellano")
-        && detected_lang == "en"
+    if matches!(
+        norm_expected.as_str(),
+        "es" | "spa" | "spanish" | "castellano"
+    ) && detected_lang == "en"
     {
-        return Err("El archivo SRT descargado está en inglés y no en español".to_string());
+        return Err(SrtError::WrongLanguageEnglish);
     }
 
     Ok(SrtValidationReport {
@@ -388,12 +418,12 @@ mod tests {
             .collect::<String>();
         let cues = parse_srt(&english).expect("parse válido");
         let err = validate_srt_cues(&cues, Some(120), "es").unwrap_err();
-        assert!(err.contains("inglés"));
+        assert_eq!(err, SrtError::WrongLanguageEnglish);
 
         let spanish_long = sample_spanish_srt(12, 200_000);
         let cues_long = parse_srt(&spanish_long).expect("parse válido");
         let err_dur = validate_srt_cues(&cues_long, Some(600), "es").unwrap_err();
-        assert!(err_dur.contains("Duración incompatible"));
+        assert!(matches!(err_dur, SrtError::DurationMismatch { .. }));
     }
 
     #[test]

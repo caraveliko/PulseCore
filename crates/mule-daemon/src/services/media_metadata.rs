@@ -17,16 +17,28 @@ const MAX_CAST_CREDITS: usize = 16;
 const MAX_PHOTO_FALLBACK_LOOKUPS: usize = 6;
 /// Tiempo máximo de espera (en segundos) para una petición de foto de Wikipedia de respaldo.
 const PHOTO_FALLBACK_TIMEOUT_SECS: u64 = 4;
+/// Tiempo máximo total (en segundos) dedicado al enriquecimiento paralelo de fotos de reparto.
+const PHOTO_ENRICH_TOTAL_TIMEOUT: Duration = Duration::from_secs(3);
 /// Tiempo máximo de espera (en segundos) para la traducción automática de sinopsis al español.
 const TRANSLATION_FALLBACK_TIMEOUT_SECS: u64 = 4;
 /// Longitud máxima de cada fragmento enviado al traductor de respaldo.
 const MAX_TRANSLATION_CHUNK_CHARS: usize = 450;
+/// Longitud máxima de cada lote enviado a Google Translate para sinopsis de episodios.
+const MAX_GOOGLE_TRANSLATE_BATCH_CHARS: usize = 1600;
+/// Número máximo de lotes de traducción de episodios por ficha de serie.
+const MAX_EPISODE_TRANSLATION_BATCHES: usize = 8;
+/// Separador usado para agrupar múltiples sinopsis de episodios en una sola petición.
+const EPISODE_BATCH_SEPARATOR: &str = "\n[[[999]]]\n";
+/// Marcador numérico tras el recorte para dividir lotes traducidos de episodios.
+const EPISODE_BATCH_SPLIT_TOKEN: &str = "[[[999]]]";
 /// Número máximo de intentos ante errores transitorios al consultar proveedores de metadatos.
 const METADATA_SEARCH_MAX_ATTEMPTS: usize = 2;
 /// Pausa (en milisegundos) entre reintentos de búsqueda de metadatos.
 const METADATA_RETRY_BACKOFF_MS: u64 = 350;
 /// Tiempo máximo de espera (en segundos) para el proveedor de respaldo de IMDb.
 const IMDB_FALLBACK_TIMEOUT_SECS: u64 = 8;
+/// Ventana estimada (en días) desde el estreno en cines hasta la disponibilidad digital/física cuando no hay fecha digital confirmada.
+pub const DEFAULT_CINEMA_TO_DIGITAL_WINDOW_DAYS: i64 = 45;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +68,8 @@ pub struct EpisodeRichMeta {
     pub image_url: Option<String>,
     pub runtime_mins: Option<u32>,
     pub air_date: Option<String>,
+    #[serde(default)]
+    pub absolute_episode_number: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -74,6 +88,9 @@ pub struct MediaExtendedDetails {
     pub trailer_youtube_id: Option<String>,
     pub backdrop_url: Option<String>,
     pub poster_url: Option<String>,
+    /// Mapa de número de temporada -> URL del póster de esa temporada (series).
+    #[serde(default)]
+    pub season_posters: HashMap<u32, String>,
     pub original_language: Option<String>,
     pub ratings: MediaRatings,
     pub episode_meta: HashMap<String, EpisodeRichMeta>,
@@ -83,6 +100,14 @@ pub struct MediaExtendedDetails {
     pub spanish_title: Option<String>,
     #[serde(default)]
     pub spanish_overview: Option<String>,
+    #[serde(default)]
+    pub release_date: Option<String>,
+    #[serde(default)]
+    pub digital_release_date: Option<String>,
+    #[serde(default)]
+    pub release_status: Option<String>,
+    #[serde(default)]
+    pub is_anime: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,6 +125,190 @@ pub struct SearchMediaResult {
     pub poster_url: Option<String>,
     pub backdrop_url: Option<String>,
     pub rating: Option<f64>,
+    #[serde(default)]
+    pub release_date: Option<String>,
+    #[serde(default)]
+    pub digital_release_date: Option<String>,
+    #[serde(default)]
+    pub release_status: Option<String>,
+}
+
+/// Resultado de la evaluación inteligente de disponibilidad de una película.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MovieAvailability {
+    /// `true` cuando la película ya es elegible para búsqueda automática (`wanted`).
+    pub is_released: bool,
+    /// `true` cuando ya se estrenó en cines pero aún espera lanzamiento digital/físico.
+    pub is_in_cinemas_only: bool,
+    /// Estado inicial recomendado en biblioteca (`"wanted"` o `"unreleased"`).
+    pub recommended_status: &'static str,
+    /// Fecha confirmada o estimada (`YYYY-MM-DD`) en la que estará disponible para descargar.
+    pub available_from: Option<String>,
+    /// Motivo legible en español de la decisión.
+    pub reason: String,
+}
+
+/// Normaliza una fecha ISO-8601 (p. ej. `"2026-12-18T00:00:00Z"`) a `"YYYY-MM-DD"`.
+pub fn normalize_iso_date(raw: Option<&str>) -> Option<String> {
+    let s = raw?.trim();
+    if s.len() < 10 {
+        return None;
+    }
+    let date_part = &s[..10];
+    let bytes = date_part.as_bytes();
+    if bytes[4] != b'-' || bytes[7] != b'-' {
+        return None;
+    }
+    let year: u32 = date_part[..4].parse().ok()?;
+    let month: u32 = date_part[5..7].parse().ok()?;
+    let day: u32 = date_part[8..10].parse().ok()?;
+    if year < 1900 || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    Some(date_part.to_string())
+}
+
+/// Suma `days` días a una fecha `"YYYY-MM-DD"`.
+pub fn add_days_to_iso_date(date_str: &str, days: i64) -> Option<String> {
+    let norm = normalize_iso_date(Some(date_str))?;
+    let year: i32 = norm[..4].parse().ok()?;
+    let month_u8: u8 = norm[5..7].parse().ok()?;
+    let day: u8 = norm[8..10].parse().ok()?;
+    let month = time::Month::try_from(month_u8).ok()?;
+    let parsed = time::Date::from_calendar_date(year, month, day).ok()?;
+    let shifted = parsed.checked_add(time::Duration::days(days))?;
+    Some(format!(
+        "{:04}-{:02}-{:02}",
+        shifted.year(),
+        u8::from(shifted.month()),
+        shifted.day()
+    ))
+}
+
+/// Extrae `(release_date_cinemas, digital_release_date, release_status)` de un JSON de Radarr/TMDB.
+pub fn extract_radarr_release_info(
+    item: &serde_json::Value,
+) -> (Option<String>, Option<String>, Option<String>) {
+    let in_cinemas = normalize_iso_date(item["InCinemas"].as_str());
+    let digital = normalize_iso_date(item["DigitalRelease"].as_str());
+    let physical = normalize_iso_date(item["PhysicalRelease"].as_str());
+    let digital_release_date = match (digital, physical) {
+        (Some(d), Some(p)) => Some(if d <= p { d } else { p }),
+        (Some(d), None) => Some(d),
+        (None, Some(p)) => Some(p),
+        (None, None) => None,
+    };
+    let release_status = item["Status"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+    (in_cinemas, digital_release_date, release_status)
+}
+
+/// Evalúa de forma inteligente si una película ya está estrenada y disponible para descarga automática.
+pub fn evaluate_movie_availability(
+    year: Option<u32>,
+    release_date: Option<&str>,
+    digital_release_date: Option<&str>,
+    release_status: Option<&str>,
+    today_str: &str,
+) -> MovieAvailability {
+    let current_year = today_str.get(..4).and_then(|y| y.parse::<u32>().ok());
+    let status_lower = release_status.unwrap_or("").trim().to_ascii_lowercase();
+    let norm_cinema = normalize_iso_date(release_date);
+    let norm_digital = normalize_iso_date(digital_release_date);
+
+    // 1. Si aún no se ha estrenado en cines (fecha de cine futura)
+    if let Some(ref cinema_date) = norm_cinema {
+        if cinema_date.as_str() > today_str {
+            let est_avail = norm_digital.clone().or_else(|| {
+                add_days_to_iso_date(cinema_date, DEFAULT_CINEMA_TO_DIGITAL_WINDOW_DAYS)
+            });
+            return MovieAvailability {
+                is_released: false,
+                is_in_cinemas_only: false,
+                recommended_status: "unreleased",
+                available_from: est_avail,
+                reason: format!("Pendiente de estreno en cines ({cinema_date})"),
+            };
+        }
+    }
+
+    // 2. Si hay fecha digital/física confirmada y todavía es futura
+    if let Some(ref dig_date) = norm_digital {
+        if dig_date.as_str() > today_str {
+            let in_cinemas_now = norm_cinema.as_deref().is_some_and(|c| c <= today_str);
+            return MovieAvailability {
+                is_released: false,
+                is_in_cinemas_only: in_cinemas_now,
+                recommended_status: "unreleased",
+                available_from: Some(dig_date.clone()),
+                reason: if in_cinemas_now {
+                    format!("En cines; lanzamiento digital/físico previsto el {dig_date}")
+                } else {
+                    format!("Lanzamiento digital/físico previsto el {dig_date}")
+                },
+            };
+        }
+    }
+
+    // 3. Sin fechas concretas: comprobar estado oficial de TMDB/Radarr y año futuro
+    if norm_cinema.is_none() && norm_digital.is_none() {
+        if matches!(
+            status_lower.as_str(),
+            "announced"
+                | "rumored"
+                | "planned"
+                | "inproduction"
+                | "in_production"
+                | "postproduction"
+                | "post_production"
+                | "upcoming"
+        ) {
+            return MovieAvailability {
+                is_released: false,
+                is_in_cinemas_only: false,
+                recommended_status: "unreleased",
+                available_from: None,
+                reason: format!("Título en fase '{status_lower}' sin fecha de estreno confirmada"),
+            };
+        }
+        if let (Some(y), Some(cy)) = (year, current_year) {
+            if y > cy {
+                return MovieAvailability {
+                    is_released: false,
+                    is_in_cinemas_only: false,
+                    recommended_status: "unreleased",
+                    available_from: None,
+                    reason: format!("Año de estreno futuro ({y})"),
+                };
+            }
+        }
+    }
+
+    let avail = norm_digital.or(norm_cinema);
+    MovieAvailability {
+        is_released: true,
+        is_in_cinemas_only: false,
+        recommended_status: "wanted",
+        available_from: avail,
+        reason: "Película estrenada y elegible para descarga".to_string(),
+    }
+}
+
+/// Atajo para evaluar la disponibilidad de un `MediaItem` respecto a la fecha actual UTC.
+pub fn evaluate_media_item_availability(item: &MediaItem) -> MovieAvailability {
+    let today = time::OffsetDateTime::now_utc().date();
+    let today_str = format!("{today}");
+    evaluate_movie_availability(
+        item.year,
+        item.release_date.as_deref(),
+        item.digital_release_date.as_deref(),
+        item.release_status.as_deref(),
+        &today_str,
+    )
 }
 
 /// Tope máximo de entradas por caché en memoria para evitar crecimiento ilimitado en 24/7.
@@ -130,16 +339,94 @@ pub fn is_likely_english_text(text: &str) -> bool {
     }
     let padded = format!(" {} ", trimmed.to_lowercase());
     let en_markers = [
-        " the ", " and ", " with ", " when ", " after ", " their ", " from ", " into ",
-        " while ", " who ", " his ", " her ", " they ", " that ", " this ", " have ",
-        " has ", " been ", " finds ", " discovers ", " wakes ", " must ", " world ",
-        " life ", " family ", " young ", " two ", " one ", " for ", " are ", " is ",
+        " the ",
+        " and ",
+        " of ",
+        " to ",
+        " in ",
+        " with ",
+        " when ",
+        " after ",
+        " before ",
+        " their ",
+        " from ",
+        " into ",
+        " while ",
+        " where ",
+        " who ",
+        " his ",
+        " her ",
+        " they ",
+        " she ",
+        " he ",
+        " that ",
+        " this ",
+        " have ",
+        " has ",
+        " had ",
+        " been ",
+        " was ",
+        " were ",
+        " be ",
+        " by ",
+        " at ",
+        " but ",
+        " not ",
+        " about ",
+        " out ",
+        " over ",
+        " between ",
+        " will ",
+        " can ",
+        " could ",
+        " would ",
+        " finds ",
+        " discovers ",
+        " wakes ",
+        " must ",
+        " world ",
+        " life ",
+        " family ",
+        " young ",
+        " two ",
+        " one ",
+        " for ",
+        " are ",
+        " is ",
     ];
     let es_markers = [
-        " el ", " la ", " los ", " las ", " una ", " con ", " para ", " por ", " del ",
-        " que ", " cuando ", " pero ", " como ", " sus ", " tras ", " hacia ", " donde ",
-        " mientras ", " entre ", " sobre ", " hasta ", " desde ", " todo ", " vida ",
-        " años ", " es ", " son ", " un ", " en ", " su ", " se ", " al ",
+        " el ",
+        " la ",
+        " los ",
+        " las ",
+        " una ",
+        " con ",
+        " para ",
+        " por ",
+        " del ",
+        " que ",
+        " cuando ",
+        " pero ",
+        " como ",
+        " sus ",
+        " tras ",
+        " hacia ",
+        " donde ",
+        " mientras ",
+        " entre ",
+        " sobre ",
+        " hasta ",
+        " desde ",
+        " todo ",
+        " vida ",
+        " años ",
+        " es ",
+        " son ",
+        " un ",
+        " en ",
+        " su ",
+        " se ",
+        " al ",
     ];
     let en_hits = en_markers.iter().filter(|m| padded.contains(*m)).count();
     let es_hits = es_markers.iter().filter(|m| padded.contains(*m)).count();
@@ -253,12 +540,128 @@ impl MediaMetadataService {
         if let Some(cached) = self.es_overview_cache.read().await.get(cache_key).cloned() {
             return Some(cached);
         }
-        if let Some(translated) = self.translate_en_to_es_mymemory(&trimmed).await {
+        if let Some(translated) = self.translate_en_to_es(&trimmed).await {
             let mut cache = self.es_overview_cache.write().await;
             bounded_cache_insert(&mut cache, cache_key.to_string(), translated.clone());
             return Some(translated);
         }
         Some(trimmed)
+    }
+
+    /// Traduce texto del inglés al español intentando primero Google Translate y MyMemory como respaldo.
+    async fn translate_en_to_es(&self, text: &str) -> Option<String> {
+        if let Some(google) = self.translate_en_to_es_google(text).await {
+            return Some(google);
+        }
+        self.translate_en_to_es_mymemory(text).await
+    }
+
+    /// Traduce texto del inglés al español mediante el endpoint público `gtx` de Google Translate.
+    async fn translate_en_to_es_google(&self, text: &str) -> Option<String> {
+        let encoded: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
+        let url = format!(
+            "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q={encoded}"
+        );
+        let Ok(Ok(resp)) = tokio::time::timeout(
+            Duration::from_secs(TRANSLATION_FALLBACK_TIMEOUT_SECS),
+            self.client.get(&url).send(),
+        )
+        .await
+        else {
+            return None;
+        };
+        if !resp.status().is_success() {
+            return None;
+        }
+        let Ok(bytes) = resp.bytes().await else {
+            return None;
+        };
+        let Ok(val) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            return None;
+        };
+        let segments = val.get(0)?.as_array()?;
+        let mut out = String::new();
+        for seg in segments {
+            if let Some(part) = seg.get(0).and_then(|v| v.as_str()) {
+                out.push_str(part);
+            }
+        }
+        let trimmed = out.trim().to_string();
+        if trimmed.is_empty() || is_likely_english_text(&trimmed) {
+            None
+        } else {
+            Some(trimmed)
+        }
+    }
+
+    /// Traduce por lotes las sinopsis de episodios que vengan en inglés desde Skyhook/TVDB.
+    async fn translate_episode_overviews_in_place(
+        &self,
+        tvid: u64,
+        episode_meta: &mut HashMap<String, EpisodeRichMeta>,
+    ) {
+        let mut keys_to_translate: Vec<(String, String)> = Vec::new();
+        {
+            let cache = self.es_overview_cache.read().await;
+            for (key, meta) in episode_meta.iter_mut() {
+                let Some(ov) = meta.overview.as_deref().map(str::trim) else {
+                    continue;
+                };
+                if !is_likely_english_text(ov) {
+                    continue;
+                }
+                let cache_key = format!("ep:{tvid}:{key}");
+                if let Some(cached) = cache.get(&cache_key) {
+                    meta.overview = Some(cached.clone());
+                } else {
+                    keys_to_translate.push((key.clone(), ov.to_string()));
+                }
+            }
+        }
+        keys_to_translate.sort_by(|a, b| a.0.cmp(&b.0));
+
+        let mut batches: Vec<Vec<(String, String)>> = Vec::new();
+        let mut current_batch: Vec<(String, String)> = Vec::new();
+        let mut current_len = 0usize;
+        for item in keys_to_translate {
+            let add_len = item.1.len() + EPISODE_BATCH_SEPARATOR.len();
+            if !current_batch.is_empty() && current_len + add_len > MAX_GOOGLE_TRANSLATE_BATCH_CHARS
+            {
+                batches.push(std::mem::take(&mut current_batch));
+                current_len = 0;
+            }
+            current_len += add_len;
+            current_batch.push(item);
+        }
+        if !current_batch.is_empty() {
+            batches.push(current_batch);
+        }
+
+        for batch in batches.into_iter().take(MAX_EPISODE_TRANSLATION_BATCHES) {
+            let joined = batch
+                .iter()
+                .map(|(_, ov)| ov.as_str())
+                .collect::<Vec<_>>()
+                .join(EPISODE_BATCH_SEPARATOR);
+            let Some(translated) = self.translate_en_to_es_google(&joined).await else {
+                continue;
+            };
+            let parts: Vec<&str> = translated.split(EPISODE_BATCH_SPLIT_TOKEN).collect();
+            if parts.len() != batch.len() {
+                continue;
+            }
+            let mut cache = self.es_overview_cache.write().await;
+            for ((ep_key, _), part) in batch.into_iter().zip(parts) {
+                let clean = part.trim().to_string();
+                if clean.is_empty() || is_likely_english_text(&clean) {
+                    continue;
+                }
+                if let Some(meta) = episode_meta.get_mut(&ep_key) {
+                    meta.overview = Some(clean.clone());
+                }
+                bounded_cache_insert(&mut cache, format!("ep:{tvid}:{ep_key}"), clean);
+            }
+        }
     }
 
     async fn translate_en_to_es_mymemory(&self, text: &str) -> Option<String> {
@@ -333,8 +736,8 @@ impl MediaMetadataService {
                             .map_err(|e| e.to_string());
                     }
                     last_err = format!("HTTP {status}");
-                    let retryable =
-                        status == reqwest::StatusCode::TOO_MANY_REQUESTS || status.is_server_error();
+                    let retryable = status == reqwest::StatusCode::TOO_MANY_REQUESTS
+                        || status.is_server_error();
                     if !retryable || attempt == METADATA_SEARCH_MAX_ATTEMPTS {
                         return Err(last_err);
                     }
@@ -373,7 +776,9 @@ impl MediaMetadataService {
                     None
                 }
             });
-        let year = item["Year"].as_u64().map(|y| y as u32);
+        let year = item["Year"].as_u64().filter(|&y| y > 0).map(|y| y as u32);
+        let (release_date, digital_release_date, release_status) =
+            extract_radarr_release_info(item);
         let overview = es_overview.or_else(|| item["Overview"].as_str().map(String::from));
         let mut poster_url = None;
         let mut backdrop_url = None;
@@ -409,13 +814,15 @@ impl MediaMetadataService {
             poster_url,
             backdrop_url,
             rating,
+            release_date,
+            digital_release_date,
+            release_status,
         })
     }
 
     /// Obtiene una película por su ID de IMDb (`tt...`) a través del proxy de Radarr.
     async fn get_movie_by_imdb(&self, imdb_id: &str) -> Result<Option<SearchMediaResult>, String> {
-        let encoded_id: String =
-            url::form_urlencoded::byte_serialize(imdb_id.as_bytes()).collect();
+        let encoded_id: String = url::form_urlencoded::byte_serialize(imdb_id.as_bytes()).collect();
         let url = format!("https://api.radarr.video/v1/movie/imdb/{encoded_id}");
         let bytes = self.get_bytes_with_retry(&url).await?;
         let json_val: serde_json::Value =
@@ -447,14 +854,15 @@ impl MediaMetadataService {
         .map_err(|e| e.to_string())?;
 
         if !resp.status().is_success() {
-            return Err(format!("IMDb fallback failed with status: {}", resp.status()));
+            return Err(format!(
+                "IMDb fallback failed with status: {}",
+                resp.status()
+            ));
         }
         let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
         let val: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
         Ok(crate::services::media_search_query::parse_imdb_suggestions(
-            &val,
-            want_movie,
-            year_hint,
+            &val, want_movie, year_hint,
         ))
     }
 
@@ -492,8 +900,7 @@ impl MediaMetadataService {
             } => (query, year_hint),
         };
 
-        let encoded_q: String =
-            url::form_urlencoded::byte_serialize(clean_q.as_bytes()).collect();
+        let encoded_q: String = url::form_urlencoded::byte_serialize(clean_q.as_bytes()).collect();
         let url = format!("https://api.radarr.video/v1/search?q={encoded_q}");
         let radarr_res = match self.get_bytes_with_retry(&url).await {
             Ok(bytes) => match serde_json::from_slice::<serde_json::Value>(&bytes) {
@@ -566,8 +973,7 @@ impl MediaMetadataService {
             } => (query, year_hint),
         };
 
-        let encoded_q: String =
-            url::form_urlencoded::byte_serialize(clean_q.as_bytes()).collect();
+        let encoded_q: String = url::form_urlencoded::byte_serialize(clean_q.as_bytes()).collect();
         let url = format!("https://skyhook.sonarr.tv/v1/tvdb/search/en/?term={encoded_q}");
         let skyhook_res = match self.get_bytes_with_retry(&url).await {
             Ok(bytes) => match serde_json::from_slice::<serde_json::Value>(&bytes) {
@@ -622,6 +1028,9 @@ impl MediaMetadataService {
                                     poster_url,
                                     backdrop_url,
                                     rating,
+                                    release_date: None,
+                                    digital_release_date: None,
+                                    release_status: None,
                                 });
                             }
                         }
@@ -685,8 +1094,7 @@ impl MediaMetadataService {
             return Err(format!("Get movie failed with status: {}", resp.status()));
         }
         let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
-        let item: serde_json::Value =
-            serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let item: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
 
         let (es_title, es_overview) = Self::extract_spanish_translation(&item);
         let default_title = item["Title"].as_str().unwrap_or("").to_string();
@@ -702,7 +1110,9 @@ impl MediaMetadataService {
                     None
                 }
             });
-        let year = item["Year"].as_u64().map(|y| y as u32);
+        let year = item["Year"].as_u64().filter(|&y| y > 0).map(|y| y as u32);
+        let (release_date, digital_release_date, release_status) =
+            extract_radarr_release_info(&item);
         let raw_overview = es_overview.or_else(|| item["Overview"].as_str().map(String::from));
         let overview = self
             .ensure_spanish_overview(&format!("movie:{tmdb_id}"), raw_overview)
@@ -737,6 +1147,9 @@ impl MediaMetadataService {
             poster_url,
             backdrop_url,
             rating,
+            release_date,
+            digital_release_date,
+            release_status,
         })
     }
 
@@ -753,8 +1166,7 @@ impl MediaMetadataService {
             return Err(format!("Get show failed with status: {}", resp.status()));
         }
         let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
-        let item: serde_json::Value =
-            serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let item: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
 
         let tmdb_id = item["tmdbId"].as_u64();
         let imdb_id = item["imdbId"].as_str().map(String::from);
@@ -799,6 +1211,9 @@ impl MediaMetadataService {
             poster_url,
             backdrop_url,
             rating,
+            release_date: None,
+            digital_release_date: None,
+            release_status: None,
         })
     }
 
@@ -915,12 +1330,21 @@ impl MediaMetadataService {
             .as_str()
             .filter(|s| !s.is_empty())
             .map(String::from);
+        let (rel_date, dig_date, rel_status) = extract_radarr_release_info(&val);
+        details.release_date = rel_date;
+        details.digital_release_date = dig_date;
+        details.release_status = rel_status;
 
         // Extraer títulos alternativos y traducciones oficiales (especialmente español 'es-ES', 'es', etc.)
         if let Some(translations) = val["Translations"].as_array() {
             for t in translations {
-                if let Some(t_title) = t["Title"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
-                    if !details.alternative_titles.iter().any(|existing| existing.eq_ignore_ascii_case(t_title)) {
+                if let Some(t_title) = t["Title"].as_str().map(str::trim).filter(|s| !s.is_empty())
+                {
+                    if !details
+                        .alternative_titles
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(t_title))
+                    {
                         details.alternative_titles.push(t_title.to_string());
                     }
                 }
@@ -928,8 +1352,13 @@ impl MediaMetadataService {
         }
         if let Some(alts) = val["AlternativeTitles"].as_array() {
             for a in alts {
-                if let Some(a_title) = a["Title"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
-                    if !details.alternative_titles.iter().any(|existing| existing.eq_ignore_ascii_case(a_title)) {
+                if let Some(a_title) = a["Title"].as_str().map(str::trim).filter(|s| !s.is_empty())
+                {
+                    if !details
+                        .alternative_titles
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(a_title))
+                    {
                         details.alternative_titles.push(a_title.to_string());
                     }
                 }
@@ -1028,11 +1457,7 @@ impl MediaMetadataService {
                 if name.is_empty() {
                     continue;
                 }
-                let character = actor["Character"]
-                    .as_str()
-                    .unwrap_or("")
-                    .trim()
-                    .to_string();
+                let character = actor["Character"].as_str().unwrap_or("").trim().to_string();
                 let photo_url = extract_headshot_url(&actor["Images"]);
                 details.cast.push(CreditPerson {
                     name,
@@ -1116,8 +1541,17 @@ impl MediaMetadataService {
 
         if let Some(aliases) = val["aliases"].as_array() {
             for a in aliases {
-                if let Some(a_title) = a["name"].as_str().or_else(|| a.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
-                    if !details.alternative_titles.iter().any(|existing| existing.eq_ignore_ascii_case(a_title)) {
+                if let Some(a_title) = a["name"]
+                    .as_str()
+                    .or_else(|| a.as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    if !details
+                        .alternative_titles
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(a_title))
+                    {
                         details.alternative_titles.push(a_title.to_string());
                     }
                 }
@@ -1125,8 +1559,17 @@ impl MediaMetadataService {
         }
         if let Some(translations) = val["translations"].as_array() {
             for t in translations {
-                if let Some(t_title) = t["name"].as_str().or_else(|| t["title"].as_str()).map(str::trim).filter(|s| !s.is_empty()) {
-                    if !details.alternative_titles.iter().any(|existing| existing.eq_ignore_ascii_case(t_title)) {
+                if let Some(t_title) = t["name"]
+                    .as_str()
+                    .or_else(|| t["title"].as_str())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    if !details
+                        .alternative_titles
+                        .iter()
+                        .any(|existing| existing.eq_ignore_ascii_case(t_title))
+                    {
                         details.alternative_titles.push(t_title.to_string());
                     }
                 }
@@ -1139,13 +1582,25 @@ impl MediaMetadataService {
             .or_else(|| val["rating"]["value"].as_f64());
 
         details.spanish_overview = self
-            .ensure_spanish_overview(&format!("tv:{tvid}"), val["overview"].as_str().map(String::from))
+            .ensure_spanish_overview(
+                &format!("tv:{tvid}"),
+                val["overview"].as_str().map(String::from),
+            )
             .await;
 
         if let Some(genres) = val["genres"].as_array() {
-            details.genres = genres
-                .iter()
-                .filter_map(|g| g.as_str().map(translate_genre_to_spanish))
+            let raw_genres: Vec<&str> = genres.iter().filter_map(|g| g.as_str()).collect();
+            let has_anime_genre = raw_genres.iter().any(|g| g.eq_ignore_ascii_case("anime"));
+            let has_animation_genre = raw_genres.iter().any(|g| {
+                g.eq_ignore_ascii_case("animation") || g.eq_ignore_ascii_case("animación")
+            });
+            let is_japanese = details.original_language.as_deref().is_some_and(|l| {
+                matches!(l.to_ascii_lowercase().as_str(), "jpn" | "ja" | "japanese")
+            });
+            details.is_anime = has_anime_genre || (has_animation_genre && is_japanese);
+            details.genres = raw_genres
+                .into_iter()
+                .map(translate_genre_to_spanish)
                 .collect();
         }
 
@@ -1157,6 +1612,27 @@ impl MediaMetadataService {
                         details.poster_url = Some(u.to_string());
                     } else if ctype == "Fanart" && details.backdrop_url.is_none() {
                         details.backdrop_url = Some(u.to_string());
+                    }
+                }
+            }
+        }
+
+        // Extraer pósters específicos por temporada cuando Skyhook los proporciona
+        if let Some(seasons) = val["seasons"].as_array() {
+            for season_obj in seasons {
+                let season_num = season_obj["seasonNumber"].as_u64().unwrap_or(0) as u32;
+                if season_num == 0 {
+                    continue;
+                }
+                if let Some(s_images) = season_obj["images"].as_array() {
+                    for img in s_images {
+                        let ctype = img["coverType"].as_str().unwrap_or("");
+                        if ctype.eq_ignore_ascii_case("Poster") {
+                            if let Some(u) = img["url"].as_str().filter(|s| !s.is_empty()) {
+                                details.season_posters.insert(season_num, u.to_string());
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -1200,7 +1676,10 @@ impl MediaMetadataService {
                     EpisodeRichMeta {
                         season_number: season,
                         episode_number: episode,
-                        title: ep["title"].as_str().filter(|s| !s.is_empty()).map(String::from),
+                        title: ep["title"]
+                            .as_str()
+                            .filter(|s| !s.is_empty())
+                            .map(String::from),
                         overview: ep["overview"]
                             .as_str()
                             .filter(|s| !s.is_empty())
@@ -1214,10 +1693,18 @@ impl MediaMetadataService {
                             .as_str()
                             .filter(|s| !s.is_empty())
                             .map(String::from),
+                        absolute_episode_number: ep["absoluteEpisodeNumber"]
+                            .as_u64()
+                            .filter(|&n| n > 0)
+                            .map(|n| n as u32),
                     },
                 );
             }
         }
+
+        // Traducir al español las sinopsis de episodios que sigan en inglés
+        self.translate_episode_overviews_in_place(tvid, &mut details.episode_meta)
+            .await;
 
         // Recuperación de creadores / showrunners a través de TVMaze
         let tvmaze_id = val["tvMazeId"].as_u64();
@@ -1300,20 +1787,40 @@ impl MediaMetadataService {
     }
 
     async fn enrich_missing_photos(&self, details: &mut MediaExtendedDetails) {
-        let mut lookups = 0usize;
-        for person in details
-            .directors
-            .iter_mut()
-            .chain(details.cast.iter_mut())
-        {
-            if person.photo_url.is_some() {
+        let mut names_to_lookup: Vec<String> = Vec::new();
+        for person in details.directors.iter().chain(details.cast.iter()) {
+            if person.photo_url.is_some() || names_to_lookup.contains(&person.name) {
                 continue;
             }
-            if lookups >= MAX_PHOTO_FALLBACK_LOOKUPS {
+            names_to_lookup.push(person.name.clone());
+            if names_to_lookup.len() >= MAX_PHOTO_FALLBACK_LOOKUPS {
                 break;
             }
-            lookups += 1;
-            person.photo_url = self.scrape_person_photo_wikipedia(&person.name).await;
+        }
+        if names_to_lookup.is_empty() {
+            return;
+        }
+        let futs = names_to_lookup
+            .iter()
+            .map(|name| self.scrape_person_photo_wikipedia(name));
+        let Ok(resolved) = tokio::time::timeout(
+            PHOTO_ENRICH_TOTAL_TIMEOUT,
+            futures_util::future::join_all(futs),
+        )
+        .await
+        else {
+            return;
+        };
+        let mut map: HashMap<String, Option<String>> = HashMap::new();
+        for (name, url_opt) in names_to_lookup.into_iter().zip(resolved) {
+            map.insert(name, url_opt);
+        }
+        for person in details.directors.iter_mut().chain(details.cast.iter_mut()) {
+            if person.photo_url.is_none() {
+                if let Some(Some(url)) = map.get(&person.name) {
+                    person.photo_url = Some(url.clone());
+                }
+            }
         }
     }
 
@@ -1370,8 +1877,61 @@ fn extract_headshot_url(images_val: &serde_json::Value) -> Option<String> {
 
 fn optimize_tmdb_image_url(url: &str, size: &str) -> String {
     if url.contains("image.tmdb.org/t/p/original/") {
-        url.replace("image.tmdb.org/t/p/original/", &format!("image.tmdb.org/t/p/{size}/"))
+        url.replace(
+            "image.tmdb.org/t/p/original/",
+            &format!("image.tmdb.org/t/p/{size}/"),
+        )
     } else {
         url.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluate_movie_availability_distinguishes_unreleased_and_released() {
+        // Caso 1: Dune 3 con estreno futuro en cines
+        let dune3 = evaluate_movie_availability(
+            Some(2026),
+            Some("2026-12-18"),
+            None,
+            Some("announced"),
+            "2026-11-26",
+        );
+        assert!(!dune3.is_released);
+        assert_eq!(dune3.recommended_status, "unreleased");
+        assert_eq!(dune3.available_from.as_deref(), Some("2027-02-01"));
+
+        // Caso 2: En cines, pero con fecha digital futura
+        let in_cinemas = evaluate_movie_availability(
+            Some(2026),
+            Some("2026-11-10"),
+            Some("2027-01-15"),
+            Some("inCinemas"),
+            "2026-11-26",
+        );
+        assert!(!in_cinemas.is_released);
+        assert!(in_cinemas.is_in_cinemas_only);
+        assert_eq!(in_cinemas.recommended_status, "unreleased");
+        assert_eq!(in_cinemas.available_from.as_deref(), Some("2027-01-15"));
+
+        // Caso 3: Sin fechas pero estado 'announced' o año futuro
+        let announced =
+            evaluate_movie_availability(Some(2027), None, None, Some("announced"), "2026-11-26");
+        assert!(!announced.is_released);
+        assert_eq!(announced.recommended_status, "unreleased");
+
+        // Caso 4: Película ya estrenada en digital
+        let released = evaluate_movie_availability(
+            Some(2024),
+            Some("2024-03-01"),
+            Some("2024-04-16"),
+            Some("released"),
+            "2026-11-26",
+        );
+        assert!(released.is_released);
+        assert_eq!(released.recommended_status, "wanted");
     }
 }

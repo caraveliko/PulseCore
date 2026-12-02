@@ -2,6 +2,57 @@
 // Extraído de web/index.html.
 
 // === GESTOR DE OPERACIONES VISUALES Y PROGRESO EN CINE & SERIES ===
+const MAX_AG_CAPTURES = 60;
+const MAX_AG_DIAGNOSTICS = 40;
+
+window.__agLiveState = {
+  sources: null,
+  captures: [],
+  diagnostics: [],
+  drawerTab: 'captured',
+  title: 'Auto-Grab',
+  summary: '',
+  finished: false,
+};
+
+function repairMojibakeText(raw) {
+  const s = String(raw || '');
+  if (!s || (!s.includes('Ã') && !s.includes('Â'))) return s;
+  try {
+    const bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      if (code > 255) return s;
+      bytes[i] = code;
+    }
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (_) {
+    return s;
+  }
+}
+
+function resetAutoGrabLiveState(title) {
+  window.__agLiveState = {
+    sources: null,
+    captures: [],
+    diagnostics: [],
+    drawerTab: window.__agLiveState?.drawerTab || 'captured',
+    title: repairMojibakeText(title || 'Auto-Grab'),
+    summary: '',
+    finished: false,
+  };
+  updateAutoGrabDetailsButton();
+}
+
+function updateAutoGrabDetailsButton() {
+  const btn = document.getElementById('btn-media-op-details');
+  if (!btn) return;
+  const st = window.__agLiveState;
+  const hasData = st.captures.length > 0 || st.diagnostics.length > 0 || Boolean(st.sources);
+  btn.style.display = hasData ? 'inline-flex' : 'none';
+  btn.textContent = st.captures.length > 0 ? `Ver detalles (${st.captures.length})` : 'Ver detalles';
+}
+
 function startMediaOperation(title, desc, icon) {
   const banner = document.getElementById('media-op-banner');
   const titleEl = document.getElementById('media-op-title');
@@ -9,33 +60,38 @@ function startMediaOperation(title, desc, icon) {
   const iconEl = document.getElementById('media-op-icon');
   const badgeEl = document.getElementById('media-op-badge');
   const bar = document.getElementById('media-op-progressbar');
+  const chipsEl = document.getElementById('media-op-sources-chips');
 
   if (banner) {
     banner.style.display = 'block';
-    banner.style.borderColor = '#3b82f6';
+    banner.classList.remove('is-done', 'is-error');
+    banner.classList.add('is-running');
   }
-  if (titleEl) titleEl.textContent = title;
-  if (descEl) descEl.textContent = desc;
+  if (titleEl) titleEl.textContent = repairMojibakeText(title);
+  if (descEl) descEl.textContent = repairMojibakeText(desc);
   if (iconEl) iconEl.textContent = icon;
   if (badgeEl) {
     badgeEl.textContent = 'En curso';
     badgeEl.style.color = '#60a5fa';
     badgeEl.style.background = 'rgba(59, 130, 246, 0.2)';
-    badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.3)';
+    badgeEl.style.borderColor = 'rgba(59, 130, 246, 0.35)';
   }
   if (bar) {
-    bar.style.width = '25%';
+    bar.style.width = '20%';
     bar.style.background = 'linear-gradient(90deg, #3b82f6, #06b6d4)';
   }
+  if (chipsEl) chipsEl.innerHTML = '';
+  resetAutoGrabLiveState(title);
 
-  showToast(title, 'info', icon);
+  clearTimeout(window.__mediaOpTimer);
+  showToast(repairMojibakeText(title), 'info', icon);
 }
 
 function updateMediaOperation(percent, desc) {
   const descEl = document.getElementById('media-op-desc');
   const bar = document.getElementById('media-op-progressbar');
-  if (descEl && desc) descEl.textContent = desc;
-  if (bar) bar.style.width = `${percent}%`;
+  if (descEl && desc) descEl.textContent = repairMojibakeText(desc);
+  if (bar) bar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
 }
 
 function finishMediaOperation(success, title, desc, icon) {
@@ -46,8 +102,11 @@ function finishMediaOperation(success, title, desc, icon) {
   const badgeEl = document.getElementById('media-op-badge');
   const bar = document.getElementById('media-op-progressbar');
 
-  if (titleEl) titleEl.textContent = title;
-  if (descEl) descEl.textContent = desc;
+  const cleanTitle = repairMojibakeText(title);
+  const cleanDesc = repairMojibakeText(desc);
+
+  if (titleEl) titleEl.textContent = cleanTitle;
+  if (descEl) descEl.textContent = cleanDesc;
   if (iconEl) iconEl.textContent = icon;
 
   if (bar) {
@@ -55,21 +114,244 @@ function finishMediaOperation(success, title, desc, icon) {
     bar.style.background = success ? 'linear-gradient(90deg, #10b981, #22c55e)' : '#ef4444';
   }
   if (banner) {
-    banner.style.borderColor = success ? '#22c55e' : '#ef4444';
+    banner.classList.remove('is-running', 'is-done', 'is-error');
+    banner.classList.add(success ? 'is-done' : 'is-error');
   }
   if (badgeEl) {
-    badgeEl.textContent = success ? 'Completado' : 'Error';
+    badgeEl.textContent = success ? 'Finalizado' : 'Error';
     badgeEl.style.color = success ? '#22c55e' : '#ef4444';
     badgeEl.style.background = success ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)';
-    badgeEl.style.borderColor = success ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)';
+    badgeEl.style.borderColor = success ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)';
   }
 
-  showToast(title, success ? 'success' : 'error', icon);
+  window.__agLiveState.finished = true;
+  window.__agLiveState.summary = cleanDesc;
+  renderAutoGrabDrawer();
+
+  showToast(cleanTitle, success ? 'success' : 'error', icon);
   clearTimeout(window.__mediaOpTimer);
+  const hasDrawerData = window.__agLiveState.captures.length > 0 || window.__agLiveState.diagnostics.length > 0;
+  const keepMs = hasDrawerData ? 18000 : 6000;
   window.__mediaOpTimer = setTimeout(() => {
-    dismissMediaOpBanner();
-  }, 5500);
+    const drawer = document.getElementById('ag-drawer');
+    if (!drawer || !drawer.classList.contains('open')) {
+      dismissMediaOpBanner();
+    }
+  }, keepMs);
 }
+
+function parseAutoGrabCapture(title, detail, metrics) {
+  const cleanDetail = repairMojibakeText(detail);
+  const releaseMatch = cleanDetail.match(/Capturado\s+'([^']+)'/i);
+  const bracketMatch = cleanDetail.match(/\[([^\]]+)\]/);
+  const parts = bracketMatch ? bracketMatch[1].split('·').map((p) => p.trim()) : [];
+  return {
+    label: repairMojibakeText(title || 'Auto-Grab'),
+    release: repairMojibakeText(metrics.release || (releaseMatch ? releaseMatch[1] : cleanDetail)),
+    protocol: String(metrics.protocol || 'ed2k').toLowerCase(),
+    quality: metrics.quality || parts[0] || '',
+    language: metrics.language || parts[1] || '',
+    score: metrics.score != null ? String(metrics.score) : (parts[2] || '').replace(/\s*pts/i, ''),
+    sources: metrics.sourcesCount != null ? String(metrics.sourcesCount) : (parts[3] || ''),
+  };
+}
+
+function renderAutoGrabSourceChips() {
+  const chipsEl = document.getElementById('media-op-sources-chips');
+  const s = window.__agLiveState.sources;
+  if (!chipsEl || !s) return;
+  const defs = [
+    ['eD2k', s.ed2kServer],
+    ['Kad', s.ed2kKad],
+    ['BT', s.btPublic],
+    ['DHT', s.btDhtLocal],
+    ['Torznab', s.torznab],
+  ];
+  chipsEl.innerHTML = defs
+    .filter(([, val]) => Number(val || 0) > 0)
+    .map(([label, val]) => `<span class="ag-chip">${label} <strong>${Number(val)}</strong></span>`)
+    .join('');
+}
+
+function renderAutoGrabDrawer() {
+  const drawer = document.getElementById('ag-drawer');
+  const body = document.getElementById('ag-drawer-body');
+  if (!drawer || !body || !drawer.classList.contains('open')) return;
+
+  const st = window.__agLiveState;
+  const titleEl = document.getElementById('ag-drawer-title');
+  const subEl = document.getElementById('ag-drawer-subtitle');
+  if (titleEl) titleEl.textContent = `⚡ ${st.title || 'Auto-Grab'}`;
+  if (subEl) {
+    subEl.textContent = st.summary || `${st.captures.length} captura(s) · ${st.diagnostics.length} evento(s)`;
+  }
+
+  ['captured', 'engines', 'diag'].forEach((tab) => {
+    const btn = document.getElementById(`ag-tab-${tab}`);
+    if (btn) btn.classList.toggle('active', st.drawerTab === tab);
+  });
+
+  const capTab = document.getElementById('ag-tab-captured');
+  if (capTab) capTab.textContent = `Capturados (${st.captures.length})`;
+
+  if (st.drawerTab === 'captured') {
+    if (st.captures.length === 0) {
+      body.innerHTML = '<div class="ag-diag-item">Aún no hay capturas en esta pasada.</div>';
+      return;
+    }
+    body.innerHTML = st.captures
+      .map((c) => {
+        const isBt = c.protocol === 'torrent';
+        const protoBadge = isBt
+          ? '<span class="badge badge-torrent" style="font-size:0.68rem;padding:1px 6px;">Torrent</span>'
+          : '<span class="badge badge-ed2k" style="font-size:0.68rem;padding:1px 6px;">eD2k</span>';
+        const ptsText = c.score ? `<span style="color:#34d399;font-family:var(--font-mono);">${escapeHtml(c.score)} pts</span>` : '';
+        return `
+          <div class="ag-capture-card">
+            <div class="ag-capture-head">
+              <span>${escapeHtml(c.label)}</span>
+              ${ptsText}
+            </div>
+            <div style="font-size:0.74rem;color:#cbd5e1;word-break:break-word;">${escapeHtml(c.release)}</div>
+            <div class="ag-capture-meta">
+              ${protoBadge}
+              ${c.quality ? `<span class="ag-chip">${escapeHtml(c.quality)}</span>` : ''}
+              ${c.language ? `<span class="ag-chip">${escapeHtml(c.language)}</span>` : ''}
+              ${c.sources ? `<span>· ${escapeHtml(c.sources)}</span>` : ''}
+            </div>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (st.drawerTab === 'engines') {
+    const s = st.sources || {};
+    const engines = [
+      ['eD2k Servidor', Number(s.ed2kServer || 0)],
+      ['Kad DHT', Number(s.ed2kKad || 0)],
+      ['DHT Local', Number(s.btDhtLocal || 0)],
+      ['BitTorrent Público', Number(s.btPublic || 0)],
+      ['Indexadores Torznab', Number(s.torznab || 0)],
+    ];
+    const maxVal = Math.max(1, ...engines.map(([, v]) => v));
+    body.innerHTML = engines
+      .map(([name, val]) => {
+        const pct = Math.round((val / maxVal) * 100);
+        return `
+          <div class="ag-engine-row${val === 0 ? ' is-zero' : ''}">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+              <span>${escapeHtml(name)}</span>
+              <strong style="font-family:var(--font-mono);">${val}</strong>
+            </div>
+            <div class="ag-engine-track">
+              <div class="ag-engine-fill" style="width:${pct}%;"></div>
+            </div>
+          </div>`;
+      })
+      .join('');
+    return;
+  }
+
+  if (st.diagnostics.length === 0) {
+    body.innerHTML = '<div class="ag-diag-item">Sin descartes ni avisos registrados todavía.</div>';
+    return;
+  }
+  body.innerHTML = st.diagnostics
+    .map(
+      (d) => `
+      <div class="ag-diag-item">
+        <div style="font-weight:600;color:#f8fafc;">${d.icon} ${escapeHtml(d.title)}</div>
+        <div style="color:#94a3b8;">${escapeHtml(d.detail)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+function openAutoGrabDrawer() {
+  const backdrop = document.getElementById('ag-drawer-backdrop');
+  const drawer = document.getElementById('ag-drawer');
+  if (backdrop) backdrop.classList.add('open');
+  if (drawer) drawer.classList.add('open');
+  renderAutoGrabDrawer();
+}
+
+function closeAutoGrabDrawer() {
+  const backdrop = document.getElementById('ag-drawer-backdrop');
+  const drawer = document.getElementById('ag-drawer');
+  if (backdrop) backdrop.classList.remove('open');
+  if (drawer) drawer.classList.remove('open');
+}
+
+function setAutoGrabDrawerTab(tab) {
+  window.__agLiveState.drawerTab = tab;
+  renderAutoGrabDrawer();
+}
+
+window.openAutoGrabDrawer = openAutoGrabDrawer;
+window.closeAutoGrabDrawer = closeAutoGrabDrawer;
+window.setAutoGrabDrawerTab = setAutoGrabDrawerTab;
+
+/**
+ * Procesa eventos `autograb.progress` emitidos en directo por el daemon y actualiza la Live Pill + Drawer.
+ */
+window.handleAutoGrabProgressEvent = (params) => {
+  if (!params) return;
+  const banner = document.getElementById('media-op-banner');
+  if (!banner) return;
+
+  const cleanTitle = repairMojibakeText(params.title || 'Auto-Grab en curso');
+  const cleanDetail = repairMojibakeText(params.detail || '');
+  const stage = (params.stage || '').toLowerCase();
+  const metrics = params.metrics || {};
+
+  if (banner.style.display === 'none' || window.__agLiveState.finished) {
+    if (stage !== 'finished') {
+      startMediaOperation(cleanTitle, cleanDetail, '⚡');
+    }
+  }
+
+  if (metrics.sources) {
+    window.__agLiveState.sources = metrics.sources;
+    renderAutoGrabSourceChips();
+  }
+
+  if (stage === 'grabbed') {
+    const cap = parseAutoGrabCapture(cleanTitle, cleanDetail, metrics);
+    window.__agLiveState.captures.unshift(cap);
+    if (window.__agLiveState.captures.length > MAX_AG_CAPTURES) {
+      window.__agLiveState.captures.length = MAX_AG_CAPTURES;
+    }
+  } else if (stage === 'evaluated' || stage === 'no_match' || stage === 'searching') {
+    const icon = stage === 'searching' ? '🔎' : stage === 'no_match' ? '⚠️' : '📊';
+    window.__agLiveState.diagnostics.unshift({
+      icon,
+      title: cleanTitle,
+      detail: cleanDetail,
+    });
+    if (window.__agLiveState.diagnostics.length > MAX_AG_DIAGNOSTICS) {
+      window.__agLiveState.diagnostics.length = MAX_AG_DIAGNOSTICS;
+    }
+  }
+
+  if (stage === 'finished') {
+    const st = window.__agLiveState;
+    const summaryDesc = cleanDetail || `${st.captures.length} elemento(s) capturados`;
+    finishMediaOperation(true, cleanTitle, summaryDesc, '⚡');
+    updateAutoGrabDetailsButton();
+    return;
+  }
+
+  window.__agLiveState.title = cleanTitle;
+  window.__agLiveState.summary = cleanDetail;
+  if (typeof params.percent === 'number') {
+    updateMediaOperation(params.percent, cleanDetail || cleanTitle);
+  } else if (cleanDetail) {
+    updateMediaOperation(40, cleanDetail);
+  }
+  updateAutoGrabDetailsButton();
+  renderAutoGrabDrawer();
+};
 
 function dismissMediaOpBanner() {
   const banner = document.getElementById('media-op-banner');
@@ -938,8 +1220,18 @@ async function openMediaDetail(mediaId) {
           ? '<span class="badge badge-dl" style="font-size:0.78rem; padding:4px 10px;">🟢 En Biblioteca</span>'
           : (item.status === 'downloading'
             ? '<span class="badge badge-ed2k" style="font-size:0.78rem; padding:4px 10px;">⬇ Descargando</span>'
-            : '<span class="badge badge-wait" style="font-size:0.78rem; padding:4px 10px;">🟡 Buscada</span>');
+            : (item.status === 'unreleased'
+              ? '<span class="badge badge-ed2k" style="font-size:0.78rem; padding:4px 10px;">🗓 Por estrenar</span>'
+              : '<span class="badge badge-wait" style="font-size:0.78rem; padding:4px 10px;">🟡 Buscada</span>'));
         badges.push(stBadge);
+        const relDate = item.releaseDate || details.releaseDate;
+        const digDate = item.digitalReleaseDate || details.digitalReleaseDate;
+        if (relDate) {
+          badges.push(`<span class="media-meta-chip">🎬 Estreno: ${escapeHtml(relDate)}</span>`);
+        }
+        if (digDate) {
+          badges.push(`<span class="media-meta-chip">💿 Disponible: ${escapeHtml(digDate)}</span>`);
+        }
       } else {
         badges.push(`<span class="media-meta-chip">${item.monitored ? '🔔 Monitoreada' : '🔕 No monitoreada'}</span>`);
       }
@@ -1017,13 +1309,38 @@ async function openMediaDetail(mediaId) {
         const safeIdData = escapeHtml(item.id);
         actionsEl.style.display = 'flex';
         actionsEl.innerHTML = `
-          <button class="btn btn-tone-info" style="padding: 8px 14px;" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">${item.status === 'completed' ? '🔄 Buscar Upgrade (Auto-Grab)' : '⚡ Auto-Grab Ahora'}</button>
-          ${(item.status === 'completed' || item.status === 'downloading') ? `<button class="btn btn-tone-warn" style="padding: 8px 14px;" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">🔄 Cambiar versión</button>` : ''}
-          <button class="btn" style="padding: 8px 14px;" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">🔍 Buscar Fuentes</button>
-          <button class="btn" style="padding: 8px 14px;" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">📂 Abrir carpeta</button>
-          ${details.trailerYoutubeId ? `<a class="btn" style="padding: 8px 14px; text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">🎞️ Ver Tráiler</a>` : ''}
-          ${item.status === 'completed' ? `<button class="btn" style="padding: 8px 14px;" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">💬 Subtítulos</button>` : ''}
-          <button class="btn btn-tone-danger" style="padding: 8px 14px;" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">🗑 Eliminar Película</button>
+          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${item.status === 'completed' ? 'pc-refresh' : 'pc-bolt'}"></use></svg>
+            <span>${item.status === 'completed' ? 'Buscar Upgrade' : 'Auto-Grab Ahora'}</span>
+          </button>
+          ${(item.status === 'completed' || item.status === 'downloading') ? `
+          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+            <span>Cambiar versión</span>
+            <span class="pc-chip pc-chip--es">ES</span>
+          </button>` : ''}
+          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          ${details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
+            <span>Tráiler</span>
+          </a>` : ''}
+          ${item.status === 'completed' ? `
+          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
+            <span>Subtítulos</span>
+          </button>` : ''}
+          <button class="btn btn-tone-danger" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+            <span>Eliminar</span>
+          </button>
         `;
       }
 
@@ -1058,10 +1375,22 @@ async function openMediaDetail(mediaId) {
       if (actionsEl) {
         actionsEl.style.display = 'flex';
         actionsEl.innerHTML = `
-          <button class="btn" style="padding: 8px 16px; background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.4); color: #38bdf8; font-weight: 600;" onclick="triggerSingleAutoGrab('${item.id}', null, '${safeTitleAttr}')" title="Ejecutar AutoGrabber sobre capítulos pendientes">⚡ Auto-Grab Serie Ahora</button>
-          <button class="btn btn-primary" style="padding: 8px 16px;" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">🔍 Buscar Fuentes de la Serie</button>
-          <button class="btn" style="padding: 8px 14px;" onclick="openDestinationFolder({ mediaId: '${item.id}', title: '${safeTitleAttr}' })" title="Abrir carpeta de la serie en el servidor">📂 Abrir carpeta</button>
-          <button class="btn" style="padding: 8px 14px; color:#f85149; border-color: rgba(248,81,73,0.3);" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')">🗑 Eliminar Serie</button>
+          <button class="btn btn-primary media-act-primary" onclick="triggerSingleAutoGrab('${item.id}', null, '${safeTitleAttr}')" title="Ejecutar AutoGrabber sobre capítulos pendientes">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
+            <span>Auto-Grab Serie</span>
+          </button>
+          <button class="btn btn-tone-info" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          <button class="btn" onclick="openDestinationFolder({ mediaId: '${item.id}', title: '${safeTitleAttr}' })" title="Abrir carpeta de la serie en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          <button class="btn btn-tone-danger" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+            <span>Eliminar serie</span>
+          </button>
         `;
       }
     }
@@ -1155,6 +1484,10 @@ function renderAutoGrabDiagnosticBanner(mediaId, autoGrab) {
       statusLabel = '🛡️ Auto-Curación (Failover Aplicado)';
       borderCol = 'rgba(251, 191, 36, 0.45)';
       textCol = '#fde047';
+    } else if (diag.lastStatus === 'unreleased') {
+      statusLabel = '🗓 Por estrenar · AutoGrabber en espera';
+      borderCol = 'rgba(56, 189, 248, 0.4)';
+      textCol = '#7dd3fc';
     } else if (diag.lastStatus === 'rejected_all' || diag.lastStatus === 'no_results') {
       statusLabel = '⏳ Smart Backoff (Esperando Release Válida)';
       borderCol = 'rgba(248, 113, 113, 0.35)';
@@ -1183,7 +1516,11 @@ function renderAutoGrabDiagnosticBanner(mediaId, autoGrab) {
 }
 
 async function triggerSingleAutoGrab(mediaId, episodeId, label) {
-  showToastNotification(`⚡ Ejecutando AutoGrabber de precisión para "${label}"...`, 'info', '🤖');
+  startMediaOperation(
+    `Auto-Grab: ${label}`,
+    'Consultando redes eD2k, Kad, BT Público, DHT Local y Torznab...',
+    '⚡'
+  );
   try {
     const res = await client.call('media.autoGrab', {
       mediaId,
@@ -1195,21 +1532,21 @@ async function triggerSingleAutoGrab(mediaId, episodeId, label) {
 
     if (grabbedM.length > 0) {
       const g = grabbedM[0];
-      showToastNotification(`✅ Auto-Grab: "${g.release}" [${g.quality} · ${g.language} · ${g.score} pts]`, 'success', '🎬');
+      finishMediaOperation(true, `Capturada: ${g.title || label}`, `${g.release} [${g.quality} · ${g.language} · ${g.score} pts · ${g.protocol}]`, '🎬');
     } else if (grabbedE.length > 0) {
       const g = grabbedE[0];
-      showToastNotification(`✅ Auto-Grab S${String(g.season).padStart(2,'0')}E${String(g.episode).padStart(2,'0')}: "${g.release}"`, 'success', '📺');
+      finishMediaOperation(true, `Capturado S${String(g.season).padStart(2,'0')}E${String(g.episode).padStart(2,'0')}`, `${g.release} [${g.protocol || 'ed2k'}]`, '📺');
     } else if (healed.length > 0) {
-      showToastNotification(`🛡️ Auto-Curación: descartada descarga estancada (${healed[0].discardedRelease})`, 'warning', '🛡️');
+      finishMediaOperation(true, 'Auto-Curación ejecutada', `Descartada descarga estancada (${healed[0].discardedRelease})`, '🛡️');
     } else if (res && res.diagnostic && res.diagnostic.summaryMessage) {
-      showToastNotification(res.diagnostic.summaryMessage, 'info', '🔎');
+      finishMediaOperation(true, 'Búsqueda completada', res.diagnostic.summaryMessage, '🔎');
     } else {
-      showToastNotification('Búsqueda completada: ninguna release superó los filtros estrictos todavía.', 'info', '🔎');
+      finishMediaOperation(true, 'Búsqueda completada', 'Ninguna release superó los filtros estrictos todavía.', '🔎');
     }
     await openMediaDetail(mediaId);
     if (typeof loadMediaLibrary === 'function') loadMediaLibrary();
   } catch (e) {
-    showToastNotification('Error en AutoGrabber: ' + e.message, 'error', '❌');
+    finishMediaOperation(false, 'Error en AutoGrabber', e.message || String(e), '❌');
   }
 }
 window.triggerSingleAutoGrab = triggerSingleAutoGrab;
@@ -1365,19 +1702,23 @@ function initSeriesSeasonsAndEpisodes() {
 }
 
 async function triggerSeasonAutoGrab(mediaId, seasonNumber, title) {
-  showToastNotification(`⚡ Buscando y descargando Temporada ${seasonNumber} de "${title}"...`, 'info', '📺');
+  startMediaOperation(
+    `Temporada ${seasonNumber}: ${title}`,
+    'Buscando pack o episodios en eD2k, Kad, BT Público, DHT Local y Torznab...',
+    '📺'
+  );
   try {
     const res = await client.call('media.autoGrab', { mediaId, seasonNumber });
     const grabbedE = (res && res.grabbedEpisodes) || [];
     if (grabbedE.length > 0) {
-      showToastNotification(`✅ Temporada ${seasonNumber}: ${grabbedE.length} elemento(s) añadidos a la cola`, 'success', '📺');
+      finishMediaOperation(true, `Temporada ${seasonNumber} capturada`, `${grabbedE.length} elemento(s) añadidos a la cola`, '📺');
     } else {
-      showToastNotification(`Búsqueda de Temporada ${seasonNumber} completada`, 'info', '🔎');
+      finishMediaOperation(true, `Temporada ${seasonNumber} revisada`, 'Búsqueda completada sin nuevas capturas aún', '🔎');
     }
     await openMediaDetail(mediaId);
     if (typeof loadMediaLibrary === 'function') loadMediaLibrary();
   } catch (e) {
-    showToastNotification(`Error descargando Temporada ${seasonNumber}: ${e.message || e}`, 'error', '❌');
+    finishMediaOperation(false, `Error en Temporada ${seasonNumber}`, e.message || String(e), '❌');
   }
 }
 

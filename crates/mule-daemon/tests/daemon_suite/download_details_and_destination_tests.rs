@@ -11,7 +11,8 @@ use tokio_tungstenite::tungstenite::Message;
 
 #[tokio::test]
 async fn test_download_details_part_map_and_boundaries() {
-    let (addr, token, _dir) = spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
+    let (addr, token, _dir) =
+        spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)
@@ -102,7 +103,8 @@ async fn test_download_details_part_map_and_boundaries() {
 
 #[tokio::test]
 async fn test_downloads_set_destination_and_retry_connection() {
-    let (addr, token, dir) = spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
+    let (addr, token, dir) =
+        spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)
@@ -179,7 +181,8 @@ async fn test_downloads_set_destination_and_retry_connection() {
 
 #[tokio::test]
 async fn test_settings_rpc_get_set_reset() {
-    let (addr, token, dir) = spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
+    let (addr, token, dir) =
+        spawn_test_daemon_with_mode("details_test_token_123", WorkDirMode::Portable).await;
     let ws_url = format!("ws://{addr}/rpc");
 
     let (ws_stream, _) = connect_async(&ws_url)
@@ -296,7 +299,9 @@ fn test_get_pending_verifications_does_not_trigger_on_sparse_file_length() {
 
     // Simular la escritura únicamente de los últimos 1.000 bytes (desplazamiento 999_000 a 1_000_000).
     // En NTFS/sistemas de archivos, ¡esto amplía la longitud del archivo en disco a 1_000_000 bytes!
-    let _ = service.inject_range(&snap.id, 999_000, &tail, None).unwrap();
+    let _ = service
+        .inject_range(&snap.id, 999_000, &tail, None)
+        .unwrap();
 
     // Verificar que covered_len sea únicamente de 1.000 bytes
     assert_eq!(service.get_covered_len(&snap.id), Some(1000));

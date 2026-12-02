@@ -42,9 +42,7 @@ pub const KEEP_TRACK_DURATION: Duration = CLIENT_BAN_DURATION;
 
 /// Construye un cierre `map_err` que envuelve un error de persistencia en
 /// `DaemonError::Business` con un contexto legible: `"DB error {context}: {e}"`.
-pub(crate) fn db_err<E: std::fmt::Display>(
-    context: &'static str,
-) -> impl FnOnce(E) -> DaemonError {
+pub(crate) fn db_err<E: std::fmt::Display>(context: &'static str) -> impl FnOnce(E) -> DaemonError {
     move |e| DaemonError::Business(format!("DB error {context}: {e}"))
 }
 
@@ -73,10 +71,8 @@ pub struct DownloadService {
     /// `(IP, puerto TCP anunciado) → (userhash, instante)` — `m_trackedClientsMap`
     /// de eMule (`KEEPTRACK_TIME` = 2 h, `Opcodes.h:125`),
     /// completado cuando el par proporciona su clave pública SUI.
-    tracked_clients: std::collections::HashMap<
-        (std::net::IpAddr, u16),
-        ([u8; 16], std::time::Instant),
-    >,
+    tracked_clients:
+        std::collections::HashMap<(std::net::IpAddr, u16), ([u8; 16], std::time::Instant)>,
     /// `!theApp.IsFirewalled()` — el daemon acepta fuentes `lowid:`
     /// únicamente mientras sea accesible para una devolución de conexión (HighID
     /// eD2K o Kad UDP abierto verificado); de lo contrario ningún `OP_CALLBACKREQUEST`
@@ -617,8 +613,7 @@ impl DownloadService {
         let bans = std::mem::take(&mut act.pending_corruption_bans);
         for addr in &bans {
             if let Some(ip) = source_addr_ip(addr) {
-                self.banned_source_ips
-                    .insert(ip, std::time::Instant::now());
+                self.banned_source_ips.insert(ip, std::time::Instant::now());
             }
         }
         bans
@@ -648,8 +643,7 @@ impl DownloadService {
     /// Banea explícitamente una IP por `CLIENTBANTIME` (2 h).
     pub fn ban_source(&mut self, addr: &str) {
         if let Some(ip) = source_addr_ip(addr) {
-            self.banned_source_ips
-                .insert(ip, std::time::Instant::now());
+            self.banned_source_ips.insert(ip, std::time::Instant::now());
         }
     }
 
@@ -698,7 +692,10 @@ impl DownloadService {
         match status {
             DownloadStatus::Completed => {
                 if let Some(act) = self.active.get(id) {
-                    operations::trigger_completion_hook(&act.download.target_path, act.download.category_id.as_deref());
+                    operations::trigger_completion_hook(
+                        &act.download.target_path,
+                        act.download.category_id.as_deref(),
+                    );
                 }
                 self.emit(|sequence| DaemonEvent::DownloadCompleted {
                     sequence,
@@ -888,9 +885,7 @@ impl DownloadService {
     }
 
     pub fn get_setting(&self, key: &str) -> Result<Option<String>, DaemonError> {
-        self.db
-            .get_setting(key)
-            .map_err(db_err("reading setting"))
+        self.db.get_setting(key).map_err(db_err("reading setting"))
     }
 
     pub fn set_setting(&mut self, key: &str, value: &str) -> Result<(), DaemonError> {
@@ -906,9 +901,7 @@ impl DownloadService {
     }
 
     pub fn list_settings(&self) -> Result<Vec<(String, String)>, DaemonError> {
-        self.db
-            .list_settings()
-            .map_err(db_err("listing settings"))
+        self.db.list_settings().map_err(db_err("listing settings"))
     }
 
     pub fn query_history(
@@ -1153,15 +1146,20 @@ impl DownloadService {
         &mut self.db
     }
 
-    pub fn insert_episodes_batch(&mut self, episodes: &[mule_core::model::EpisodeItem]) -> Result<usize, mule_core::error::CoreError> {
+    pub fn insert_episodes_batch(
+        &mut self,
+        episodes: &[mule_core::model::EpisodeItem],
+    ) -> Result<usize, mule_core::error::CoreError> {
         self.db.insert_episodes_batch(episodes)
     }
 
-    pub fn upsert_shared_files_batch(&mut self, files: &[mule_core::model::SharedFile]) -> Result<usize, mule_core::error::CoreError> {
+    pub fn upsert_shared_files_batch(
+        &mut self,
+        files: &[mule_core::model::SharedFile],
+    ) -> Result<usize, mule_core::error::CoreError> {
         self.db.upsert_shared_files_batch(files)
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -1208,7 +1206,10 @@ mod tests {
         // Entrada caducada → OK de nuevo.
         svc.tracked_clients.insert(
             (ip, 4662),
-            ([0xAA; 16], Instant::now() - KEEP_TRACK_DURATION - Duration::from_secs(1)),
+            (
+                [0xAA; 16],
+                Instant::now() - KEEP_TRACK_DURATION - Duration::from_secs(1),
+            ),
         );
         assert!(svc.check_prior_userhash(ip, 4662, &[0xBB; 16]));
     }

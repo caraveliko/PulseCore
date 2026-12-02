@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use serde_json::{json, Value};
 use uuid::Uuid;
 
 use crate::services::downloads::now_ms;
@@ -13,6 +13,18 @@ use mule_core::model::{EpisodeItem, MediaItem};
 
 /// Pausa entre dos peticiones de enriquecimiento externo (en ms) para respetar los límites de tasa.
 const METADATA_ENRICH_THROTTLE_MS: u64 = 80;
+/// Temporada máxima aceptada en numeración compacta de 3 o 4 dígitos (p. ej. `301`, `1005`).
+const MAX_COMPACT_SEASON: u32 = 50;
+/// Episodio máximo aceptado en numeración compacta de 3 o 4 dígitos.
+const MAX_COMPACT_EPISODE: u32 = 50;
+/// Año mínimo considerado como año de lanzamiento para no confundirlo con numeración compacta.
+const MIN_YEAR_GUARD: u32 = 1900;
+/// Año máximo considerado como año de lanzamiento para no confundirlo con numeración compacta.
+const MAX_YEAR_GUARD: u32 = 2050;
+/// Resoluciones de vídeo habituales que no deben interpretarse como temporada/episodio compacto.
+const COMPACT_VIDEO_RESOLUTIONS: &[u32] = &[480, 576, 720, 1080, 2160];
+/// Códecs de vídeo numéricos que no deben interpretarse como temporada/episodio compacto.
+const COMPACT_VIDEO_CODECS: &[u32] = &[264, 265, 266];
 
 fn is_video_file(path: &Path) -> bool {
     path.file_name()
@@ -68,7 +80,9 @@ pub fn extract_season_from_folder(name: &str) -> Option<u32> {
         if let Some(pos) = lower.find(prefix) {
             let rest = &lower[pos + prefix.len()..];
             let trimmed = rest.trim_start_matches([' ', '_', '-']);
-            let end = trimmed.find(|c: char| !c.is_numeric()).unwrap_or(trimmed.len());
+            let end = trimmed
+                .find(|c: char| !c.is_numeric())
+                .unwrap_or(trimmed.len());
             if end > 0 {
                 if let Ok(s) = trimmed[..end].parse::<u32>() {
                     return Some(s);
@@ -98,7 +112,8 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
             }
             if s_end > s_start && (s_end - s_start) <= 4 {
                 let mut e_idx = s_end;
-                if e_idx < n && (chars[e_idx] == '.' || chars[e_idx] == '-' || chars[e_idx] == '_') {
+                if e_idx < n && (chars[e_idx] == '.' || chars[e_idx] == '-' || chars[e_idx] == '_')
+                {
                     e_idx += 1;
                 }
                 if e_idx < n && chars[e_idx] == 'e' {
@@ -159,7 +174,9 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
             if let Some(pos) = lower.find(marker) {
                 let rest = &lower[pos + marker.len()..];
                 let trimmed = rest.trim_start_matches(['.', ' ', '_', '-']);
-                let end = trimmed.find(|c: char| !c.is_numeric()).unwrap_or(trimmed.len());
+                let end = trimmed
+                    .find(|c: char| !c.is_numeric())
+                    .unwrap_or(trimmed.len());
                 if end > 0 {
                     if let Ok(e) = trimmed[..end].parse::<u32>() {
                         return Some((s, e));
@@ -170,6 +187,107 @@ pub fn extract_season_episode(folder_season: Option<u32>, filename: &str) -> Opt
     }
 
     None
+}
+
+/// Extrae `(temporada, episodio)` a partir de numeración compacta de 3 o 4 dígitos
+/// (p. ej. `301`, `404`, `1005`), descartando años, resoluciones y códecs.
+pub fn extract_compact_season_episode(filename: &str) -> Option<(u32, u32)> {
+    let stem = Path::new(filename)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(filename);
+    let chars: Vec<char> = stem.chars().collect();
+    let n = chars.len();
+    let mut i = 0;
+
+    while i < n {
+        if chars[i].is_ascii_digit() {
+            let start = i;
+            while i < n && chars[i].is_ascii_digit() {
+                i += 1;
+            }
+            let len = i - start;
+            let prev_ok = start == 0 || !chars[start - 1].is_alphanumeric();
+            let next_ok = i == n || !chars[i].is_alphanumeric();
+            if (3..=4).contains(&len) && prev_ok && next_ok {
+                let token: String = chars[start..i].iter().collect();
+                if let Ok(val) = token.parse::<u32>() {
+                    if (MIN_YEAR_GUARD..=MAX_YEAR_GUARD).contains(&val)
+                        || COMPACT_VIDEO_RESOLUTIONS.contains(&val)
+                        || COMPACT_VIDEO_CODECS.contains(&val)
+                    {
+                        continue;
+                    }
+                    let season = val / 100;
+                    let episode = val % 100;
+                    if (1..=MAX_COMPACT_SEASON).contains(&season)
+                        && (1..=MAX_COMPACT_EPISODE).contains(&episode)
+                    {
+                        return Some((season, episode));
+                    }
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+
+    None
+}
+
+/// Determina si un nombre de archivo tiene apariencia inequívoca de episodio de serie de TV
+/// para impedir que el respaldo manual de películas lo clasifique o cree como película.
+pub fn looks_like_tv_episode_filename(filename: &str) -> bool {
+    if extract_season_episode(None, filename).is_some() {
+        return true;
+    }
+
+    let stem = Path::new(filename)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(filename)
+        .trim();
+
+    // 1. Empieza por 3 dígitos válidos de temporada/episodio seguidos de separador y texto
+    // (p. ej. "301 Selva Puta Selva [By Macleod].avi").
+    let chars: Vec<char> = stem.chars().collect();
+    if chars.len() > 4
+        && chars[0..3].iter().all(|c| c.is_ascii_digit())
+        && matches!(chars[3], ' ' | '-' | '.' | '_')
+    {
+        let rest_has_text = chars[4..].iter().any(|c| c.is_alphabetic());
+        let prefix: String = chars[0..3].iter().collect();
+        if rest_has_text && extract_compact_season_episode(&prefix).is_some() {
+            return true;
+        }
+    }
+
+    // 2. Contiene marcadores explícitos de episodio o temporada delimitados por palabras.
+    let lower = stem.to_lowercase();
+    for marker in &[
+        "temporada",
+        "season",
+        "episodio",
+        "episode",
+        "capitulo",
+        "cap",
+    ] {
+        if let Some(pos) = lower.find(marker) {
+            let before_ok = pos == 0
+                || !lower[..pos]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|c| c.is_alphanumeric());
+            let after_idx = pos + marker.len();
+            let after_char = lower[after_idx..].chars().next();
+            let after_ok = after_char.is_none_or(|c| !c.is_alphanumeric());
+            if before_ok && after_ok {
+                return true;
+            }
+        }
+    }
+
+    false
 }
 
 struct ScannedMovieFolder {
@@ -215,7 +333,11 @@ fn scan_filesystem_blocking(
                         let fp = f.path();
                         if is_video_file(&fp) {
                             let size = fp.metadata().map(|m| m.len()).unwrap_or(0);
-                            if best_video_file.as_ref().map(|(_, s)| size > *s).unwrap_or(true) {
+                            if best_video_file
+                                .as_ref()
+                                .map(|(_, s)| size > *s)
+                                .unwrap_or(true)
+                            {
                                 best_video_file = Some((fp, size));
                             }
                         }
@@ -261,8 +383,11 @@ fn scan_filesystem_blocking(
                                     if !is_video_file(&ep_path) {
                                         continue;
                                     }
-                                    let ep_filename = ep_entry.file_name().to_string_lossy().to_string();
-                                    if let Some((s_num, ep_num)) = extract_season_episode(folder_season, &ep_filename) {
+                                    let ep_filename =
+                                        ep_entry.file_name().to_string_lossy().to_string();
+                                    if let Some((s_num, ep_num)) =
+                                        extract_season_episode(folder_season, &ep_filename)
+                                    {
                                         episodes.push((
                                             s_num,
                                             ep_num,
@@ -274,7 +399,9 @@ fn scan_filesystem_blocking(
                             }
                         } else if is_video_file(&sub_path) {
                             let ep_filename = sub_entry.file_name().to_string_lossy().to_string();
-                            if let Some((s_num, ep_num)) = extract_season_episode(None, &ep_filename) {
+                            if let Some((s_num, ep_num)) =
+                                extract_season_episode(None, &ep_filename)
+                            {
                                 episodes.push((
                                     s_num,
                                     ep_num,
@@ -313,11 +440,10 @@ impl DiskScanner {
         let series_root_str = series_root.to_string_lossy().to_string();
 
         // 1. Recorrer el NAS / sistema de archivos en un hilo dedicado sin bloquear Tokio
-        let (scanned_movies, scanned_series) = tokio::task::spawn_blocking(move || {
-            scan_filesystem_blocking(movies_root, series_root)
-        })
-        .await
-        .unwrap_or_default();
+        let (scanned_movies, scanned_series) =
+            tokio::task::spawn_blocking(move || scan_filesystem_blocking(movies_root, series_root))
+                .await
+                .unwrap_or_default();
 
         let movies_scanned = scanned_movies.len();
         let mut episodes_scanned = 0usize;
@@ -326,6 +452,8 @@ impl DiskScanner {
         // 2. Sincronización agrupada en la base SQLite (un único bloqueo para el escaneo completo)
         {
             let mut dl_svc = state.downloads.lock().await;
+            let deleted_exclusions =
+                crate::services::media_exclusions::load_deleted_media_exclusions(&dl_svc);
             let db = dl_svc.db_mut();
             let mut all_movies = db.list_media_items(Some("movie"), None).unwrap_or_default();
 
@@ -337,13 +465,31 @@ impl DiskScanner {
                 };
 
                 if existing.is_none() {
+                    let scan_parent = Path::new(&m_scan.file_path_str).parent();
+                    let scan_tokens =
+                        crate::services::scorer::clean_title_tokens(&m_scan.clean_title);
                     existing = all_movies
                         .iter()
                         .find(|m| {
-                            m.title.eq_ignore_ascii_case(&m_scan.clean_title)
-                                || (m_scan.folder_year.is_some()
-                                    && m.year == m_scan.folder_year
-                                    && m.title.to_lowercase().contains(&m_scan.clean_title.to_lowercase()))
+                            let same_folder = m
+                                .file_path
+                                .as_deref()
+                                .and_then(|fp| Path::new(fp).parent())
+                                .is_some_and(|p| Some(p) == scan_parent);
+                            if same_folder {
+                                return true;
+                            }
+                            let year_ok = m_scan.folder_year.is_none()
+                                || m.year.is_none()
+                                || m.year == m_scan.folder_year;
+                            if !year_ok {
+                                return false;
+                            }
+                            if m.title.eq_ignore_ascii_case(&m_scan.clean_title) {
+                                return true;
+                            }
+                            let item_tokens = crate::services::scorer::clean_title_tokens(&m.title);
+                            !scan_tokens.is_empty() && item_tokens == scan_tokens
                         })
                         .cloned();
                 }
@@ -364,6 +510,24 @@ impl DiskScanner {
                     }
                     updated += 1;
                 } else {
+                    let candidate_title = if m_scan.clean_title.is_empty() {
+                        &m_scan.folder_name
+                    } else {
+                        &m_scan.clean_title
+                    };
+                    if crate::services::media_exclusions::is_media_excluded(
+                        &deleted_exclusions,
+                        "movie",
+                        candidate_title,
+                        None,
+                        m_scan.tmdb_id,
+                    ) {
+                        tracing::debug!(
+                            "[DISK_SCANNER] Omitiendo película '{}' excluida tras borrado manual",
+                            candidate_title
+                        );
+                        continue;
+                    }
                     let item = MediaItem {
                         id: Uuid::new_v4().to_string(),
                         tmdb_id: m_scan.tmdb_id,
@@ -386,6 +550,9 @@ impl DiskScanner {
                         root_folder: movies_root_str.clone(),
                         file_path: Some(m_scan.file_path_str),
                         original_release_name: None,
+                        release_date: None,
+                        digital_release_date: None,
+                        release_status: None,
                         download_id: None,
                         created_at: now,
                         updated_at: now,
@@ -412,8 +579,13 @@ impl DiskScanner {
                         .iter()
                         .find(|s| {
                             s.title.eq_ignore_ascii_case(&s_scan.clean_title)
-                                || s.title.to_lowercase().contains(&s_scan.clean_title.to_lowercase())
-                                || s_scan.clean_title.to_lowercase().contains(&s.title.to_lowercase())
+                                || s.title
+                                    .to_lowercase()
+                                    .contains(&s_scan.clean_title.to_lowercase())
+                                || s_scan
+                                    .clean_title
+                                    .to_lowercase()
+                                    .contains(&s.title.to_lowercase())
                         })
                         .cloned();
                 }
@@ -436,6 +608,24 @@ impl DiskScanner {
                     }
                     id
                 } else {
+                    let candidate_title = if s_scan.clean_title.is_empty() {
+                        &s_scan.folder_name
+                    } else {
+                        &s_scan.clean_title
+                    };
+                    if crate::services::media_exclusions::is_media_excluded(
+                        &deleted_exclusions,
+                        "tv",
+                        candidate_title,
+                        s_scan.tvdb_id,
+                        s_scan.tmdb_id,
+                    ) {
+                        tracing::debug!(
+                            "[DISK_SCANNER] Omitiendo serie '{}' excluida tras borrado manual",
+                            candidate_title
+                        );
+                        continue;
+                    }
                     let id = Uuid::new_v4().to_string();
                     let item = MediaItem {
                         id: id.clone(),
@@ -459,6 +649,9 @@ impl DiskScanner {
                         root_folder: series_root_str.clone(),
                         file_path: None,
                         original_release_name: None,
+                        release_date: None,
+                        digital_release_date: None,
+                        release_status: None,
                         download_id: None,
                         created_at: now,
                         updated_at: now,
@@ -469,7 +662,8 @@ impl DiskScanner {
                 };
 
                 if !s_scan.episodes.is_empty() {
-                    let mut existing_episodes = db.get_episodes_for_media(&media_id).unwrap_or_default();
+                    let mut existing_episodes =
+                        db.get_episodes_for_media(&media_id).unwrap_or_default();
                     let mut eps_to_batch: Vec<EpisodeItem> = Vec::new();
                     for (s_num, ep_num, ep_filename, file_path_str) in s_scan.episodes {
                         episodes_scanned += 1;
@@ -510,7 +704,11 @@ impl DiskScanner {
                     let all_completed = !existing_episodes.is_empty()
                         && existing_episodes.iter().all(|e| e.status == "completed");
                     if let Ok(Some(mut current_show)) = db.get_media_item(&media_id) {
-                        let new_status = if all_completed { "completed" } else { "downloading" };
+                        let new_status = if all_completed {
+                            "completed"
+                        } else {
+                            "downloading"
+                        };
                         if current_show.status != new_status {
                             current_show.status = new_status.to_string();
                             current_show.updated_at = now;
@@ -610,7 +808,9 @@ impl DiskScanner {
                     if let Ok(results) = state.media_metadata.search_movies(&item.title).await {
                         let matched = if let Some(y) = item.year {
                             results.into_iter().find(|r| {
-                                r.year.map(|ry| (ry as i64 - y as i64).abs() <= 1).unwrap_or(false)
+                                r.year
+                                    .map(|ry| (ry as i64 - y as i64).abs() <= 1)
+                                    .unwrap_or(false)
                             })
                         } else {
                             results.into_iter().next()
@@ -630,7 +830,9 @@ impl DiskScanner {
                             results.iter().find(|r| r.tmdb_id == Some(tid)).cloned()
                         } else if let Some(y) = item.year {
                             results.into_iter().find(|r| {
-                                r.year.map(|ry| (ry as i64 - y as i64).abs() <= 1).unwrap_or(false)
+                                r.year
+                                    .map(|ry| (ry as i64 - y as i64).abs() <= 1)
+                                    .unwrap_or(false)
                             })
                         } else {
                             results.into_iter().next()
@@ -654,13 +856,19 @@ impl DiskScanner {
                     item.year = meta.year;
                 }
                 let cur_ov = item.overview.as_deref().unwrap_or("").trim();
-                if (cur_ov.is_empty() || crate::services::media_metadata::is_likely_english_text(cur_ov))
-                    && meta.overview.as_deref().is_some_and(|o| !o.trim().is_empty())
+                if (cur_ov.is_empty()
+                    || crate::services::media_metadata::is_likely_english_text(cur_ov))
+                    && meta
+                        .overview
+                        .as_deref()
+                        .is_some_and(|o| !o.trim().is_empty())
                 {
                     item.overview = meta.overview;
                 }
                 if !meta.title.trim().is_empty()
-                    && item.title.eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
+                    && item
+                        .title
+                        .eq_ignore_ascii_case(item.original_title.as_deref().unwrap_or(""))
                     && !meta.title.eq_ignore_ascii_case(&item.title)
                 {
                     item.title = meta.title;
@@ -668,7 +876,13 @@ impl DiskScanner {
                 if item.poster_path.as_deref().unwrap_or("").trim().is_empty() {
                     item.poster_path = meta.poster_url;
                 }
-                if item.backdrop_path.as_deref().unwrap_or("").trim().is_empty() {
+                if item
+                    .backdrop_path
+                    .as_deref()
+                    .unwrap_or("")
+                    .trim()
+                    .is_empty()
+                {
                     item.backdrop_path = meta.backdrop_url;
                 }
                 if item.original_title.is_none() {
@@ -724,7 +938,7 @@ impl DiskScanner {
                                 title: ep_title,
                                 air_date,
                                 status: "wanted".to_string(),
-                                monitored: true,
+                                monitored: item.monitored,
                                 file_path: None,
                                 original_release_name: None,
                                 download_id: None,
@@ -740,7 +954,11 @@ impl DiskScanner {
                     }
 
                     let has_wanted = existing_eps.iter().any(|e| e.status == "wanted");
-                    let new_status = if has_wanted { "downloading" } else { "completed" };
+                    let new_status = if has_wanted {
+                        "downloading"
+                    } else {
+                        "completed"
+                    };
                     if item.status != new_status {
                         item.status = new_status.to_string();
                         let _ = db.insert_media_item(&item);
@@ -749,7 +967,10 @@ impl DiskScanner {
                 enriched_count += 1;
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(METADATA_ENRICH_THROTTLE_MS)).await;
+            tokio::time::sleep(tokio::time::Duration::from_millis(
+                METADATA_ENRICH_THROTTLE_MS,
+            ))
+            .await;
         }
 
         enriched_count
@@ -849,5 +1070,34 @@ mod tests {
         );
         assert_eq!(extract_year("Oddity (2024)"), Some(2024));
         assert_eq!(extract_year("House of the Dragon ()"), None);
+    }
+
+    #[test]
+    fn test_extract_compact_season_episode() {
+        assert_eq!(
+            extract_compact_season_episode("South.Park.401.avi"),
+            Some((4, 1))
+        );
+        assert_eq!(
+            extract_compact_season_episode("301 Selva Puta Selva [By Macleod].avi"),
+            Some((3, 1))
+        );
+        assert_eq!(
+            extract_compact_season_episode("South Park - 404 - Timmy.avi"),
+            Some((4, 4))
+        );
+        assert_eq!(extract_compact_season_episode("300 (2006) 1080p.mkv"), None);
+        assert_eq!(extract_compact_season_episode("Oddity (2024).mkv"), None);
+    }
+
+    #[test]
+    fn test_looks_like_tv_episode_filename() {
+        assert!(looks_like_tv_episode_filename(
+            "305 Jakovasaurio [By Macleod].avi"
+        ));
+        assert!(looks_like_tv_episode_filename("South.Park.S03E05.mkv"));
+        assert!(looks_like_tv_episode_filename("Serie.1x02.Episodio.avi"));
+        assert!(!looks_like_tv_episode_filename("300 (2006).mkv"));
+        assert!(!looks_like_tv_episode_filename("Oddity (2024).mkv"));
     }
 }

@@ -89,7 +89,10 @@ impl IpFilter {
     pub fn clear(&self) {
         let mut w = self.ranges.write().unwrap_or_else(|e| e.into_inner());
         w.clear();
-        self.dynamic_bans.write().unwrap_or_else(|e| e.into_inner()).clear();
+        self.dynamic_bans
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         *self.last_report.write().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
@@ -255,7 +258,12 @@ impl IpFilter {
         }
 
         // 1. Comprobación de la tabla dinámica de baneo automático (anti-DDoS / inundación / penalizaciones)
-        if let Some(st) = self.dynamic_bans.read().unwrap_or_else(|e| e.into_inner()).get(&ip) {
+        if let Some(st) = self
+            .dynamic_bans
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&ip)
+        {
             if let Some(until) = st.banned_until {
                 if Instant::now() < until {
                     self.hits.fetch_add(1, Ordering::Relaxed);
@@ -342,7 +350,11 @@ impl IpFilter {
             enabled: self.is_enabled(),
             range_count: self.len(),
             hits_count: self.hits.load(Ordering::Relaxed),
-            last_import_report: self.last_report.read().unwrap_or_else(|e| e.into_inner()).clone(),
+            last_import_report: self
+                .last_report
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
         }
     }
 }

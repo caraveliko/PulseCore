@@ -47,8 +47,10 @@ pub trait HashAlgo32 {
     /// Calcula el resumen de una hoja (`0x00 || data`).
     fn hash_leaf(data: &[u8]) -> [u8; MERKLE_HASH_LEN];
     /// Calcula el resumen de un nodo interno (`0x01 || left || right`).
-    fn hash_node(left: &[u8; MERKLE_HASH_LEN], right: &[u8; MERKLE_HASH_LEN])
-        -> [u8; MERKLE_HASH_LEN];
+    fn hash_node(
+        left: &[u8; MERKLE_HASH_LEN],
+        right: &[u8; MERKLE_HASH_LEN],
+    ) -> [u8; MERKLE_HASH_LEN];
 }
 
 /// Implementación basada en BLAKE3.
@@ -129,7 +131,8 @@ impl<H: HashAlgo32> MerkleTree32<H> {
         if block_size == 0 {
             return Err(MerkleVerifyError::ZeroBlockSize);
         }
-        let leaves: Vec<[u8; MERKLE_HASH_LEN]> = data.chunks(block_size).map(H::hash_leaf).collect();
+        let leaves: Vec<[u8; MERKLE_HASH_LEN]> =
+            data.chunks(block_size).map(H::hash_leaf).collect();
         Ok(Self::from_leaf_hashes(leaves))
     }
 
@@ -186,7 +189,10 @@ impl<H: HashAlgo32> MerkleTree32<H> {
     }
 
     /// Genera la prueba de inclusión para el bloque `block_index`.
-    pub fn prove_block(&self, block_index: usize) -> Result<MerkleInclusionProof, MerkleVerifyError> {
+    pub fn prove_block(
+        &self,
+        block_index: usize,
+    ) -> Result<MerkleInclusionProof, MerkleVerifyError> {
         if block_index >= self.leaf_count {
             return Err(MerkleVerifyError::IndexOutOfRange {
                 index: block_index,

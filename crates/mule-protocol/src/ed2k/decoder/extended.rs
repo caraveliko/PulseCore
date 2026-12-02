@@ -16,13 +16,13 @@ use super::super::file_identifier::Ed2kFileIdentifier;
 use super::super::limits::Ed2kLimits;
 use super::super::opcodes::{
     OP_AICHFILEHASHREQ, OP_AICHFILEHASHRES, OP_FILESTATUS, OP_MULTIPACKET, OP_MULTIPACKETANSWER,
-    OP_MULTIPACKET_EXT, OP_MULTIPACKET_EXT2, OP_MULTIPACKETANSWER_EXT2, OP_REQFILENAME_ANSWER,
-    OP_REQFILENAME, OP_REQUESTSOURCES, OP_REQUESTSOURCES2, OP_SETREQFILEID_EMULE,
+    OP_MULTIPACKETANSWER_EXT2, OP_MULTIPACKET_EXT, OP_MULTIPACKET_EXT2, OP_REQFILENAME,
+    OP_REQFILENAME_ANSWER, OP_REQUESTSOURCES, OP_REQUESTSOURCES2, OP_SETREQFILEID_EMULE,
 };
 use super::super::packet::{
     expected_mask_bytes, Ed2kAichPartHashSet, Ed2kCaptchaRequest, Ed2kCaptchaResponse,
-    Ed2kChangeSlot, Ed2kFileDesc, Ed2kHashSetAnswer, Ed2kHashSetAnswer2, Ed2kHashSetReq2,
-    Ed2kChatMessage, Ed2kMultiPacketAnswer, Ed2kMultiPacketFileRef, Ed2kMultiPacketRequest,
+    Ed2kChangeSlot, Ed2kChatMessage, Ed2kFileDesc, Ed2kHashSetAnswer, Ed2kHashSetAnswer2,
+    Ed2kHashSetReq2, Ed2kMultiPacketAnswer, Ed2kMultiPacketFileRef, Ed2kMultiPacketRequest,
     Ed2kMultiPacketSubAnswer, Ed2kMultiPacketSubRequest, Ed2kPortTest, Ed2kQueueRank,
     Ed2kQueueRanking, Ed2kRequestExtInfo,
 };
@@ -230,7 +230,7 @@ fn decode_sub_answers(
 /// `extended_requests_version` es la versión negociada del par para
 /// `ExtendedRequestsVersion` (`m_byExtendedRequestsVer` de eMule, intercambiada en
 /// `OP_EMULEINFO`); determina si la subpetición `0x58` porta la
-/// información extendida de estado de partes — véase [`read_optional_ext_info`].
+/// información extendida de estado de partes — véase `read_optional_ext_info`.
 pub fn decode_multipacket_request(
     protocol: u8,
     opcode: u8,
@@ -248,7 +248,10 @@ pub fn decode_multipacket_request(
         OP_MULTIPACKET_EXT => {
             let hash = reader.read_hash("multipacket_ext_hash")?;
             let file_size = reader.read_u64_le("multipacket_ext_size")?;
-            Ed2kMultiPacketFileRef::HashAndSize { file_hash: hash, file_size }
+            Ed2kMultiPacketFileRef::HashAndSize {
+                file_hash: hash,
+                file_size,
+            }
         }
         OP_MULTIPACKET_EXT2 => {
             Ed2kMultiPacketFileRef::Identifier(Ed2kFileIdentifier::read_from(&mut reader, false)?)
@@ -278,9 +281,7 @@ pub fn decode_multipacket_answer(
 ) -> Result<Ed2kMultiPacketAnswer, Ed2kParseError> {
     let mut reader = TagReader::new(payload, 0, protocol, Some(opcode));
     let file = match opcode {
-        OP_MULTIPACKETANSWER => {
-            Ed2kMultiPacketFileRef::Hash(reader.read_hash("mp_answer_hash")?)
-        }
+        OP_MULTIPACKETANSWER => Ed2kMultiPacketFileRef::Hash(reader.read_hash("mp_answer_hash")?),
         OP_MULTIPACKETANSWER_EXT2 => {
             Ed2kMultiPacketFileRef::Identifier(Ed2kFileIdentifier::read_from(&mut reader, false)?)
         }
@@ -322,7 +323,10 @@ pub fn decode_hashset_request2(
             opcode,
             base_offset + reader.pos(),
             "hashset2_trailing",
-            format!("{} trailing bytes after hashset2 request", reader.remaining()),
+            format!(
+                "{} trailing bytes after hashset2 request",
+                reader.remaining()
+            ),
         ));
     }
     let want_md4 = opts & HASHSET2_OPT_MD4 != 0;
@@ -414,7 +418,10 @@ pub fn decode_hashset_answer2(
             opcode,
             base_offset + reader.pos(),
             "hashset2_answer_trailing",
-            format!("{} trailing bytes after hashset2 answer", reader.remaining()),
+            format!(
+                "{} trailing bytes after hashset2 answer",
+                reader.remaining()
+            ),
         ));
     }
 
@@ -534,10 +541,16 @@ pub fn decode_file_desc(
             opcode,
             base_offset + reader.pos(),
             "filedesc_trailing",
-            format!("{} trailing bytes after file description", reader.remaining()),
+            format!(
+                "{} trailing bytes after file description",
+                reader.remaining()
+            ),
         ));
     }
-    Ok(Ed2kFileDesc { rating, description })
+    Ok(Ed2kFileDesc {
+        rating,
+        description,
+    })
 }
 
 /// Decodifica una carga útil `OP_PORTTEST` (`0xFE`): byte de estado único.
@@ -621,7 +634,5 @@ pub fn decode_captcha_response(
             ),
         ));
     }
-    Ok(Ed2kCaptchaResponse {
-        status: payload[0],
-    })
+    Ok(Ed2kCaptchaResponse { status: payload[0] })
 }

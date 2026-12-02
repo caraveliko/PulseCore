@@ -139,7 +139,11 @@ async fn test_notifications_mcp_tools_end_to_end_and_profile_guards() {
         json!({ "channel": "webui" }),
     )
     .await;
-    assert!(!ok_test.is_error, "webui test notification failed: {:?}", ok_test);
+    assert!(
+        !ok_test.is_error,
+        "webui test notification failed: {:?}",
+        ok_test
+    );
 
     let list_res = execute_tool_for(
         ToolProfile::Read,
@@ -161,11 +165,25 @@ async fn test_notifications_mcp_tools_end_to_end_and_profile_guards() {
     assert!(!mark_res.is_error, "mark_read failed: {:?}", mark_res);
 
     // Destructiva bloqueada en Safe, permitida en Full.
-    let blocked_clear =
-        execute_tool_for(ToolProfile::Safe, &client, "emule_clear_notifications", json!({})).await;
+    let blocked_clear = execute_tool_for(
+        ToolProfile::Safe,
+        &client,
+        "emule_clear_notifications",
+        json!({}),
+    )
+    .await;
     assert!(blocked_clear.is_error);
 
-    let ok_clear =
-        execute_tool_for(ToolProfile::Full, &client, "emule_clear_notifications", json!({})).await;
-    assert!(!ok_clear.is_error, "clear_notifications failed: {:?}", ok_clear);
+    let ok_clear = execute_tool_for(
+        ToolProfile::Full,
+        &client,
+        "emule_clear_notifications",
+        json!({}),
+    )
+    .await;
+    assert!(
+        !ok_clear.is_error,
+        "clear_notifications failed: {:?}",
+        ok_clear
+    );
 }

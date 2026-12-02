@@ -20,10 +20,7 @@ const MAX_RESPONSE_FRAMES: usize = 64;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Envía `val` serializado en JSON en el flujo de escritura WS.
-pub async fn send_json(
-    write: &mut (impl SinkExt<Message, Error = WsError> + Unpin),
-    val: Value,
-) {
+pub async fn send_json(write: &mut (impl SinkExt<Message, Error = WsError> + Unpin), val: Value) {
     write
         .send(Message::Text(val.to_string().into()))
         .await
@@ -31,8 +28,8 @@ pub async fn send_json(
 }
 
 /// Lee el flujo WS hasta la respuesta JSON-RPC que contiene `id == expected_id`.
-/// Entra en pánico si no se produce ninguna respuesta en [`MAX_RESPONSE_FRAMES`] tramas
-/// o si una trama supera [`FRAME_TIMEOUT`].
+/// Entra en pánico si no se produce ninguna respuesta en `MAX_RESPONSE_FRAMES` tramas
+/// o si una trama supera `FRAME_TIMEOUT`.
 pub async fn recv_response_by_id(
     read: &mut (impl StreamExt<Item = Result<Message, WsError>> + Unpin),
     expected_id: u64,

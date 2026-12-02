@@ -74,8 +74,8 @@ pub struct FetchUrl {
 
 /// Analiza y valida sintácticamente una URL de obtención externa.
 pub fn parse_fetch_url(raw: &str) -> Result<FetchUrl, FetchPolicyError> {
-    let url = Url::parse(raw.trim())
-        .map_err(|e| FetchPolicyError::InvalidUrl(format!("{raw}: {e}")))?;
+    let url =
+        Url::parse(raw.trim()).map_err(|e| FetchPolicyError::InvalidUrl(format!("{raw}: {e}")))?;
 
     match url.scheme() {
         "http" | "https" => {}
@@ -221,7 +221,10 @@ mod tests {
     #[test]
     fn literal_ip_detected() {
         let t = parse_fetch_url("http://169.254.169.254/latest/meta-data").unwrap();
-        assert_eq!(t.literal_ip, Some(IpAddr::V4(Ipv4Addr::new(169, 254, 169, 254))));
+        assert_eq!(
+            t.literal_ip,
+            Some(IpAddr::V4(Ipv4Addr::new(169, 254, 169, 254)))
+        );
         let v6 = parse_fetch_url("http://[::1]/x").unwrap();
         assert_eq!(v6.literal_ip, Some(IpAddr::V6(Ipv6Addr::LOCALHOST)));
     }

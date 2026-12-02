@@ -60,7 +60,8 @@ pub fn calculate_backoff_for_reason(
 
     let raw = base_ms.saturating_mul(factor).min(max_ms);
     let clamped_jitter = jitter_unit.clamp(0.0, 1.0);
-    let multiplier = (1.0 - BACKOFF_JITTER_FRACTION) + (2.0 * BACKOFF_JITTER_FRACTION * clamped_jitter);
+    let multiplier =
+        (1.0 - BACKOFF_JITTER_FRACTION) + (2.0 * BACKOFF_JITTER_FRACTION * clamped_jitter);
     ((raw as f64) * multiplier).round().max(1_000.0) as i64
 }
 

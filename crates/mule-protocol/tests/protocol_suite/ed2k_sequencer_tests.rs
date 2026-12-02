@@ -832,14 +832,17 @@ fn test_sequencer_least_received_part_selected_first() {
     let seq = Ed2kDownloadSequencer::new(hash, file_size, status).unwrap();
 
     let completed = vec![
-        (0u64, 9_728_000u64),                    // part 0 done
+        (0u64, 9_728_000u64),                     // part 0 done
         (9_728_000u64, 9_728_000 + 4_864_000u64), // part 1 half done
     ];
     let (part, block) = seq
         .plan_next_block_for_peer64("peer", &completed, &[], 0)
         .unwrap()
         .expect("a block must be planned");
-    assert_eq!(part, 2, "least-received part (2) wins over half-done part 1");
+    assert_eq!(
+        part, 2,
+        "least-received part (2) wins over half-done part 1"
+    );
     assert_eq!(block.start, 2 * 9_728_000);
 }
 
@@ -865,10 +868,7 @@ fn test_sequencer_preview_priority_picks_edge_parts() {
     assert_eq!(part, 0, "preview mode: first part requested first");
 
     // Once part 0 is done, the LAST part is next (not part 2).
-    let completed = vec![
-        (0u64, 9_728_000u64),
-        (9_728_000u64, 2 * 9_728_000u64),
-    ];
+    let completed = vec![(0u64, 9_728_000u64), (9_728_000u64, 2 * 9_728_000u64)];
     let (part, block) = seq
         .plan_next_block_for_peer64("peer", &completed, &[], 0)
         .unwrap()
@@ -895,7 +895,10 @@ fn test_sequencer_preview_skips_edge_parts_not_offered_by_peer() {
         .plan_next_block_for_peer64("peer", &[], &[], 0)
         .unwrap()
         .unwrap();
-    assert!(part == 1 || part == 2, "edge parts unavailable → normal selection");
+    assert!(
+        part == 1 || part == 2,
+        "edge parts unavailable → normal selection"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -923,7 +926,14 @@ fn test_endgame_allows_duplicate_block_from_other_peer() {
     // same block — the fastest source wins the last chunk.
     let file_size = ED2K_BLOCK_SIZE as u64;
     let seq = endgame_sequencer(file_size);
-    let in_flight = vec![InFlightBlock::new("peerA".into(), 0, 0, file_size, 0, 30_000)];
+    let in_flight = vec![InFlightBlock::new(
+        "peerA".into(),
+        0,
+        0,
+        file_size,
+        0,
+        30_000,
+    )];
 
     let (part, block) = seq
         .plan_next_block_for_peer64("peerB", &[], &in_flight, 1_000)
@@ -1049,7 +1059,10 @@ fn test_swarm_healing_scarcity_tie_falls_back_to_progress() {
         .plan_next_block_for_peer64("peerA", &completed, &[], 1_000)
         .unwrap()
         .expect("a block must be planned");
-    assert_eq!(res.0, 1, "equal scarcity must fall back to least-received part");
+    assert_eq!(
+        res.0, 1,
+        "equal scarcity must fall back to least-received part"
+    );
 }
 
 #[test]
@@ -1163,7 +1176,14 @@ fn test_plan_next_blocks_endgame_single_duplicate_only() {
     // duplica ese bloque para peerB pero no debe inventar más duplicados.
     let file_size = ED2K_BLOCK_SIZE as u64;
     let seq = endgame_sequencer(file_size);
-    let in_flight = vec![InFlightBlock::new("peerA".into(), 0, 0, file_size, 0, 30_000)];
+    let in_flight = vec![InFlightBlock::new(
+        "peerA".into(),
+        0,
+        0,
+        file_size,
+        0,
+        30_000,
+    )];
     let planned = seq
         .plan_next_blocks_for_peer64("peerB", &[], &in_flight, 1_000, 3)
         .unwrap();
@@ -1172,8 +1192,5 @@ fn test_plan_next_blocks_endgame_single_duplicate_only() {
         1,
         "end-game batching stops after the single duplicate block"
     );
-    assert_eq!(
-        (planned[0].1.start, planned[0].1.end),
-        (0, file_size)
-    );
+    assert_eq!((planned[0].1.start, planned[0].1.end), (0, file_size));
 }

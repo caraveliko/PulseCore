@@ -90,11 +90,9 @@ const KAD_SOURCE_REPUBLISH_INTERVAL: std::time::Duration =
 const KAD_KEYWORD_REPUBLISH_INTERVAL: std::time::Duration =
     std::time::Duration::from_secs(24 * 60 * 60);
 /// Autobúsqueda periódica `NODECOMPLETE` sobre nuestro propio KadID (4 h, eMule).
-const KAD_SELF_LOOKUP_INTERVAL: std::time::Duration =
-    std::time::Duration::from_secs(4 * 60 * 60);
+const KAD_SELF_LOOKUP_INTERVAL: std::time::Duration = std::time::Duration::from_secs(4 * 60 * 60);
 /// Intervalo de revalidación periódica de los contactos más antiguos por cubeta (`OnSmallTimer`).
-const KAD_OLDEST_REVALIDATE_INTERVAL: std::time::Duration =
-    std::time::Duration::from_secs(10 * 60);
+const KAD_OLDEST_REVALIDATE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 /// Cantidad máxima de contactos LRU revalidados por ciclo de mantenimiento.
 const KAD_OLDEST_REVALIDATE_BATCH: usize = 4;
 /// Dispersión aleatoria (*jitter*) máxima añadida a las rondas de republicación periódica (s).
@@ -114,7 +112,9 @@ impl KadService {
         ip_filter: Arc<IpFilter>,
     ) -> Self {
         let local_id = Arc::new(std::sync::RwLock::new(local_id));
-        let routing_table = Arc::new(Mutex::new(KBucketTable::new(*local_id.read().unwrap_or_else(|e| e.into_inner()))));
+        let routing_table = Arc::new(Mutex::new(KBucketTable::new(
+            *local_id.read().unwrap_or_else(|e| e.into_inner()),
+        )));
         let udp = Arc::new(KadUdpService::new(
             Arc::clone(&local_id),
             policy_mgr.clone(),
@@ -151,7 +151,10 @@ impl KadService {
         &self,
         listener: crate::services::inbound_listener::InboundListenerService,
     ) {
-        *self.inbound_listener.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(listener));
+        *self
+            .inbound_listener
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(listener));
     }
 
     /// Inyecta el canal de eventos del daemon — activa la emisión de
@@ -162,13 +165,21 @@ impl KadService {
         event_tx: tokio::sync::broadcast::Sender<String>,
         sequence: Arc<std::sync::atomic::AtomicU64>,
     ) {
-        *self.event_channel.write().unwrap_or_else(|e| e.into_inner()) = Some((event_tx, sequence));
+        *self
+            .event_channel
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Some((event_tx, sequence));
     }
 
     /// Emite un aviso `kad.statusChanged` si el canal está conectado —
     /// no-op en caso contrario (pruebas unitarias, fase de arranque antes de inyección).
     fn emit_status_changed(&self) {
-        if let Some((tx, seq)) = self.event_channel.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if let Some((tx, seq)) = self
+            .event_channel
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
             crate::services::DaemonEvent::KadStatusChanged {
                 sequence: seq.fetch_add(1, std::sync::atomic::Ordering::SeqCst),
             }
@@ -484,7 +495,10 @@ impl KadService {
             return;
         }
         {
-            let mut last = self.last_bootstrap.lock().unwrap_or_else(|e| e.into_inner());
+            let mut last = self
+                .last_bootstrap
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             if last
                 .map(|t| t.elapsed() < PEER_BOOTSTRAP_MIN_INTERVAL)
                 .unwrap_or(false)
@@ -666,10 +680,8 @@ impl KadService {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
             // El primer tick se completa de inmediato; omitirlo para dejar finalizar el bootstrap de inicio
             interval.tick().await;
-            let last_source_publish =
-                Arc::new(std::sync::Mutex::new(None::<std::time::Instant>));
-            let last_keyword_publish =
-                Arc::new(std::sync::Mutex::new(None::<std::time::Instant>));
+            let last_source_publish = Arc::new(std::sync::Mutex::new(None::<std::time::Instant>));
+            let last_keyword_publish = Arc::new(std::sync::Mutex::new(None::<std::time::Instant>));
             let source_jitter_secs = Arc::new(std::sync::atomic::AtomicU64::new(
                 rand::random::<u64>() % KAD_REPUBLISH_JITTER_MAX_SECS,
             ));
@@ -1127,7 +1139,11 @@ impl KadService {
             IpAddr::V4(v4) if !v4.is_unspecified() => Some(v4),
             _ => None,
         });
-        let has_high_id = self.public_ipv4.read().unwrap_or_else(|e| e.into_inner()).is_some();
+        let has_high_id = self
+            .public_ipv4
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some();
         let Some(advertised_ip) = self
             .public_ipv4
             .read()
@@ -1172,7 +1188,11 @@ impl KadService {
         }
 
         let mut success_count = 0;
-        for load in futures_util::future::join_all(futs).await.into_iter().flatten() {
+        for load in futures_util::future::join_all(futs)
+            .await
+            .into_iter()
+            .flatten()
+        {
             if load <= KAD_PUBLISH_MAX_ACCEPTED_LOAD {
                 success_count += 1;
             }

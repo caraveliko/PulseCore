@@ -25,10 +25,10 @@ pub const COMPANION_SUBTITLE_EXTENSIONS: &[&str] =
 
 /// Extensiones peligrosas o no multimedia prohibidas en posición final o intermedia (doble extensión).
 pub const FORBIDDEN_EMBEDDED_EXTENSIONS: &[&str] = &[
-    "exe", "msi", "bat", "cmd", "scr", "pif", "vbs", "vbe", "js", "jse", "wsf", "ps1", "sh",
-    "apk", "dll", "sys", "lnk", "reg", "jar", "app", "dmg", "deb", "rpm", "zip", "rar", "7z",
-    "tar", "gz", "bz2", "xz", "iso", "img", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
-    "html", "htm", "url",
+    "exe", "msi", "bat", "cmd", "scr", "pif", "vbs", "vbe", "js", "jse", "wsf", "ps1", "sh", "apk",
+    "dll", "sys", "lnk", "reg", "jar", "app", "dmg", "deb", "rpm", "zip", "rar", "7z", "tar", "gz",
+    "bz2", "xz", "iso", "img", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "html", "htm",
+    "url",
 ];
 
 /// Tamaño mínimo de cabecera requerido cuando ninguna firma binaria ha coincidido aún.
@@ -170,7 +170,9 @@ pub enum ContentPolicyError {
     #[error("el archivo '{file_name}' carece de extensión de vídeo permitida")]
     MissingExtension { file_name: String },
     /// La extensión final no pertenece a la lista blanca de formatos de vídeo.
-    #[error("extensión '.{extension}' no permitida en '{file_name}': solo se admiten archivos de vídeo")]
+    #[error(
+        "extensión '.{extension}' no permitida en '{file_name}': solo se admiten archivos de vídeo"
+    )]
     DisallowedExtension {
         file_name: String,
         extension: String,
@@ -205,11 +207,7 @@ pub struct TorrentFileSelection {
 /// Extrae el componente final del nombre de archivo ignorando separadores Unix y Windows.
 fn base_filename(file_name: &str) -> &str {
     let trimmed = file_name.trim();
-    trimmed
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(trimmed)
-        .trim()
+    trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed).trim()
 }
 
 /// Devuelve la extensión final normalizada en minúsculas (sin punto), si existe y no está vacía.
@@ -642,7 +640,9 @@ pub fn validate_video_file(
 /// Filtra los archivos de un torrent permitiendo descargar únicamente vídeos válidos y sus subtítulos complementarios.
 ///
 /// Rechaza el torrent completo si no contiene al menos un archivo de vídeo permitido.
-pub fn select_torrent_video_files<'a, I>(files: I) -> Result<TorrentFileSelection, ContentPolicyError>
+pub fn select_torrent_video_files<'a, I>(
+    files: I,
+) -> Result<TorrentFileSelection, ContentPolicyError>
 where
     I: IntoIterator<Item = (usize, &'a str)>,
 {

@@ -178,7 +178,10 @@ impl PeerSessionManager {
     /// Inyecta los limitadores de tasa de política de red compartidos (planificador
     /// global de ancho de banda de descarga para bucles de transferencia de pares).
     pub fn set_rate_limiters(&self, limiters: Arc<mule_network_policy::PolicyRateLimiters>) {
-        *self.rate_limiters.write().unwrap_or_else(|p| p.into_inner()) = Some(limiters);
+        *self
+            .rate_limiters
+            .write()
+            .unwrap_or_else(|p| p.into_inner()) = Some(limiters);
     }
 
     /// Devuelve el seguidor compartido de reputación y puntuación de pares.
@@ -187,7 +190,10 @@ impl PeerSessionManager {
     }
 
     fn rate_limiters(&self) -> Option<Arc<mule_network_policy::PolicyRateLimiters>> {
-        self.rate_limiters.read().unwrap_or_else(|p| p.into_inner()).clone()
+        self.rate_limiters
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// Registra una devolución de llamada LowID pendiente: tras enviar `OP_CALLBACKREQUEST`
@@ -200,7 +206,10 @@ impl PeerSessionManager {
             .unwrap_or_default()
             .as_millis() as i64
             + ttl_ms;
-        let mut map = self.pending_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > expiry - ttl_ms);
         map.insert(lowid, (file_hash, expiry));
     }
@@ -212,7 +221,10 @@ impl PeerSessionManager {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as i64;
-        let mut map = self.pending_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > now);
         map.remove(&lowid).map(|(h, _)| h)
     }
@@ -223,7 +235,10 @@ impl PeerSessionManager {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as i64;
-        let mut map = self.pending_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > now);
         map.contains_key(&lowid)
     }
@@ -242,7 +257,10 @@ impl PeerSessionManager {
             .unwrap_or_default()
             .as_millis() as i64
             + ttl_ms;
-        let mut map = self.pending_kad_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_kad_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > expiry - ttl_ms);
         map.insert(ip, (file_hash, expiry));
     }
@@ -253,7 +271,10 @@ impl PeerSessionManager {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as i64;
-        let mut map = self.pending_kad_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_kad_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > now);
         map.remove(&ip).map(|(h, _)| h)
     }
@@ -264,7 +285,10 @@ impl PeerSessionManager {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as i64;
-        let mut map = self.pending_kad_callbacks.lock().unwrap_or_else(|p| p.into_inner());
+        let mut map = self
+            .pending_kad_callbacks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         map.retain(|_, (_, exp)| *exp > now);
         map.contains_key(&ip)
     }
@@ -281,7 +305,10 @@ impl PeerSessionManager {
     }
 
     fn identity(&self) -> Option<Arc<Mutex<crate::services::IdentityService>>> {
-        self.identity.read().unwrap_or_else(|p| p.into_inner()).clone()
+        self.identity
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     pub fn with_limits(mut self, max_peers_per_download: usize, max_global_peers: usize) -> Self {
@@ -426,10 +453,7 @@ impl PeerSessionManager {
     }
 
     fn addr_matches_ip(addr: &str, ip: &std::net::IpAddr) -> bool {
-        addr.parse::<std::net::SocketAddr>()
-            .ok()
-            .map(|sa| sa.ip())
-            == Some(*ip)
+        addr.parse::<std::net::SocketAddr>().ok().map(|sa| sa.ip()) == Some(*ip)
     }
 
     /// Aplica una posición en cola aprendida mediante `OP_REASKACK` a la
@@ -493,7 +517,8 @@ impl PeerSessionManager {
     /// `UDPReaskFNF` de eMule elimina el cliente de descarga para ese archivo.
     pub async fn apply_udp_file_not_found(&self, ip: &std::net::IpAddr) {
         let mut g = self.inner.lock().await;
-        g.queued_peers.retain(|addr, _| !Self::addr_matches_ip(addr, ip));
+        g.queued_peers
+            .retain(|addr, _| !Self::addr_matches_ip(addr, ip));
         for s in g.sessions.values_mut() {
             let matches = s
                 .snapshot
@@ -598,7 +623,11 @@ impl PeerSessionManager {
         let timeouts = self.timeouts;
         let kad_svc_opt = self.kad_service();
         let identity_opt = self.identity();
-        let sui_stats = self.sui_stats.read().unwrap_or_else(|p| p.into_inner()).clone();
+        let sui_stats = self
+            .sui_stats
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
         let rate_limiters_opt = self.rate_limiters();
         let score_tracker_clone = self.score_tracker();
         let uss_opt = self.uss();
@@ -767,12 +796,12 @@ impl PeerSessionManager {
                                     // o cuando se abra la ventana de reconsulta UDP) en lugar de penalizar con enfriamientos prolongados.
                                     let soft_reask_deadline = now_ms + 180_000; // 3 minutes
                                     let effective_deadline = queued_deadline
-                                        .map(|dl| dl.min(soft_reask_deadline).max(now_ms + QUEUE_LOSS_REDIAL_FLOOR_MS))
+                                        .map(|dl| {
+                                            dl.min(soft_reask_deadline)
+                                                .max(now_ms + QUEUE_LOSS_REDIAL_FLOOR_MS)
+                                        })
                                         .unwrap_or(soft_reask_deadline);
-                                    (
-                                        PeerSourceStatus::Allowed,
-                                        Some(effective_deadline),
-                                    )
+                                    (PeerSourceStatus::Allowed, Some(effective_deadline))
                                 } else {
                                     let cd = calculate_backoff_for_reason(
                                         next_fail_count,
@@ -882,7 +911,11 @@ impl PeerSessionManager {
         let file_hash_str = file_hash.to_string();
         let timeouts = self.timeouts;
         let identity_opt = self.identity();
-        let sui_stats = self.sui_stats.read().unwrap_or_else(|p| p.into_inner()).clone();
+        let sui_stats = self
+            .sui_stats
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
         let rate_limiters_opt = self.rate_limiters();
         let score_tracker_clone = self.score_tracker();
         let uss_opt = self.uss();

@@ -15,11 +15,10 @@ use tracing::info;
 use mule_core::model::PeerFailureReason;
 use mule_protocol::ed2k::{
     Ed2kAichRequest, Ed2kDecoder, Ed2kEncoder, Ed2kFileStatus, Ed2kHashSetReq, Ed2kHashSetReq2,
-    OP_ACCEPTUPLOADREQ,
-    OP_AICHFILEHASHRES, OP_AICH_ANSWER, OP_ANSWERSOURCES, OP_ANSWERSOURCES2, OP_CHANGE_CLIENT_ID,
-    OP_FILEREQANSNOFILE, OP_FILESTATUS, OP_HASHSETANSWER, OP_HASHSETANSWER2, OP_QUEUERANK,
-    OP_QUEUERANKING, OP_REQFILENAME_ANSWER,
-    OP_REQUESTSOURCES, OP_REQUESTSOURCES2, OP_STARTUPLOADREQ, PR_ED2K, PR_EMULE,
+    OP_ACCEPTUPLOADREQ, OP_AICHFILEHASHRES, OP_AICH_ANSWER, OP_ANSWERSOURCES, OP_ANSWERSOURCES2,
+    OP_CHANGE_CLIENT_ID, OP_FILEREQANSNOFILE, OP_FILESTATUS, OP_HASHSETANSWER, OP_HASHSETANSWER2,
+    OP_QUEUERANK, OP_QUEUERANKING, OP_REQFILENAME_ANSWER, OP_REQUESTSOURCES, OP_REQUESTSOURCES2,
+    OP_STARTUPLOADREQ, PR_ED2K, PR_EMULE,
 };
 use mule_protocol::framing::{PacketCodec, RawPacket};
 
@@ -75,7 +74,9 @@ pub(crate) async fn handle_hashset_answer(
                         })
                         .unwrap_or(aich.part_hashes.len());
                     if expected_parts == 0 || aich.part_hashes.len() == expected_parts {
-                        if let Err(e) = dl_svc.store_aich_part_hashes(file_hash_str, &aich.part_hashes) {
+                        if let Err(e) =
+                            dl_svc.store_aich_part_hashes(file_hash_str, &aich.part_hashes)
+                        {
                             tracing::warn!(
                                 "Peer {peer}: failed persisting AICH part hashes for {file_hash_str}: {e}",
                                 peer = log_peer_addr(target_addr)
@@ -96,7 +97,10 @@ pub(crate) async fn handle_hashset_answer(
                     }
                 }
                 match ans2.md4_set {
-                    Some(ans) => store_part_hashes(ans, dl_hash_bytes, file_hash_str, target_addr, downloads).await,
+                    Some(ans) => {
+                        store_part_hashes(ans, dl_hash_bytes, file_hash_str, target_addr, downloads)
+                            .await
+                    }
                     None => true,
                 }
             }
@@ -169,7 +173,11 @@ pub(crate) async fn handle_queue_rank_packet(
         return false;
     };
 
-    tracing::debug!("Queue rank from peer {}: {}", log_peer_addr(target_addr), rank);
+    tracing::debug!(
+        "Queue rank from peer {}: {}",
+        log_peer_addr(target_addr),
+        rank
+    );
     let queue_update = {
         let mut g = inner.lock().await;
         if let Some(session) = g.sessions.get_mut(address_str) {
@@ -563,7 +571,12 @@ pub(crate) async fn query_file_status_and_enter_queue(
     }
     // Inicializa el plazo de repetición de petición desde la puesta en cola (incluso si el socket se cierra
     // antes o durante la espera del estado, para que peer_session conserve queued_deadline).
-    publish_next_reask(inner, address_str, tokio::time::Instant::now() + FILE_REASK_INTERVAL).await;
+    publish_next_reask(
+        inner,
+        address_str,
+        tokio::time::Instant::now() + FILE_REASK_INTERVAL,
+    )
+    .await;
 
     // 5. Esperar OP_FILESTATUS u OP_FILEREQANSNOFILE
     let status_deadline = tokio::time::Instant::now() + timeouts.status_timeout;
@@ -835,7 +848,9 @@ pub(crate) async fn query_file_status_and_enter_queue(
         let dl_svc = downloads.lock().await;
         !dl_svc.get_part_hashes_by_hash(file_hash_str).is_empty()
     };
-    if !hashset_known && (file_part_count > 1 || file_total_bytes > mule_protocol::ed2k::ED2K_PART_SIZE as u64) {
+    if !hashset_known
+        && (file_part_count > 1 || file_total_bytes > mule_protocol::ed2k::ED2K_PART_SIZE as u64)
+    {
         let hs_pkt = if sx_caps.file_identifiers {
             let mut identifier =
                 mule_protocol::ed2k::Ed2kFileIdentifier::new(dl_hash_bytes, file_total_bytes);

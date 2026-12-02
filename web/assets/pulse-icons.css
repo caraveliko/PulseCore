@@ -1,0 +1,103 @@
+/* ==========================================================================
+   Pulse Core — Sistema de Iconos Duotono, Insignias y Micro-animaciones
+   Regla de idioma: todos los comentarios están redactados en español de España.
+   ========================================================================== */
+
+.pc-ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.pc-ico--sm {
+  width: 14px;
+  height: 14px;
+}
+
+.pc-ico--md {
+  width: 17px;
+  height: 17px;
+}
+
+.pc-ico--lg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Micro-animaciones suaves para estados en vivo */
+.pc-anim-spin {
+  animation: pcSpin 2.4s linear infinite;
+}
+
+.pc-anim-pulse-down {
+  animation: pcPulseDown 1.8s ease-in-out infinite;
+}
+
+@keyframes pcSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pcPulseDown {
+  0%, 100% { transform: translateY(-1px); opacity: 0.9; }
+  50% { transform: translateY(1.5px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-anim-spin,
+  .pc-anim-pulse-down {
+    animation: none !important;
+  }
+}
+
+/* Insignias vectoriales estilo streaming (sustituyen emojis y etiquetas planas) */
+.pc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  background: var(--card-sub);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pc-chip--es {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.36);
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.14), rgba(245, 158, 11, 0.14));
+}
+
+.pc-chip--4k {
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.36);
+  background: rgba(192, 132, 252, 0.12);
+}
+
+.pc-chip--hd {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.36);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.pc-chip--proto {
+  color: var(--primary);
+  border-color: rgba(var(--primary-rgb), 0.36);
+  background: rgba(var(--primary-rgb), 0.12);
+}
+
+.pc-empty-mini-img {
+  width: 84px;
+  height: 70px;
+  margin: 0 auto 8px auto;
+  display: block;
+  opacity: 0.92;
+}

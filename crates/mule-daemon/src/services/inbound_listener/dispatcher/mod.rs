@@ -18,19 +18,17 @@ use mule_crypto::legacy_sui::{
 use mule_protocol::ed2k::limits::Ed2kLimits;
 use mule_protocol::ed2k::{
     Ed2kAichAnswer, Ed2kAichFileHashRes, Ed2kAichPartHashSet, Ed2kAichRecovery, Ed2kDecoder,
-    Ed2kEncoder,
-    Ed2kFileIdentifier, Ed2kFileStatus, Ed2kHashSetAnswer, Ed2kHashSetAnswer2, Ed2kMessage,
-    Ed2kMultiPacketAnswer, Ed2kMultiPacketSubAnswer, Ed2kMultiPacketSubRequest, Ed2kPublicKey,
-    Ed2kRequestSources,
-    Ed2kSecIdentState, Ed2kSendingPart, Ed2kSignature, PartAvailabilityMask, OP_ACCEPTUPLOADREQ,
-    OP_AICHFILEHASHREQ, OP_AICH_REQUEST, OP_CANCELTRANSFER, OP_CHANGE_CLIENT_ID, OP_COMPRESSEDPART,
-    OP_COMPRESSEDPART_I64, OP_EMULE_INFO, OP_EMULE_INFO_ANSWER, OP_END_OF_DOWNLOAD,
-    OP_FILEREQANSNOFILE, OP_FILESTATUS, OP_FWCHECKUDPREQ, OP_HASHSETREQUEST, OP_HASHSETREQUEST2,
-    OP_MULTIPACKET,
-    OP_MULTIPACKET_EXT, OP_MULTIPACKET_EXT2, OP_OUTOFPARTS, OP_PUBLICIP_ANSWER, OP_PUBLICIP_REQ,
-    OP_PUBLICKEY, OP_QUEUERANKING, OP_REQFILENAME, OP_REQFILENAME_ANSWER, OP_REQUESTPARTS,
-    OP_REQUESTPARTS_EMULE, OP_REQUESTPARTS_I64, OP_REQUESTSOURCES, OP_REQUESTSOURCES2,
-    OP_SECIDENTSTATE, OP_SETREQFILEID_EMULE, OP_SIGNATURE, OP_STARTUPLOADREQ, PR_ED2K, PR_EMULE,
+    Ed2kEncoder, Ed2kFileIdentifier, Ed2kFileStatus, Ed2kHashSetAnswer, Ed2kHashSetAnswer2,
+    Ed2kMessage, Ed2kMultiPacketAnswer, Ed2kMultiPacketSubAnswer, Ed2kMultiPacketSubRequest,
+    Ed2kPublicKey, Ed2kRequestSources, Ed2kSecIdentState, Ed2kSendingPart, Ed2kSignature,
+    PartAvailabilityMask, OP_ACCEPTUPLOADREQ, OP_AICHFILEHASHREQ, OP_AICH_REQUEST,
+    OP_CANCELTRANSFER, OP_CHANGE_CLIENT_ID, OP_COMPRESSEDPART, OP_COMPRESSEDPART_I64,
+    OP_EMULE_INFO, OP_EMULE_INFO_ANSWER, OP_END_OF_DOWNLOAD, OP_FILEREQANSNOFILE, OP_FILESTATUS,
+    OP_FWCHECKUDPREQ, OP_HASHSETREQUEST, OP_HASHSETREQUEST2, OP_MULTIPACKET, OP_MULTIPACKET_EXT,
+    OP_MULTIPACKET_EXT2, OP_OUTOFPARTS, OP_PUBLICIP_ANSWER, OP_PUBLICIP_REQ, OP_PUBLICKEY,
+    OP_QUEUERANKING, OP_REQFILENAME, OP_REQFILENAME_ANSWER, OP_REQUESTPARTS, OP_REQUESTPARTS_EMULE,
+    OP_REQUESTPARTS_I64, OP_REQUESTSOURCES, OP_REQUESTSOURCES2, OP_SECIDENTSTATE,
+    OP_SETREQFILEID_EMULE, OP_SIGNATURE, OP_STARTUPLOADREQ, PR_ED2K, PR_EMULE,
 };
 use mule_protocol::framing::PacketCodec;
 
@@ -122,7 +120,13 @@ impl InboundListenerService {
             );
         }
         if let Some(uh) = peer_user_hash {
-            if (peer_sec_ident & 0x03) != 0 && self.sui_pubkey_der.read().unwrap_or_else(|p| p.into_inner()).is_some() {
+            if (peer_sec_ident & 0x03) != 0
+                && self
+                    .sui_pubkey_der
+                    .read()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .is_some()
+            {
                 let uh_hex = hex::encode(uh);
                 let cached = {
                     let dl_svc = self.downloads.lock().await;
@@ -135,7 +139,11 @@ impl InboundListenerService {
                         remote_pubkey_der = Some(cached_der);
                         let challenge_val: u32 = {
                             let c: u32 = rand::random();
-                            if c == 0 { 1 } else { c }
+                            if c == 0 {
+                                1
+                            } else {
+                                c
+                            }
                         };
                         active_challenge = Some(challenge_val);
                         let sec_state = Ed2kSecIdentState {
@@ -187,7 +195,12 @@ impl InboundListenerService {
         // el par está en línea — y su conexión de retorno será
         // adoptada vía `pending_kad_callbacks`.
         if let Some(ip) = peer_ip {
-            let mgr = { self.peer_session.read().unwrap_or_else(|p| p.into_inner()).clone() };
+            let mgr = {
+                self.peer_session
+                    .read()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone()
+            };
             if let Some(mgr) = mgr {
                 if let Some(pending) = mgr.take_reask_pending(ip).await {
                     if let Some(udp_port) = peer_udp_port {
@@ -198,7 +211,12 @@ impl InboundListenerService {
                             | ((self.obfuscation_required.load(Relaxed) as u8) << 2);
                         let our_hash = *self.user_hash.read().unwrap_or_else(|p| p.into_inner());
                         let our_tcp = self.listen_addr.lock().await.map(|a| a.port()).unwrap_or(0);
-                        let client_udp = { self.client_udp.read().unwrap_or_else(|p| p.into_inner()).clone() };
+                        let client_udp = {
+                            self.client_udp
+                                .read()
+                                .unwrap_or_else(|p| p.into_inner())
+                                .clone()
+                        };
                         if let Some(client_udp) = client_udp {
                             if client_udp
                                 .send_direct_callback_req(
@@ -2038,5 +2056,4 @@ impl InboundListenerService {
         // libera pero la entrada espera `MAX_PURGEQUEUETIME` o una reconexión.
         self.upload_manager.mark_disconnected(&client_key).await;
     }
-
 }

@@ -8,8 +8,8 @@ use bytes::Bytes;
 use crate::ed2k::error::{Ed2kErrorKind, Ed2kParseError};
 use crate::ed2k::opcodes::{OP_REQUESTPARTS, OP_REQUESTPARTS_EMULE};
 use crate::ed2k::packet::{
-    Ed2kBlockRange, Ed2kBlockRange64, Ed2kCompressedPart, Ed2kCompressedPartI64, Ed2kHashSetAnswer, Ed2kHashSetReq,
-    Ed2kRequestParts, Ed2kRequestPartsI64, Ed2kSendingPart, Ed2kSendingPartI64,
+    Ed2kBlockRange, Ed2kBlockRange64, Ed2kCompressedPart, Ed2kCompressedPartI64, Ed2kHashSetAnswer,
+    Ed2kHashSetReq, Ed2kRequestParts, Ed2kRequestPartsI64, Ed2kSendingPart, Ed2kSendingPartI64,
 };
 use crate::ed2k::profile::Ed2kCompatibilityProfile;
 
@@ -115,7 +115,9 @@ pub fn decode_request_parts_with_profile(
     base_offset: usize,
 ) -> Result<Ed2kRequestParts, Ed2kParseError> {
     match profile {
-        Ed2kCompatibilityProfile::Emule072a | Ed2kCompatibilityProfile::Emule050a | Ed2kCompatibilityProfile::Amule233 => {
+        Ed2kCompatibilityProfile::Emule072a
+        | Ed2kCompatibilityProfile::Emule050a
+        | Ed2kCompatibilityProfile::Amule233 => {
             if opcode == OP_REQUESTPARTS {
                 return Err(Ed2kParseError::new(
                     protocol,

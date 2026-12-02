@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach" & Antigravity
 
-//! Motor BitTorrent integrado acotado, gobernado por política de red, `ipfilter`, uTP y Dual-Stack.
+//! Motor BitTorrent acotado exclusivamente a la descarga de enlaces `magnet:`, gobernado por política de red, `ipfilter`, uTP y Dual-Stack (sin seeding tras completar).
 
 pub mod blocklist;
 pub mod config;
@@ -17,10 +17,9 @@ use librqbit::{
     SessionOptions, SessionPersistenceConfig,
 };
 use mule_network_policy::content_policy::{
-    HEADER_INSPECT_BYTES, HEADER_INSPECT_MIN_BYTES, select_torrent_video_files,
-    validate_video_header,
+    select_torrent_video_files, validate_video_header, HEADER_INSPECT_BYTES,
+    HEADER_INSPECT_MIN_BYTES,
 };
-use mule_network_policy::validator::validate_connect_address;
 use mule_network_policy::{NetworkPolicyManager, NetworkState};
 use serde::{Deserialize, Serialize};
 
@@ -43,6 +42,8 @@ const VIDEO_HEADER_WATCHDOG_MAX_CHECKS: usize = 1800;
 
 /// Prefijo máximo comprobado para distinguir un archivo disperso preasignado (todo ceros) de datos reales.
 const SPARSE_ZERO_PREFIX_BYTES: usize = 64;
+/// Tiempo máximo de espera al resolver metadatos `list_only` antes de añadir un magnet (25 s).
+const TORRENT_METADATA_RESOLVE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
 
 /// Objetivo de vigilancia de cabecera para un archivo de vídeo dentro de un torrent.
 #[derive(Clone)]
@@ -112,11 +113,17 @@ fn spawn_video_header_watchdog(
                 _ = tokio::time::sleep(VIDEO_HEADER_WATCHDOG_POLL_INTERVAL) => {}
             }
 
-            if session.get(TorrentIdOrHash::Id(id)).is_none() || pending.is_empty() {
+            if session.get(TorrentIdOrHash::Id(id)).is_none() {
                 return;
             }
 
             let stats = handle.stats();
+            if stats.finished && pending.is_empty() {
+                // Sin seeding tras completar la descarga del magnet.
+                let _ = session.pause(&handle).await;
+                return;
+            }
+
             let mut next_pending = Vec::with_capacity(pending.len());
 
             for target in pending {
@@ -185,7 +192,9 @@ fn spawn_video_header_watchdog(
             }
 
             pending = next_pending;
-            if pending.is_empty() {
+            if stats.finished && pending.is_empty() {
+                // Sin seeding tras completar la descarga del magnet.
+                let _ = session.pause(&handle).await;
                 return;
             }
         }
@@ -435,9 +444,10 @@ impl TorrentEngine {
                             persistence_folder.as_deref(),
                             rqbit_cancel,
                         );
-                        let s = Session::new_with_opts(cfg.default_output_dir.clone(), fallback_opts)
-                            .await
-                            .map_err(|e| TorrentError::Session(e.to_string()))?;
+                        let s =
+                            Session::new_with_opts(cfg.default_output_dir.clone(), fallback_opts)
+                                .await
+                                .map_err(|e| TorrentError::Session(e.to_string()))?;
                         (s, false, cfg.fastresume, cfg.enable_utp, cfg.enable_upnp)
                     }
                     Err(e) => return Err(TorrentError::Session(e.to_string())),
@@ -476,12 +486,7 @@ impl TorrentEngine {
                     .collect()
             });
         for (id, handle, video_indices) in resumed_watchdogs {
-            spawn_video_header_watchdog(
-                Arc::clone(&session),
-                id,
-                handle,
-                video_indices,
-            );
+            spawn_video_header_watchdog(Arc::clone(&session), id, handle, video_indices);
         }
 
         Ok(Self {
@@ -523,68 +528,18 @@ impl TorrentEngine {
 
     async fn validate_torrent_url(&self, raw_url: &str) -> Result<(), TorrentError> {
         self.ensure_policy_active()?;
-        let Some(policy) = &self.policy else {
-            return Ok(());
-        };
         let parsed = url::Url::parse(raw_url)
             .map_err(|e| TorrentError::SsrfRejected(format!("URI inválida '{raw_url}': {e}")))?;
 
         match parsed.scheme() {
             "magnet" => Ok(()),
-            "http" | "https" => Self::validate_http_url_against_policy(&parsed, policy).await,
             other => Err(TorrentError::SsrfRejected(format!(
-                "esquema URI no permitido '{other}' (solo magnet/http/https)"
+                "esquema URI no permitido '{other}' (solo se admiten enlaces magnet:)"
             ))),
         }
     }
 
-    async fn validate_http_url_against_policy(
-        parsed: &url::Url,
-        policy: &NetworkPolicyManager,
-    ) -> Result<(), TorrentError> {
-        let host = parsed
-            .host_str()
-            .ok_or_else(|| TorrentError::SsrfRejected("la URL carece de host".to_string()))?;
-        let trimmed = host.trim_start_matches('[').trim_end_matches(']');
-        let port = parsed.port_or_known_default().unwrap_or(80);
-        let profile = policy.profile();
-
-        let addrs: Vec<SocketAddr> = if let Ok(ip) = trimmed.parse::<IpAddr>() {
-            vec![SocketAddr::new(ip, port)]
-        } else {
-            if profile.is_loopback_only() && !trimmed.eq_ignore_ascii_case("localhost") {
-                return Err(TorrentError::SsrfRejected(format!(
-                    "host remoto '{host}' prohibido en perfil aislado loopback"
-                )));
-            }
-            let resolved: Vec<SocketAddr> = tokio::net::lookup_host((trimmed, port))
-                .await
-                .map_err(|e| {
-                    TorrentError::SsrfRejected(format!("error resolviendo DNS para '{host}': {e}"))
-                })?
-                .collect();
-            if resolved.is_empty() {
-                return Err(TorrentError::SsrfRejected(format!(
-                    "resolución DNS vacía para '{host}'"
-                )));
-            }
-            resolved
-        };
-
-        for addr in addrs {
-            validate_connect_address(&addr, profile)
-                .map_err(|v| TorrentError::SsrfRejected(v.to_string()))?;
-            if let Some(rule) = policy.ip_filter().check_ip(addr.ip()) {
-                return Err(TorrentError::SsrfRejected(format!(
-                    "IP {addr} bloqueada por ipfilter ({})",
-                    rule.description
-                )));
-            }
-        }
-        Ok(())
-    }
-
-    /// Añade un torrent por URL (`magnet:`, `http://` o `https://`), validando antes la política anti-SSRF.
+    /// Añade una descarga desde un enlace `magnet:`, validando la política de red.
     pub async fn add_url(
         &self,
         url: &str,
@@ -597,8 +552,9 @@ impl TorrentEngine {
             .await
     }
 
-    /// Añade un torrent desde los bytes de un archivo `.torrent`.
-    pub async fn add_bytes(
+    /// Añade un torrent desde los bytes de un archivo `.torrent` (exclusivo para pruebas sin conexión).
+    #[cfg(test)]
+    async fn add_bytes_for_test(
         &self,
         bytes: Vec<u8>,
         output_folder: Option<PathBuf>,
@@ -631,7 +587,17 @@ impl TorrentEngine {
             peer_limit: Some(self.peer_limit),
             ..Default::default()
         };
-        let list_only = match self.session.add_torrent(add_torrent, Some(list_opts)).await? {
+        let list_only = match tokio::time::timeout(
+            TORRENT_METADATA_RESOLVE_TIMEOUT,
+            self.session.add_torrent(add_torrent, Some(list_opts)),
+        )
+        .await
+        .map_err(|_| {
+            Box::new(TorrentError::Session(format!(
+                "tiempo de espera agotado ({} s) resolviendo metadatos del torrent",
+                TORRENT_METADATA_RESOLVE_TIMEOUT.as_secs()
+            )))
+        })?? {
             AddTorrentResponse::ListOnly(resp) => resp,
             _ => {
                 return Err(Box::new(TorrentError::Session(
@@ -880,10 +846,7 @@ mod tests {
         let mut buf = Vec::new();
         buf.extend_from_slice(b"d8:announce25:http://127.0.0.1/announce4:infod5:filesl");
         for (name, len) in files {
-            let entry = format!(
-                "d6:lengthi{len}e4:pathl{}:{name}ee",
-                name.len()
-            );
+            let entry = format!("d6:lengthi{len}e4:pathl{}:{name}ee", name.len());
             buf.extend_from_slice(entry.as_bytes());
         }
         let trailer = format!(
@@ -909,16 +872,13 @@ mod tests {
             .unwrap();
 
         let err = engine
-            .add_bytes(single_file_torrent_bytes("malware.exe", 2048), None, None)
+            .add_bytes_for_test(single_file_torrent_bytes("malware.exe", 2048), None, None)
             .await
             .expect_err("el torrent con único archivo .exe debe rechazarse");
-        assert!(
-            err.to_string().contains("vídeo"),
-            "error inesperado: {err}"
-        );
+        assert!(err.to_string().contains("vídeo"), "error inesperado: {err}");
 
         let err_multi = engine
-            .add_bytes(
+            .add_bytes_for_test(
                 multi_file_torrent_bytes(
                     "ReleasePack",
                     &[("readme.txt", 128), ("setup.msi", 4096)],
@@ -952,7 +912,7 @@ mod tests {
             ],
         );
         let snap = engine
-            .add_bytes(torrent, None, Some("movies".to_string()))
+            .add_bytes_for_test(torrent, None, Some("movies".to_string()))
             .await
             .expect("un torrent con vídeo y subtítulo debe admitirse");
 
@@ -971,7 +931,7 @@ mod tests {
             .unwrap();
 
         let snap = engine
-            .add_bytes(
+            .add_bytes_for_test(
                 single_file_torrent_bytes("spoofed_movie.mkv", 1024),
                 None,
                 None,
@@ -1018,7 +978,7 @@ mod tests {
         assert!(engine.list().is_empty());
 
         let snap = engine
-            .add_bytes(sample_torrent_bytes(), None, Some("movies".to_string()))
+            .add_bytes_for_test(sample_torrent_bytes(), None, Some("movies".to_string()))
             .await
             .expect("valid bencoded torrent should be added");
 
@@ -1043,7 +1003,9 @@ mod tests {
         let engine = TorrentEngine::new_offline(dir.path().to_path_buf())
             .await
             .unwrap();
-        let err = engine.add_bytes(b"not-valid-bencode".to_vec(), None, None).await;
+        let err = engine
+            .add_bytes_for_test(b"not-valid-bencode".to_vec(), None, None)
+            .await;
         assert!(err.is_err());
     }
 
@@ -1076,24 +1038,25 @@ mod tests {
 
         // Activar interruptor de corte bloquea nuevas operaciones.
         policy.disconnect_all();
-        let err = engine.add_bytes(sample_torrent_bytes(), None, None).await;
+        let err = engine
+            .add_bytes_for_test(sample_torrent_bytes(), None, None)
+            .await;
         assert!(err.is_err());
     }
 
     #[tokio::test]
-    async fn test_add_url_enforces_ssrf_and_network_policy() {
+    async fn test_add_url_rejects_non_magnet_urls_and_enforces_kill_switch() {
         let dir = tempfile::tempdir().unwrap();
         let dl_dir = dir.path().join("dl");
         let data_dir = dir.path().join("data");
         std::fs::create_dir_all(&dl_dir).unwrap();
 
-        // Bajo perfil LocalLab se bloquean URLs HTTP no-loopback.
         let lab_policy = Arc::new(NetworkPolicyManager::new(
             NetworkProfile::LocalLab,
             ResourceBudgets::default(),
         ));
         let engine = TorrentEngine::new_with_policy(
-            lab_policy,
+            Arc::clone(&lab_policy),
             TorrentPolicyConfig::new(dl_dir.clone(), data_dir.clone()),
         )
         .await
@@ -1102,40 +1065,28 @@ mod tests {
         for bad in [
             "http://169.254.169.254/latest.torrent",
             "http://192.168.1.1/file.torrent",
-            "http://example.com/linux.torrent",
+            "https://example.com/linux.torrent",
+            "ftp://example.com/file.torrent",
         ] {
             let err = engine.add_url(bad, None, None).await;
-            assert!(err.is_err(), "debe rechazarse {bad} en LocalLab");
-        }
-
-        // Validación anti-SSRF bajo perfil público sin arrancar tráfico DHT saliente.
-        let pub_policy = NetworkPolicyManager::new(
-            NetworkProfile::PublicEd2kKadPreview,
-            ResourceBudgets::default(),
-        );
-        pub_policy
-            .ip_filter()
-            .load_from_str("8.8.4.4 - 8.8.4.4 , 0 , BlockedPublic\n")
-            .unwrap();
-        for bad_ssrf in [
-            "http://169.254.169.254/a.torrent",
-            "http://10.0.0.1/a.torrent",
-            "http://127.0.0.1/a.torrent",
-            "http://8.8.4.4/a.torrent",
-        ] {
-            let parsed = url::Url::parse(bad_ssrf).unwrap();
             assert!(
-                TorrentEngine::validate_http_url_against_policy(&parsed, &pub_policy)
-                    .await
-                    .is_err(),
-                "SSRF o ipfilter en perfil público debía rechazar {bad_ssrf}"
+                err.is_err(),
+                "debe rechazarse {bad} (solo se admite magnet:)"
             );
         }
-        let ok_public = url::Url::parse("https://8.8.8.8/ubuntu.torrent").unwrap();
+
+        // Con interruptor de corte activo, incluso un enlace magnet: debe rechazarse.
+        lab_policy.disconnect_all();
+        let err = engine
+            .add_url(
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567",
+                None,
+                None,
+            )
+            .await;
         assert!(
-            TorrentEngine::validate_http_url_against_policy(&ok_public, &pub_policy)
-                .await
-                .is_ok()
+            err.is_err(),
+            "debe rechazarse magnet: con interruptor de corte"
         );
     }
 

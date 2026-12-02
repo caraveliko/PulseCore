@@ -302,7 +302,11 @@ pub async fn handle_servers_search(
     let mut query = mule_protocol::ed2k::SearchQuery::new(term);
     query.min_size = params["minSize"].as_u64();
     query.max_size = params["maxSize"].as_u64();
-    if let Some(ext) = params["extension"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(ext) = params["extension"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         if !mule_network_policy::content_policy::is_allowed_video_extension(ext) {
             return Err(JsonRpcError::invalid_params(&format!(
                 "Extensión '.{}' no permitida en búsqueda: Pulse Core solo permite archivos de vídeo",

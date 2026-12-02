@@ -138,8 +138,7 @@ async fn handle_client(
                 let resp = engine.serve_block(&file_hash, start_offset, length);
                 send_msg(&mut socket, &codec, &resp).await?;
                 blocks_served += 1;
-                if max_blocks_per_conn.is_some_and(|limit| blocks_served >= limit)
-                    && !goodbye_sent
+                if max_blocks_per_conn.is_some_and(|limit| blocks_served >= limit) && !goodbye_sent
                 {
                     let _ = send_msg(
                         &mut socket,
@@ -162,5 +161,3 @@ async fn handle_client(
 
     Ok(())
 }
-
-

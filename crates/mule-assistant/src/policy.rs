@@ -7,7 +7,7 @@
 //! Tres filtros acumulativos, verificados de nuevo justo antes de cada
 //! ejecución — las capacidades o la conexión pueden cambiar durante una
 //! sesión:
-//! 1. [`TOOL_ALLOWLIST`]: subconjunto seleccionado presentado al modelo
+//! 1. `TOOL_ALLOWLIST`: subconjunto seleccionado presentado al modelo
 //!    (límite estático — la fiabilidad del tool calling de un modelo local
 //!    se mide, no se da por supuesta como universal);
 //! 2. [`ToolProfile`]: límite de riesgo (`mule-mcp::tools::policy`);
@@ -191,7 +191,7 @@ pub fn check_call(
 }
 
 /// Verdadero si la herramienta exige confirmación del usuario antes de la ejecución:
-/// miembros explícitos de [`CONFIRM_REQUIRED`] más cualquier destructiva
+/// miembros explícitos de `CONFIRM_REQUIRED` más cualquier destructiva
 /// (último bastión en el asistente; el daemon sigue siendo la autoridad).
 pub fn requires_confirmation(tool_name: &str) -> bool {
     CONFIRM_REQUIRED.contains(&tool_name) || classify(tool_name) == Some(ToolRisk::Destructive)

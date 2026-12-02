@@ -11,13 +11,13 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 #[cfg(feature = "ed2k-loopback")]
-use mule_protocol::ed2k::Ed2kPeerInfo;
-#[cfg(feature = "ed2k-loopback")]
 use mule_protocol::ed2k::tags::{
     Ed2kTag, TagName, TagValue, TAG_SPECIAL_NAME, TAG_SPECIAL_VERSION,
 };
 #[cfg(feature = "ed2k-loopback")]
 use mule_protocol::ed2k::Ed2kLoopbackClient;
+#[cfg(feature = "ed2k-loopback")]
+use mule_protocol::ed2k::Ed2kPeerInfo;
 
 /// Hash de usuario determinista compartido por los handshakes de prueba.
 #[cfg(feature = "ed2k-loopback")]

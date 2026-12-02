@@ -3,7 +3,22 @@
 Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [0.4.10-beta.2] - 2026-12-02
+
+- **Interfaz Web responsiva, vista móvil y Auto-Grab (`web`)**:
+  - Rediseño minimalista responsive con barra lateral colapsable, navegación móvil inferior e iconos SVG unificados (`pulse-icons.svg`).
+  - Rediseño del panel de Auto-Grab como *Live Pill* compacta con *drawer* lateral.
+  - Alineación de la píldora de estado (`#smart-status-pill`) en barra lateral colapsada (`44px` con espaciado `↓ 0` / `↑ 0`) y ajuste fluido de tarjetas y cuadrículas en smartphone (`minmax(min(100%, ...), 1fr)` y `minmax(0, 1fr)`) para evitar recortes horizontales.
+- **Organizador multimedia y daemon (`mule-daemon`)**:
+  - Autoidentificación de series nuevas en descargas manuales dentro del organizador.
+  - Corrección de `clippy::needless_bool` en Windows para `is_transient_accept_error`.
+- **Eliminación de red P2P de torrent y motor híbrido (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-mcp`, `web`)**:
+  - Eliminación del motor híbrido (`services/hybrid`, `rpc/handlers/hybrid.rs`, `hybrid_index.rs`, `dht_crawler`, `hybrid_io.rs`, `emule_hybrid_status` y `#tab-hybrid` en WebUI).
+  - Simplificación de `mule-torrent` para conservar exclusivamente la descarga de enlaces `magnet:` (rechazo de `.torrent` y pausa automática al completar para evitar *seeding*).
+- **Refactorización estructural y calidad de código (`mule-daemon`, `mule-protocol`, `mule-assistant`, `mule-test-support`)**:
+  - División de `services/organizer.rs` (2 343 líneas) en submódulos cohesivos (`naming.rs`, `fs_ops.rs`, `nfo.rs`, `service.rs`, `tests.rs`) y de `rpc/handlers/settings/mod.rs` (1 652 líneas) en `get.rs`, `set.rs` y `ports.rs`.
+  - Migración de errores `String` a tipos con `thiserror` en `hole_punch.rs` (`HolePunchError`) y `subtitles/srt.rs` (`SrtError`).
+  - Estandarización de formato con `cargo fmt --all` y corrección de todos los avisos `rustdoc` (`RUSTDOCFLAGS="-D warnings" cargo doc`).
 
 ## [0.4.6] - 2026-11-22
 

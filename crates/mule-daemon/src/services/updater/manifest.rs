@@ -3,8 +3,8 @@
 
 //! Estructuras y utilidades de análisis del manifiesto de actualización de eMuleRust.
 
-use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 use super::error::UpdaterError;
 
@@ -30,7 +30,10 @@ pub struct UpdateManifest {
     /// Cadena de versión de la publicación (p. ej. "0.3.1").
     pub version: String,
     /// Versión mínima requerida para soportar actualización directa sin migración forzada.
-    #[serde(rename = "minSupportedVersion", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "minSupportedVersion",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub min_supported_version: Option<String>,
     /// Fecha de publicación en formato ISO 8601 UTC.
     #[serde(rename = "releaseDate")]

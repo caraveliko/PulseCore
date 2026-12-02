@@ -69,7 +69,8 @@ pub(crate) async fn connect_happy_eyeballs(
 
     let mut set = JoinSet::new();
     let mut next_idx = 0usize;
-    let spawn_attempt = |set: &mut JoinSet<Result<(TcpStream, SocketAddr), String>>, addr: SocketAddr| {
+    let spawn_attempt = |set: &mut JoinSet<Result<(TcpStream, SocketAddr), String>>,
+                         addr: SocketAddr| {
         set.spawn(async move {
             match tokio::time::timeout(connect_timeout, TcpStream::connect(addr)).await {
                 Ok(Ok(s)) => Ok((s, addr)),
@@ -197,13 +198,10 @@ mod tests {
         });
 
         let token = CancellationToken::new();
-        let (_stream, winner) = connect_happy_eyeballs(
-            &[dead_v6_addr, v4_addr],
-            Duration::from_secs(2),
-            &token,
-        )
-        .await
-        .unwrap();
+        let (_stream, winner) =
+            connect_happy_eyeballs(&[dead_v6_addr, v4_addr], Duration::from_secs(2), &token)
+                .await
+                .unwrap();
         assert_eq!(winner, v4_addr);
         accept_task.await.unwrap();
     }

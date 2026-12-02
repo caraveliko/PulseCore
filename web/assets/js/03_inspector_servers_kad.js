@@ -2,8 +2,89 @@
 // Extraído de web/index.html.
 
 // === GESTIÓN DEL PANEL INSPECTOR INFERIOR ===
+let inspectorRequestSeq = 0;
+let inspectorPeersFilter = 'all';
+let lastRenderedPeersList = [];
+let lastRenderedPeersKey = '';
+let lastRenderedPartsKey = '';
+let lastSourcesRefreshAt = 0;
+const INSPECTOR_SOURCES_POLL_MS = 5000;
+const INSPECTOR_MIN_HEIGHT_PX = 180;
+const INSPECTOR_MAX_HEIGHT_PX = 520;
+const INSPECTOR_PERF_MAX_SAMPLES = 60;
+
+window.perDownloadPerfHistory = window.perDownloadPerfHistory || new Map();
+
+window.recordDownloadPerfSample = (id, primaryBps, secondaryBps = 0) => {
+  if (!id) return;
+  let entry = window.perDownloadPerfHistory.get(id);
+  if (!entry) {
+    entry = { primary: [], secondary: [] };
+    window.perDownloadPerfHistory.set(id, entry);
+  }
+  entry.primary.push(Math.max(0, Number(primaryBps) || 0));
+  entry.secondary.push(Math.max(0, Number(secondaryBps) || 0));
+  if (entry.primary.length > INSPECTOR_PERF_MAX_SAMPLES) entry.primary.shift();
+  if (entry.secondary.length > INSPECTOR_PERF_MAX_SAMPLES) entry.secondary.shift();
+};
+
+window.renderInspectorDownloadPerf = (id) => {
+  const inspPerf = document.getElementById('insp-perf');
+  if (!inspPerf || inspPerf.style.display === 'none' || !id) return false;
+
+  const entry = window.perDownloadPerfHistory.get(id) || { primary: [0, 0], secondary: [0, 0] };
+  const primary = entry.primary.length >= 2 ? entry.primary : [0, entry.primary[0] || 0];
+  const secondary = primary.map((_, idx, arr) => {
+    const start = Math.max(0, idx - 5);
+    const slice = arr.slice(start, idx + 1);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
+
+  const curDown = primary[primary.length - 1] || 0;
+  const curSec = secondary[secondary.length - 1] || 0;
+  const perfDownEl = document.getElementById('insp-perf-down');
+  const perfUpEl = document.getElementById('insp-perf-up');
+  const secLabelEl = document.getElementById('insp-perf-secondary-label');
+  if (perfDownEl) perfDownEl.textContent = formatSpeed(curDown);
+  if (perfUpEl) perfUpEl.textContent = formatSpeed(curSec);
+  if (secLabelEl) secLabelEl.textContent = 'Media móvil';
+
+  const perfSvg = document.getElementById('insp-perf-svg');
+  if (!perfSvg) return true;
+  const maxPerf = Math.max(...primary, ...secondary, 10240);
+  const w = 500;
+  const h = 140;
+
+  const makePathData = (arr) => {
+    const pts = arr.map((val, idx) => {
+      const x = Math.round((idx / Math.max(1, arr.length - 1)) * w);
+      const y = Math.round(h - (val / maxPerf) * (h - 14) - 6);
+      return `${x},${y}`;
+    });
+    return {
+      polylineStr: pts.join(' '),
+      fillD: `M 0,${h} L ${pts.join(' L ')} L ${w},${h} Z`,
+    };
+  };
+
+  const downData = makePathData(primary);
+  const secData = makePathData(secondary);
+  const pDownLine = document.getElementById('perf-down-line');
+  const pDownFill = document.getElementById('perf-down-fill');
+  if (pDownLine) pDownLine.setAttribute('points', downData.polylineStr);
+  if (pDownFill) pDownFill.setAttribute('d', downData.fillD);
+
+  const pUpLine = document.getElementById('perf-up-line');
+  const pUpFill = document.getElementById('perf-up-fill');
+  if (pUpLine) pUpLine.setAttribute('points', secData.polylineStr);
+  if (pUpFill) pUpFill.setAttribute('d', secData.fillD);
+  return true;
+};
+
 window.selectDownload = (id) => {
   selectedDownloadId = id;
+  lastRenderedPeersKey = '';
+  lastRenderedPartsKey = '';
   const inspector = document.getElementById('download-inspector');
   inspector.classList.add('active');
   document.querySelectorAll('#downloads-list tr').forEach(r => {
@@ -14,24 +95,199 @@ window.selectDownload = (id) => {
 
 window.closeInspector = () => {
   selectedDownloadId = null;
+  window.selectedDownloadSnap = null;
   document.getElementById('download-inspector').classList.remove('active');
   document.querySelectorAll('#downloads-list tr').forEach(r => r.classList.remove('selected-row'));
 };
 
+/**
+ * Normaliza un texto para comparar títulos de descargas con la Filmoteca.
+ */
+function normalizeMediaMatchText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[._-]+/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Busca el elemento de la Filmoteca que mejor coincide con el nombre o ruta de la descarga.
+ */
+function findMatchingMediaForDownload(rawName, targetPath) {
+  if (typeof mediaLibraryItems === 'undefined' || !Array.isArray(mediaLibraryItems) || mediaLibraryItems.length === 0) {
+    return null;
+  }
+  const haystack = normalizeMediaMatchText(`${rawName || ''} ${targetPath || ''}`);
+  if (!haystack) return null;
+
+  let bestItem = null;
+  let bestScore = 0;
+
+  mediaLibraryItems.forEach((item) => {
+    const candidates = [item.title, item.originalTitle].filter(Boolean);
+    candidates.forEach((cand) => {
+      const needle = normalizeMediaMatchText(cand);
+      if (needle.length < 3) return;
+      if (haystack.includes(needle) && needle.length > bestScore) {
+        bestScore = needle.length;
+        bestItem = item;
+      }
+    });
+  });
+
+  return bestItem;
+}
+window.findMatchingMediaForDownload = findMatchingMediaForDownload;
+
+const mediaSeasonPostersCache = new Map();
+const mediaSeasonPostersPending = new Set();
+
+/**
+ * Extrae temporada y episodio de un nombre de archivo (p. ej. S26E03 o 27X03).
+ */
+window.extractSeasonEpisodeInfo = function(rawName) {
+  const m = String(rawName || '').match(/\b(?:S(\d{1,2})E(\d{1,2})|(\d{1,2})x(\d{1,2}))\b/i);
+  if (!m) return { season: null, episode: null, label: '' };
+  const season = Number.parseInt(m[1] || m[3], 10);
+  const episode = Number.parseInt(m[2] || m[4], 10);
+  const label = (m[1] ? `S${String(season).padStart(2, '0')}E${String(episode).padStart(2, '0')}` : `${season}X${String(episode).padStart(2, '0')}`);
+  return {
+    season: Number.isFinite(season) ? season : null,
+    episode: Number.isFinite(episode) ? episode : null,
+    label,
+  };
+};
+
+/**
+ * Devuelve la URL de portada adecuada (priorizando la temporada concreta en series)
+ * y precarga bajo demanda los pósters de temporada desde media.details.
+ */
+window.resolveDownloadPosterUrl = function(matchedMedia, seasonNumber) {
+  if (!matchedMedia) return '/assets/poster-fallback.svg';
+  const fallback = matchedMedia.posterPath || matchedMedia.posterUrl || '/assets/poster-fallback.svg';
+  if (matchedMedia.mediaType !== 'tv' || !seasonNumber || seasonNumber <= 0) {
+    return fallback;
+  }
+
+  const cachedMap = mediaSeasonPostersCache.get(matchedMedia.id);
+  const seasonKey = String(seasonNumber);
+  if (cachedMap) {
+    return cachedMap[seasonKey] || fallback;
+  }
+
+  if (!mediaSeasonPostersPending.has(matchedMedia.id) && typeof client !== 'undefined') {
+    mediaSeasonPostersPending.add(matchedMedia.id);
+    client.call('media.get', { id: matchedMedia.id }).then((res) => {
+      const map = (res && res.details && res.details.seasonPosters) ? res.details.seasonPosters : {};
+      mediaSeasonPostersCache.set(matchedMedia.id, map);
+      document.querySelectorAll(`img[data-media-id="${matchedMedia.id}"][data-season]`).forEach((imgEl) => {
+        const sKey = imgEl.getAttribute('data-season');
+        const nextUrl = (sKey && map[sKey]) ? map[sKey] : fallback;
+        if (nextUrl && imgEl.getAttribute('src') !== nextUrl) {
+          imgEl.setAttribute('src', nextUrl);
+        }
+      });
+    }).catch((err) => {
+      console.debug('No se pudieron cargar pósters de temporada:', err);
+    }).finally(() => {
+      mediaSeasonPostersPending.delete(matchedMedia.id);
+    });
+  }
+
+  return fallback;
+};
+
+/**
+ * Actualiza la tarjeta de portada multimedia dentro de la pestaña General del inspector.
+ */
+function updateInspectorMediaHero(rawName, targetPath, progressPct, isTorrent, targetId) {
+  const posterEl = document.getElementById('insp-media-poster');
+  const titleEl = document.getElementById('insp-media-title');
+  const metaEl = document.getElementById('insp-media-meta');
+  const progEl = document.getElementById('insp-media-progress-fill');
+  const openBtn = document.getElementById('btn-insp-open-media');
+  if (!posterEl || !titleEl || !metaEl) return;
+
+  if (typeof mediaLibraryLoaded !== 'undefined' && !mediaLibraryLoaded && typeof loadMediaLibrary === 'function') {
+    loadMediaLibrary().then(() => {
+      if (selectedDownloadId === targetId) refreshInspector(false);
+    }).catch((err) => console.debug('No se pudo precargar Filmoteca para portada:', err));
+  }
+
+  const matched = findMatchingMediaForDownload(rawName, targetPath);
+  const epInfo = window.extractSeasonEpisodeInfo(rawName);
+  const epLabel = epInfo.label;
+
+  if (progEl) {
+    const pctNum = Math.min(100, Math.max(0, Number.parseFloat(progressPct) || 0));
+    progEl.style.width = `${pctNum}%`;
+  }
+
+  if (matched) {
+    const posterUrl = window.resolveDownloadPosterUrl(matched, epInfo.season);
+    posterEl.setAttribute('data-media-id', matched.id || '');
+    posterEl.setAttribute('data-season', epInfo.season ? String(epInfo.season) : '');
+    if (posterEl.getAttribute('src') !== posterUrl) {
+      posterEl.setAttribute('src', posterUrl);
+    }
+    titleEl.textContent = matched.title || rawName;
+    const kindLabel = matched.mediaType === 'tv' ? 'Serie' : 'Película';
+    const partsMeta = [kindLabel];
+    if (matched.year) partsMeta.push(String(matched.year));
+    if (epLabel) partsMeta.push(epLabel);
+    partsMeta.push(`${progressPct}%`);
+    metaEl.textContent = partsMeta.join(' · ');
+
+    if (openBtn) {
+      openBtn.style.display = 'inline-flex';
+      openBtn.onclick = () => {
+        if (typeof window.openMediaDetail === 'function') {
+          window.openMediaDetail(matched.id);
+        }
+      };
+    }
+  } else {
+    posterEl.removeAttribute('data-media-id');
+    posterEl.removeAttribute('data-season');
+    posterEl.setAttribute('src', '/assets/poster-fallback.svg');
+    titleEl.textContent = String(rawName || 'Descarga').replace(/^⚡ \[Torrent\]\s*/i, '');
+    const protoLabel = isTorrent ? 'BitTorrent' : 'eD2k';
+    metaEl.textContent = epLabel ? `${protoLabel} · ${epLabel} · ${progressPct}%` : `${protoLabel} · ${progressPct}%`;
+    if (openBtn) {
+      openBtn.style.display = 'none';
+      openBtn.onclick = null;
+    }
+  }
+}
+
 async function refreshInspector(resetView = false) {
   if (!selectedDownloadId) return;
+  const targetId = selectedDownloadId;
+  const reqSeq = ++inspectorRequestSeq;
   try {
-    const detail = await client.call('downloads.get', { id: selectedDownloadId });
-    if (!detail) return;
+    const detail = await client.call('downloads.get', { id: targetId });
+    if (!detail || reqSeq !== inspectorRequestSeq || selectedDownloadId !== targetId) return;
 
     const snap = detail.snapshot || detail;
-    const isTorrent = snap.fileName && snap.fileName.startsWith('⚡ [Torrent]');
-    const name = fixMojibake(snap.fileName || 'Archivo');
+    window.selectedDownloadSnap = snap;
+    const rawName = snap.fileName || snap.file_name || 'Archivo';
+    const currentHash = detail.ed2kHash || detail.ed2k_hash || snap.ed2kHash || '';
+    const isTorrent = snap.protocol === 'torrent'
+      || detail.protocol === 'torrent'
+      || rawName.startsWith('⚡ [Torrent]')
+      || (currentHash.length === 40 && !(detail.parts || snap.parts || []).length);
+    const name = fixMojibake(rawName);
 
     document.getElementById('insp-title').textContent = name;
     document.getElementById('insp-proto-badge').textContent = isTorrent ? 'Torrent' : 'eD2k';
     document.getElementById('insp-proto-badge').className = isTorrent ? 'badge badge-torrent' : 'badge badge-ed2k';
-    document.getElementById('insp-hash').textContent = detail.ed2kHash || detail.ed2k_hash || snap.ed2kHash || '-';
+    const hashLabelEl = document.getElementById('insp-hash-label');
+    if (hashLabelEl) hashLabelEl.textContent = isTorrent ? 'InfoHash BT:' : 'Hash eD2k:';
+    document.getElementById('insp-hash').textContent = currentHash || '-';
     document.getElementById('insp-dest').textContent = detail.targetPath || detail.target_path || 'Carpeta Incoming NAS';
     document.getElementById('insp-temp').textContent = detail.tempPath || detail.temp_path || '-';
 
@@ -39,6 +295,7 @@ async function refreshInspector(resetView = false) {
     const total = snap.totalBytes || snap.total_bytes || 0;
     const progress = total > 0 ? ((transferred / total) * 100).toFixed(1) : '0.0';
     document.getElementById('insp-transfer').textContent = `${formatBytes(transferred)} de ${formatBytes(total)} (${progress}%)`;
+    updateInspectorMediaHero(name, detail.targetPath || detail.target_path || '', progress, isTorrent, targetId);
 
     const speed = snap.downloadRateBps || snap.download_rate_bps || 0;
     let etaText = 'Desconocido';
@@ -57,6 +314,16 @@ async function refreshInspector(resetView = false) {
 
     // Fase y Ubicación de Almacenamiento
     const statusLower = (snap.status || '').toLowerCase();
+    const togglePauseBtn = document.getElementById('btn-insp-toggle-pause');
+    if (togglePauseBtn) {
+      const isPaused = statusLower === 'paused';
+      const isDone = statusLower === 'completed' || (total > 0 && transferred >= total);
+      togglePauseBtn.style.display = isDone ? 'none' : '';
+      togglePauseBtn.innerHTML = isPaused
+        ? `<svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg> Reanudar`
+        : `<svg class="pc-ico" width="13" height="13" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-pause"></use></svg> Pausar`;
+      togglePauseBtn.dataset.paused = isPaused ? '1' : '0';
+    }
     const stageMeta = typeof getDownloadCompletionStageMeta === 'function' ? getDownloadCompletionStageMeta(snap) : { active: false };
     const stageBox = document.getElementById('insp-stage-box');
     const stageText = document.getElementById('insp-stage-text');
@@ -88,6 +355,11 @@ async function refreshInspector(resetView = false) {
         stageBox.style.background = 'rgba(168, 85, 247, 0.08)';
         if (stageDot) stageDot.style.background = '#c084fc';
         stageText.innerHTML = `<strong style="color:#c084fc;">Verificando hashes:</strong> Comprobando integridad del archivo...`;
+      } else if (statusLower === 'paused') {
+        stageBox.style.borderColor = 'rgba(245, 158, 11, 0.35)';
+        stageBox.style.background = 'rgba(245, 158, 11, 0.07)';
+        if (stageDot) stageDot.style.background = '#fbbf24';
+        stageText.innerHTML = `<strong style="color:#fbbf24;">Descarga en pausa:</strong> Pulsa «▶ Reanudar» cuando quieras continuar.`;
       } else {
         stageBox.style.borderColor = 'rgba(56, 189, 248, 0.3)';
         stageBox.style.background = 'rgba(56, 189, 248, 0.06)';
@@ -101,18 +373,35 @@ async function refreshInspector(resetView = false) {
       prioSel.value = (snap.priority || 'auto').toLowerCase();
     }
 
-    // Partes
+    // Partes (con renderizado diferencial y mapa de disponibilidad)
     const parts = detail.parts || snap.parts || [];
     document.getElementById('insp-parts-count').textContent = parts.length;
     renderExpandedParts(parts);
 
-    // Actualizar fuentes para pestaña y badge
-    const currentHash = detail.ed2kHash || detail.ed2k_hash || snap.ed2kHash;
-    if (currentHash) {
+    // Actualizar gráfico por descarga si la pestaña Tráfico está visible
+    if (inspectorActiveTab === 'insp-perf') {
+      window.renderInspectorDownloadPerf(targetId);
+    }
+
+    const nowMs = Date.now();
+    // Polling inteligente de fuentes (solo eD2K)
+    if (isTorrent) {
+      const badge = document.getElementById('insp-peers-count');
+      if (badge) badge.textContent = '-';
+      if (inspectorActiveTab === 'insp-peers') {
+        const summary = document.getElementById('insp-peers-summary');
+        const tbody = document.getElementById('insp-peers-list');
+        if (summary) summary.textContent = 'Enjambre BitTorrent gestionado por DHT/PEX';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Los pares BitTorrent se gestionan automáticamente por DHT/PEX en el motor BT.</td></tr>';
+      }
+    } else if (currentHash && (resetView || inspectorActiveTab === 'insp-peers' || nowMs - lastSourcesRefreshAt >= INSPECTOR_SOURCES_POLL_MS)) {
+      lastSourcesRefreshAt = nowMs;
       client.call('sources.list', { fileHash: currentHash }).then(sources => {
+        if (selectedDownloadId !== targetId) return;
         const list = Array.isArray(sources) ? sources : (sources.sources || []);
         const badge = document.getElementById('insp-peers-count');
         if (badge) badge.textContent = list.length;
+        lastRenderedPeersList = list;
         if (inspectorActiveTab === 'insp-peers') {
           renderInspectorPeersTable(list);
         }
@@ -127,29 +416,77 @@ function renderExpandedParts(parts) {
   const grid = document.getElementById('insp-parts-grid');
   if (!grid) return;
   if (parts.length === 0) {
+    lastRenderedPartsKey = '';
     grid.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; padding: 10px;">Información de partes aún no disponible para esta descarga.</div>';
+    document.getElementById('insp-parts-summary').textContent = '0 partes totales';
     return;
   }
 
+  const partsKey = parts
+    .map(p => `${p.partIndex}:${p.state || 'm'}:${p.receivedBytes || p.received_bytes || 0}:${p.availableSourceCount ?? p.available_source_count ?? -1}`)
+    .join('|');
+  if (lastRenderedPartsKey === partsKey && grid.children.length === parts.length) {
+    return;
+  }
+  lastRenderedPartsKey = partsKey;
+
   let verifiedCount = 0;
   let downloadingCount = 0;
+  let zeroSourcesCount = 0;
   let html = '';
   parts.forEach(p => {
     const state = (p.state || 'missing').toLowerCase();
-    if (state === 'verified' || state === 'completed') verifiedCount++;
-    else if (state === 'downloading') downloadingCount++;
+    const recvBytes = p.receivedBytes || p.received_bytes || 0;
+    const partSize = p.size || 0;
+    const avail = p.availableSourceCount ?? p.available_source_count;
+    const availNum = typeof avail === 'number' ? avail : -1;
 
-    html += `<div class="part-block ${state}" title="Parte #${p.partIndex}: ${state.toUpperCase()} (bytes ${formatBytes(p.verifiedBytes || 0)})"></div>`;
+    let cls = state;
+    if (state === 'verified' || state === 'completed') {
+      verifiedCount++;
+    } else if (state === 'downloading') {
+      downloadingCount++;
+    } else if (availNum === 0) {
+      cls += ' avail-zero';
+      zeroSourcesCount++;
+    } else if (availNum > 0 && availNum <= 2) {
+      cls += ' avail-rare';
+    } else if (availNum > 2 && availNum <= 6) {
+      cls += ' avail-mid';
+    } else if (availNum > 6) {
+      cls += ' avail-high';
+    }
+
+    const availText = availNum >= 0 ? ` · Fuentes: ${availNum}` : '';
+    const sizeText = partSize > 0 ? `${formatBytes(recvBytes)} / ${formatBytes(partSize)}` : formatBytes(recvBytes);
+    html += `<div class="part-block ${cls}" title="Parte #${p.partIndex}: ${state.toUpperCase()} · ${sizeText}${availText}"></div>`;
   });
   grid.innerHTML = html;
-  document.getElementById('insp-parts-summary').textContent = `${parts.length} partes totales | ${verifiedCount} verificadas | ${downloadingCount} descargando`;
+  const warnZero = zeroSourcesCount > 0 ? ` | ⚠ ${zeroSourcesCount} sin fuentes` : '';
+  document.getElementById('insp-parts-summary').textContent = `${parts.length} partes totales | ${verifiedCount} verificadas | ${downloadingCount} descargando${warnZero}`;
 }
 
-let lastRenderedPeersKey = '';
+function classifyPeerBucket(statusLower) {
+  if (statusLower === 'connected') return 'connected';
+  if (statusLower === 'allowed' || statusLower === 'candidate') return 'available';
+  return 'issues';
+}
 
 function renderInspectorPeersTable(list) {
+  lastRenderedPeersList = list;
   document.getElementById('insp-peers-count').textContent = list.length;
-  document.getElementById('insp-peers-summary').textContent = `${list.length} fuentes registradas en red`;
+
+  let cntConnected = 0;
+  let cntAvailable = 0;
+  let cntIssues = 0;
+  list.forEach(s => {
+    const b = classifyPeerBucket((s.status || 'allowed').toLowerCase());
+    if (b === 'connected') cntConnected++;
+    else if (b === 'available') cntAvailable++;
+    else cntIssues++;
+  });
+  document.getElementById('insp-peers-summary').textContent =
+    `${list.length} fuentes (${cntConnected} conectadas · ${cntAvailable} disponibles · ${cntIssues} fallos/cooldown)`;
 
   const tbody = document.getElementById('insp-peers-list');
   if (!tbody) return;
@@ -159,30 +496,62 @@ function renderInspectorPeersTable(list) {
     return;
   }
 
-  const peersKey = list.map(s => `${s.address || `${s.ip}:${s.port}`}-${s.status}-${s.failCount}-${s.cooldownUntilUnixMs}`).join('|');
-  if (lastRenderedPeersKey === peersKey && tbody.children.length === list.length) {
-    // Nada ha cambiado en la lista de pares, evitar repintado del DOM
+  const priorityRank = (st) => {
+    if (st === 'connected') return 0;
+    if (st === 'allowed' || st === 'candidate') return 1;
+    if (st === 'cooldown' || st === 'tried') return 2;
+    return 3;
+  };
+
+  const filtered = list
+    .filter(s => {
+      if (inspectorPeersFilter === 'all') return true;
+      return classifyPeerBucket((s.status || 'allowed').toLowerCase()) === inspectorPeersFilter;
+    })
+    .slice()
+    .sort((a, b) => {
+      const ra = priorityRank((a.status || 'allowed').toLowerCase());
+      const rb = priorityRank((b.status || 'allowed').toLowerCase());
+      if (ra !== rb) return ra - rb;
+      return (a.failCount || 0) - (b.failCount || 0);
+    });
+
+  if (filtered.length === 0) {
+    lastRenderedPeersKey = '';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">No hay fuentes que coincidan con este filtro.</td></tr>';
+    return;
+  }
+
+  const peersKey = `${inspectorPeersFilter}:` + filtered
+    .map(s => `${s.address || `${s.ip}:${s.port}`}-${s.status}-${s.failCount}-${s.cooldownUntilUnixMs}`)
+    .join('|');
+  if (lastRenderedPeersKey === peersKey && tbody.children.length === filtered.length) {
+    // Nada ha cambiado en la lista filtrada de pares, evitar repintado del DOM
     return;
   }
   lastRenderedPeersKey = peersKey;
 
   let html = '';
-  list.forEach(s => {
-    const origin = s.origin || 'Kad / eD2k';
+  filtered.forEach(s => {
+    const origin = escapeHtml(s.origin || 'Kad / eD2k');
+    const addrText = escapeHtml(s.address || `${s.ip}:${s.port}`);
+    const swText = s.software
+      ? escapeHtml(s.software)
+      : '<span style="color: var(--text-muted);">eMule Compatible</span>';
     const status = (s.status || 'Allowed').toLowerCase();
     let statusBadge = '<span class="badge badge-wait">Disponible</span>';
     if (status === 'connected') statusBadge = '<span class="badge badge-dl">Conectado</span>';
     else if (status === 'cooldown') statusBadge = '<span class="badge badge-pause">Cooldown</span>';
-    else if (status === 'rejected') statusBadge = '<span class="badge badge-error">Rechazado</span>';
+    else if (status === 'rejected' || status === 'failed') statusBadge = '<span class="badge badge-error">Rechazado</span>';
 
     html += `
       <tr>
-        <td><code>${s.address || `${s.ip}:${s.port}`}</code></td>
-        <td>${s.software || '<span style="color: var(--text-muted);">eMule Compatible</span>'}</td>
-        <td><span style="font-size: 0.8rem; color: var(--text-muted);">${origin}</span></td>
-        <td>${statusBadge}</td>
-        <td>${s.failCount || 0}</td>
-        <td>${s.cooldownUntilUnixMs ? Math.max(0, Math.ceil((s.cooldownUntilUnixMs - Date.now()) / 1000)) + ' s' : '-'}</td>
+        <td class="peer-cell-addr"><code>${addrText}</code></td>
+        <td class="peer-cell-sw">${swText}</td>
+        <td class="peer-cell-origin"><span style="font-size: 0.8rem; color: var(--text-muted);">${origin}</span></td>
+        <td class="peer-cell-status">${statusBadge}</td>
+        <td class="peer-cell-fails">${s.failCount || 0}</td>
+        <td class="peer-cell-cooldown">${s.cooldownUntilUnixMs ? Math.max(0, Math.ceil((s.cooldownUntilUnixMs - Date.now()) / 1000)) + ' s' : '-'}</td>
       </tr>
     `;
   });
@@ -211,11 +580,102 @@ document.querySelectorAll('.insp-tab-btn').forEach(btn => {
     if (target) {
       target.style.display = 'block';
       if (inspectorActiveTab === 'insp-peers') {
-        refreshInspector(false);
+        refreshInspector(true);
+      } else if (inspectorActiveTab === 'insp-perf' && selectedDownloadId) {
+        window.renderInspectorDownloadPerf(selectedDownloadId);
       }
     }
   });
 });
+
+// Filtros rápidos de la pestaña Pares
+document.querySelectorAll('#insp-peers-filter-bar .insp-filter-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('#insp-peers-filter-bar .insp-filter-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    inspectorPeersFilter = pill.dataset.pfilter || 'all';
+    renderInspectorPeersTable(lastRenderedPeersList);
+  });
+});
+
+// Botón rápido Pausar / Reanudar en la cabecera del inspector
+const togglePauseBtn = document.getElementById('btn-insp-toggle-pause');
+if (togglePauseBtn) {
+  togglePauseBtn.onclick = async () => {
+    if (!selectedDownloadId) return;
+    const wasPaused = togglePauseBtn.dataset.paused === '1';
+    togglePauseBtn.disabled = true;
+    try {
+      await client.call(wasPaused ? 'downloads.resume' : 'downloads.pause', { id: selectedDownloadId });
+      await refreshDownloads();
+      await refreshInspector(true);
+    } catch (e) {
+      appNotify('Error cambiando estado de la descarga: ' + (e.message || JSON.stringify(e)), 'error', '❌');
+    } finally {
+      togglePauseBtn.disabled = false;
+    }
+  };
+}
+
+// Cerrar inspector con la tecla Esc
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !selectedDownloadId) return;
+  const openModal = document.querySelector('.modal.active, .modal-overlay.active, dialog[open]');
+  if (openModal) return;
+  window.closeInspector();
+});
+
+// Redimensionado vertical arrastrable del inspector con persistencia en localStorage
+(function initInspectorResizer() {
+  const handle = document.getElementById('inspector-resize-handle');
+  const content = document.querySelector('#download-inspector .inspector-content');
+  if (!handle || !content) return;
+
+  try {
+    const saved = Number(localStorage.getItem('pulse_inspector_height'));
+    if (saved >= INSPECTOR_MIN_HEIGHT_PX && saved <= INSPECTOR_MAX_HEIGHT_PX) {
+      content.style.maxHeight = `${saved}px`;
+      content.style.height = `${saved}px`;
+    }
+  } catch (err) {
+    console.warn('[PulseCore] No se pudo leer altura guardada del inspector:', err);
+  }
+
+  let dragging = false;
+  let startY = 0;
+  let startH = 0;
+
+  handle.addEventListener('mousedown', (e) => {
+    dragging = true;
+    startY = e.clientY;
+    startH = content.getBoundingClientRect().height || 260;
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const nextH = Math.max(
+      INSPECTOR_MIN_HEIGHT_PX,
+      Math.min(INSPECTOR_MAX_HEIGHT_PX, Math.round(startH - (e.clientY - startY)))
+    );
+    content.style.maxHeight = `${nextH}px`;
+    content.style.height = `${nextH}px`;
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.userSelect = '';
+    try {
+      const finalH = Math.round(content.getBoundingClientRect().height);
+      if (finalH >= INSPECTOR_MIN_HEIGHT_PX) {
+        localStorage.setItem('pulse_inspector_height', String(finalH));
+      }
+    } catch (err) {
+      console.warn('[PulseCore] No se pudo guardar altura del inspector:', err);
+    }
+  });
+})();
 
 document.getElementById('btn-close-inspector').onclick = window.closeInspector;
 
@@ -247,6 +707,227 @@ document.getElementById('btn-add-manual-peer').onclick = async () => {
 
 // === SERVIDORES ED2K ===
 let cachedServers = [];
+let cachedServerStatus = null;
+let currentServerFilter = 'all';
+let currentServerViewMode = 'table';
+let currentServerSort = { key: 'ping', asc: true };
+
+function setServersFilter(filter) {
+  currentServerFilter = filter;
+  document.querySelectorAll('#servers-filter-pills button').forEach(b => {
+    b.classList.toggle('active', b.dataset.sfilter === filter);
+  });
+  renderServersView();
+}
+
+function setServersViewMode(mode) {
+  currentServerViewMode = mode;
+  document.querySelectorAll('#servers-view-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.sview === mode);
+  });
+  renderServersView();
+}
+
+function sortServersBy(key) {
+  if (currentServerSort.key === key) {
+    currentServerSort.asc = !currentServerSort.asc;
+  } else {
+    currentServerSort = { key, asc: true };
+  }
+  renderServersView();
+}
+
+function formatServerPingBadge(ping) {
+  const p = Number(ping) || 0;
+  if (p <= 0) return '<span class="srv-ping-none">—</span>';
+  if (p < 50) return `<span class="srv-ping-badge srv-ping-good">● ${p} ms</span>`;
+  if (p <= 120) return `<span class="srv-ping-badge srv-ping-med">● ${p} ms</span>`;
+  return `<span class="srv-ping-badge srv-ping-bad">● ${p} ms</span>`;
+}
+
+function isServerEnabledFlag(s) {
+  return s && s.enabled !== false;
+}
+
+async function toggleServerEnabled(address, enabled) {
+  try {
+    await client.call('servers.setEnabled', { address, enabled });
+    showToast(enabled ? `Servidor ${address} habilitado` : `Servidor ${address} deshabilitado`, 'info', enabled ? '✅' : '⏸️');
+    await refreshServers();
+  } catch (e) {
+    showToast(`Error al actualizar servidor: ${e.message || e}`, 'error', '❌');
+  }
+}
+
+async function deleteServerEntry(address, name) {
+  try {
+    await client.call('servers.delete', { address });
+    showToast(`Servidor eliminado: ${name || address}`, 'info', '🗑');
+    await refreshServers();
+  } catch (e) {
+    showToast(`Error al eliminar servidor: ${e.message || e}`, 'error', '❌');
+  }
+}
+
+async function clearAllServers() {
+  if (!confirm('¿Seguro que deseas vaciar toda la lista de servidores eD2K?')) return;
+  try {
+    const res = await client.call('servers.clear', {});
+    showToast(`Lista vaciada (${res.deletedCount || 0} servidores eliminados)`, 'info', '🧹');
+    await refreshServers();
+  } catch (e) {
+    showToast(`Error al vaciar servidores: ${e.message || e}`, 'error', '❌');
+  }
+}
+
+function renderServersView() {
+  const tbody = document.getElementById('servers-list');
+  const tableWrap = document.getElementById('servers-table-wrap');
+  const cardsGrid = document.getElementById('servers-cards-grid');
+  if (!tbody) return;
+
+  const sStatus = cachedServerStatus;
+  const statusStr = (sStatus && sStatus.status ? sStatus.status : '').toLowerCase();
+  const query = (document.getElementById('servers-search-input')?.value || '').trim().toLowerCase();
+
+  // Contadores de píldoras
+  const totalCount = cachedServers.length;
+  const pingCount = cachedServers.filter(s => (Number(s.ping) || 0) > 0).length;
+  const enabledCount = cachedServers.filter(isServerEnabledFlag).length;
+  const disabledCount = totalCount - enabledCount;
+  const setCnt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = `(${v})`; };
+  setCnt('cnt-srv-all', totalCount);
+  setCnt('cnt-srv-ping', pingCount);
+  setCnt('cnt-srv-enabled', enabledCount);
+  setCnt('cnt-srv-disabled', disabledCount);
+
+  // Actualizar indicadores de ordenación en cabecera
+  ['name', 'ping', 'status'].forEach(k => {
+    const el = document.getElementById(`srv-sort-${k}`);
+    if (el) el.textContent = currentServerSort.key === k ? (currentServerSort.asc ? '▲' : '▼') : '';
+  });
+
+  let filtered = cachedServers.filter(s => {
+    if (currentServerFilter === 'ping' && !(Number(s.ping) > 0)) return false;
+    if (currentServerFilter === 'enabled' && !isServerEnabledFlag(s)) return false;
+    if (currentServerFilter === 'disabled' && isServerEnabledFlag(s)) return false;
+    if (query) {
+      const hay = `${s.name || ''} ${s.address || ''} ${s.description || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  // Ordenar: servidor conectado siempre primero
+  filtered.sort((a, b) => {
+    const aConn = statusStr === 'connected' && sStatus.serverAddress === a.address ? 1 : 0;
+    const bConn = statusStr === 'connected' && sStatus.serverAddress === b.address ? 1 : 0;
+    if (aConn !== bConn) return bConn - aConn;
+
+    const dir = currentServerSort.asc ? 1 : -1;
+    if (currentServerSort.key === 'ping') {
+      const pa = Number(a.ping) > 0 ? Number(a.ping) : 999999;
+      const pb = Number(b.ping) > 0 ? Number(b.ping) : 999999;
+      if (pa !== pb) return (pa - pb) * dir;
+    } else if (currentServerSort.key === 'status') {
+      const ea = isServerEnabledFlag(a) ? 1 : 0;
+      const eb = isServerEnabledFlag(b) ? 1 : 0;
+      if (ea !== eb) return (eb - ea) * dir;
+    }
+    return (a.name || '').localeCompare(b.name || '') * dir;
+  });
+
+  if (tableWrap && cardsGrid) {
+    tableWrap.style.display = currentServerViewMode === 'table' ? 'block' : 'none';
+    cardsGrid.style.display = currentServerViewMode === 'cards' ? 'grid' : 'none';
+  }
+
+  if (filtered.length === 0) {
+    const emptyMsg = cachedServers.length === 0
+      ? 'No hay servidores en la lista. Pulsa "Actualizar server.met desde URL" o "Importar server.met de aMule".'
+      : 'Ningún servidor coincide con el filtro actual.';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color: var(--text-muted);">${emptyMsg}</td></tr>`;
+    if (cardsGrid) {
+      cardsGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 25px; color: var(--text-muted);">${emptyMsg}</div>`;
+    }
+    return;
+  }
+
+  if (currentServerViewMode === 'cards' && cardsGrid) {
+    cardsGrid.innerHTML = filtered.map(s => {
+      const isConnected = statusStr === 'connected' && sStatus.serverAddress === s.address;
+      const enabled = isServerEnabledFlag(s);
+      const pingHtml = formatServerPingBadge(s.ping);
+      const safeAddr = escapeHtml(s.address || '');
+      const safeName = escapeHtml(s.name || 'Servidor eD2k');
+      const safeDesc = escapeHtml(s.description || 'Sin descripción');
+      const isIpv6 = (s.address || '').includes('[') || (s.description || '').toLowerCase().includes('ipv6');
+      const ipv6Chip = isIpv6 ? '<span class="srv-chip-ipv6">IPv6</span>' : '';
+      const statusBadge = isConnected
+        ? '<span class="badge badge-completed">🟢 Conectado</span>'
+        : (enabled ? '<span class="badge badge-wait">⚪ Disponible</span>' : '<span class="badge" style="background: rgba(100,116,139,0.2); color: #94a3b8;">⏸ Deshabilitado</span>');
+
+      return `
+        <div class="srv-card-item ${isConnected ? 'is-connected' : ''} ${!enabled ? 'is-disabled' : ''}">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+            <div style="min-width: 0;">
+              <div style="font-weight: 700; color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${safeName}${ipv6Chip}</div>
+              <code style="font-size: 0.76rem; color: var(--text-muted);">${safeAddr}</code>
+            </div>
+            ${pingHtml}
+          </div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${safeDesc}">${safeDesc}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
+            ${statusBadge}
+            <div class="srv-row-actions">
+              <button type="button" class="srv-icon-btn" onclick="toggleServerEnabled('${safeAddr}', ${!enabled})" title="${enabled ? 'Deshabilitar' : 'Habilitar'}">${enabled ? '⏸' : '▶'}</button>
+              <button type="button" class="srv-icon-btn is-danger" onclick="deleteServerEntry('${safeAddr}', '${safeName}')" title="Eliminar">🗑</button>
+              ${isConnected
+                ? `<button type="button" class="btn btn-sm btn-danger" onclick="disconnectServer()">Desconectar</button>`
+                : `<button type="button" class="btn btn-sm btn-primary" onclick="connectServer('${safeAddr}')" ${!enabled ? 'disabled' : ''}>Conectar</button>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(s => {
+    const isConnected = statusStr === 'connected' && sStatus.serverAddress === s.address;
+    const enabled = isServerEnabledFlag(s);
+    const safeAddr = escapeHtml(s.address || '');
+    const safeName = escapeHtml(s.name || 'Servidor eD2k');
+    const safeDesc = escapeHtml(s.description || '—');
+    const isIpv6 = (s.address || '').includes('[') || (s.description || '').toLowerCase().includes('ipv6');
+    const ipv6Chip = isIpv6 ? '<span class="srv-chip-ipv6">IPv6</span>' : '';
+    const statusBadge = isConnected
+      ? '<span class="badge badge-completed">🟢 Conectado</span>'
+      : (enabled ? '<span class="badge badge-wait">⚪ Disponible</span>' : '<span class="badge" style="background: rgba(100,116,139,0.2); color: #94a3b8;">⏸ Deshabilitado</span>');
+
+    html += `
+      <tr class="${isConnected ? 'srv-row-connected' : ''} ${!enabled ? 'srv-row-disabled' : ''}">
+        <td><strong style="color: #fff;">${safeName}</strong>${ipv6Chip}</td>
+        <td><code>${safeAddr}</code></td>
+        <td style="color: var(--text-muted); font-size: 0.8rem; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${safeDesc}">${safeDesc}</td>
+        <td>${formatServerPingBadge(s.ping)}</td>
+        <td>${statusBadge}</td>
+        <td style="text-align: right;">
+          <div class="srv-row-actions">
+            <button type="button" class="srv-icon-btn" onclick="toggleServerEnabled('${safeAddr}', ${!enabled})" title="${enabled ? 'Deshabilitar servidor' : 'Habilitar servidor'}">${enabled ? '⏸' : '▶'}</button>
+            <button type="button" class="srv-icon-btn is-danger" onclick="deleteServerEntry('${safeAddr}', '${safeName}')" title="Eliminar servidor">🗑</button>
+            ${isConnected
+              ? `<button type="button" class="btn btn-sm btn-danger" onclick="disconnectServer()">Desconectar</button>`
+              : `<button type="button" class="btn btn-sm btn-primary" onclick="connectServer('${safeAddr}')" ${!enabled ? 'disabled' : ''}>Conectar</button>`}
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+  tbody.innerHTML = html;
+}
+
 async function refreshServers() {
   try {
     const res = await client.call('servers.list');
@@ -255,6 +936,7 @@ async function refreshServers() {
     document.getElementById('servers-summary').textContent = `${servers.length} servidores configurados`;
 
     const sStatus = await client.call('servers.status');
+    cachedServerStatus = sStatus;
     const connCard = document.getElementById('connected-server-card');
     const headerEd2k = document.getElementById('ed2k-status');
 
@@ -262,10 +944,10 @@ async function refreshServers() {
     if (statusStr === 'connected') {
       connCard.style.display = 'block';
       document.getElementById('cs-name').textContent = sStatus.serverName || sStatus.serverAddress || 'Servidor';
-      document.getElementById('cs-desc').textContent = `Dirección: ${sStatus.serverAddress || '-'} | ${sStatus.serverDesc || ''}`;
+      document.getElementById('cs-desc').textContent = `Dirección: ${sStatus.serverAddress || '-'}${sStatus.serverDesc ? ` · ${sStatus.serverDesc}` : ''}`;
       document.getElementById('cs-highid-badge').textContent = sStatus.isHighId ? 'HighID ✔' : 'LowID ⚠';
       document.getElementById('cs-highid-badge').className = sStatus.isHighId ? 'badge badge-completed' : 'badge badge-completing';
-      document.getElementById('cs-stats').textContent = `${(sStatus.currentUsers || 0).toLocaleString()} users / ${(sStatus.currentFiles || 0).toLocaleString()} files`;
+      document.getElementById('cs-stats').textContent = `${(sStatus.currentUsers || 0).toLocaleString('es-ES')} users · ${(sStatus.currentFiles || 0).toLocaleString('es-ES')} files`;
 
       headerEd2k.innerHTML = `<span class="sb-lbl">eD2k</span> <span style="color: ${sStatus.isHighId ? '#34d399' : '#fbbf24'};">${sStatus.isHighId ? 'HighID' : 'LowID'}</span>`;
       headerEd2k.style.color = '';
@@ -300,33 +982,7 @@ async function refreshServers() {
       }
     }
 
-    const tbody = document.getElementById('servers-list');
-    if (servers.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color: var(--text-muted);">No hay servidores en la lista. Pulsa "Actualizar server.met desde URL" o "Importar server.met de aMule".</td></tr>`;
-      return;
-    }
-
-    let html = '';
-    servers.forEach(s => {
-      const isConnected = statusStr === 'connected' && sStatus.serverAddress === s.address;
-      const statusBadge = isConnected ? '<span class="badge badge-completed">🟢 Conectado</span>' : '<span class="badge badge-wait">⚪ Disponible</span>';
-
-      html += `
-        <tr>
-          <td><strong style="color: #fff;">${s.name || 'Servidor eD2k'}</strong></td>
-          <td><code>${s.address}</code></td>
-          <td style="color: var(--text-muted); font-size: 0.8rem;">${s.description || '-'}</td>
-          <td>${s.ping > 0 ? s.ping + ' ms' : '-'}</td>
-          <td>${statusBadge}</td>
-          <td style="text-align: right;">
-            ${isConnected ? 
-              `<button class="btn btn-sm btn-danger" onclick="disconnectServer()">Desconectar</button>` : 
-              `<button class="btn btn-sm btn-primary" onclick="connectServer('${s.address}')">Conectar</button>`}
-          </td>
-        </tr>
-      `;
-    });
-    tbody.innerHTML = html;
+    renderServersView();
   } catch (e) {
     console.error('Error refreshing servers:', e);
   }
@@ -599,19 +1255,21 @@ function renderSharesTableRows(list) {
             <div style="min-width: 0; flex: 1;">
               <div class="share-file-title-row">
                 <span class="share-file-name">${escapeHtml(sf.fileName || '')}</span>
-                ${renderShareBadgesHtml(meta)}
               </div>
-              <div class="share-path-sub">${escapeHtml(meta.relFolder || sf.filePath || '')}</div>
+              <div class="share-file-meta-row">
+                ${renderShareBadgesHtml(meta)}
+                <span class="share-path-sub">${escapeHtml(meta.relFolder || sf.filePath || '')}</span>
+              </div>
             </div>
           </div>
         </td>
-        <td class="tabular-nums">${sizeStr}</td>
-        <td><span class="badge badge-sub" style="text-transform: capitalize;">${escapeHtml(priority)}</span></td>
-        <td class="tabular-nums">
+        <td class="tabular-nums shares-col-num">${sizeStr}</td>
+        <td class="shares-col-center"><span class="badge badge-sub" style="text-transform: capitalize;">${escapeHtml(priority)}</span></td>
+        <td class="tabular-nums shares-col-num">
           <div style="color: ${uploaded > 0 ? 'var(--text)' : 'var(--text-dim)'}; font-weight: ${uploaded > 0 ? '600' : '400'};">${upTotalStr}</div>
           ${uploaded > 0 ? `<div class="share-ratio-wrap"><div class="share-ratio-bar"><div class="share-ratio-fill" style="width: ${ratioWidth}%"></div></div>${ratioLabel ? `<span class="share-ratio-badge">${ratioLabel}</span>` : ''}</div>` : ''}
         </td>
-        <td class="tabular-nums">
+        <td class="tabular-nums shares-col-num">
           ${isUploading
             ? `<span class="share-live-rate"><span class="share-live-dot"></span>${rateStr}</span>`
             : `<span style="color: var(--text-dim);">-</span>`}

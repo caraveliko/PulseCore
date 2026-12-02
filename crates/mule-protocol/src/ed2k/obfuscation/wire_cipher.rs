@@ -22,7 +22,10 @@ impl WireObfuscationCipher {
     /// Si `skip_discard` es `false`, descarta los primeros 1024 bytes de flujo de claves (`drop1024`),
     /// según lo exigido por el protocolo de ofuscación de eMule.
     pub fn new(key: &[u8], skip_discard: bool) -> Self {
-        assert!(!key.is_empty(), "La clave de ofuscación no puede estar vacía");
+        assert!(
+            !key.is_empty(),
+            "La clave de ofuscación no puede estar vacía"
+        );
         let mut state = [0u8; 256];
         for (i, item) in state.iter_mut().enumerate() {
             *item = i as u8;
@@ -109,6 +112,9 @@ mod tests {
         assert_ne!(buffer[0], 0xE3, "El primer byte no debe ser 0xE3");
 
         dec.process(&mut buffer);
-        assert_eq!(&buffer, original, "Los datos desofuscados deben coincidir con el original");
+        assert_eq!(
+            &buffer, original,
+            "Los datos desofuscados deben coincidir con el original"
+        );
     }
 }

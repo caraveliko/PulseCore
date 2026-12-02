@@ -313,7 +313,8 @@ fn parse_zip_archive(data: &[u8]) -> Result<HashMap<String, Vec<u8>>, String> {
         }
         let local_name_len = read_u16_le(data, local_offset + 26)? as usize;
         let local_extra_len = read_u16_le(data, local_offset + 28)? as usize;
-        let payload_start = local_offset + ZIP_LOCAL_HEADER_FIXED_LEN + local_name_len + local_extra_len;
+        let payload_start =
+            local_offset + ZIP_LOCAL_HEADER_FIXED_LEN + local_name_len + local_extra_len;
         let payload_end = payload_start
             .checked_add(comp_size)
             .ok_or_else(|| "Desbordamiento de carga útil ZIP".to_string())?;
@@ -364,8 +365,9 @@ fn is_path_compatible_with_host(value: &str) -> bool {
     }
     #[cfg(not(windows))]
     {
-        let is_drive_letter =
-            trimmed.len() >= 2 && trimmed.as_bytes()[0].is_ascii_alphabetic() && trimmed.as_bytes()[1] == b':';
+        let is_drive_letter = trimmed.len() >= 2
+            && trimmed.as_bytes()[0].is_ascii_alphabetic()
+            && trimmed.as_bytes()[1] == b':';
         let is_unc = trimmed.starts_with("\\\\");
         !(is_drive_letter || is_unc)
     }
@@ -547,8 +549,9 @@ pub async fn handle_settings_restore_backup(
                 "{USERHASH_DAT_FILENAME} inválido (se esperaban {USERHASH_LEN} bytes)"
             )));
         }
-        atomic_write_file(&data_dir.join(USERHASH_DAT_FILENAME), raw_uh)
-            .map_err(|e| JsonRpcError::business(format!("Error escribiendo {USERHASH_DAT_FILENAME}: {e}")))?;
+        atomic_write_file(&data_dir.join(USERHASH_DAT_FILENAME), raw_uh).map_err(|e| {
+            JsonRpcError::business(format!("Error escribiendo {USERHASH_DAT_FILENAME}: {e}"))
+        })?;
         restored_identity = true;
     }
 
@@ -560,15 +563,17 @@ pub async fn handle_settings_restore_backup(
     let mut nodes_dat_restored = false;
     if let Some(raw_nodes) = files.get(NODES_DAT_FILENAME) {
         let nodes_path = data_dir.join(NODES_DAT_FILENAME);
-        atomic_write_file(&nodes_path, raw_nodes)
-            .map_err(|e| JsonRpcError::business(format!("Error guardando {NODES_DAT_FILENAME}: {e}")))?;
+        atomic_write_file(&nodes_path, raw_nodes).map_err(|e| {
+            JsonRpcError::business(format!("Error guardando {NODES_DAT_FILENAME}: {e}"))
+        })?;
         state.kad.load_nodes_dat_candidates(&nodes_path).await;
         nodes_dat_restored = true;
     }
 
     if let Some(raw_server_met) = files.get(SERVER_MET_FILENAME) {
-        atomic_write_file(&data_dir.join(SERVER_MET_FILENAME), raw_server_met)
-            .map_err(|e| JsonRpcError::business(format!("Error guardando {SERVER_MET_FILENAME}: {e}")))?;
+        atomic_write_file(&data_dir.join(SERVER_MET_FILENAME), raw_server_met).map_err(|e| {
+            JsonRpcError::business(format!("Error guardando {SERVER_MET_FILENAME}: {e}"))
+        })?;
     }
 
     let mut settings_restored = 0usize;

@@ -18,12 +18,11 @@ pub mod state;
 pub mod ws;
 
 pub use daemon::{
-    spawn_test_daemon, spawn_test_daemon_with_mode, spawn_test_daemon_with_temp_dir,
-    RunningDaemon,
+    spawn_test_daemon, spawn_test_daemon_with_mode, spawn_test_daemon_with_temp_dir, RunningDaemon,
 };
 pub use rpc::make_req;
 pub use state::{
-    download_state, download_state_with_obfuscation, kad_state, rpc_state,
-    rpc_state_with_config, rpc_state_with_profile, share_state,
+    download_state, download_state_with_obfuscation, kad_state, rpc_state, rpc_state_with_config,
+    rpc_state_with_profile, share_state,
 };
 pub use ws::{recv_response_by_id, send_json};

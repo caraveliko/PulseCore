@@ -281,7 +281,10 @@ impl<'a> TagReader<'a> {
     }
 
     /// Lee exactamente `N` bytes en un array de tamaño fijo.
-    fn read_arr<const N: usize>(&mut self, context: &'static str) -> Result<[u8; N], Ed2kParseError> {
+    fn read_arr<const N: usize>(
+        &mut self,
+        context: &'static str,
+    ) -> Result<[u8; N], Ed2kParseError> {
         let bytes = self.read_bytes(N, context)?;
         let mut arr = [0u8; N];
         arr.copy_from_slice(bytes);

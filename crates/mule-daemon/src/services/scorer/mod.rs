@@ -20,7 +20,6 @@ pub struct ScoredRelease {
     pub indexer_name: String,
 }
 
-
 mod dictionaries;
 mod matching;
 #[cfg(test)]
@@ -28,12 +27,17 @@ mod tests;
 
 pub use dictionaries::spanish_title_search_variants;
 pub use matching::{
-    clean_title_tokens, extract_tv_episode_numbers, matches_release, matches_release_with_alts,
-    matches_season_pack_release, normalize_accents_and_symbols, strip_trailing_year_suffix,
+    clean_title_tokens, extract_tv_episode_numbers, is_single_video_file_ed2k, matches_release,
+    matches_release_with_alts, matches_release_with_options, matches_season_pack_release,
+    normalize_accents_and_symbols, strip_trailing_year_suffix,
 };
 
 use dictionaries::{FORBIDDEN_EXTENSIONS, TRUSTED_RELEASE_GROUPS};
 use matching::{has_season_pack_indicator, is_year_token};
+/// Prefijos de resultados sintéticos inyectados por servidores `emule-qt.org` sin fuentes eD2K reales.
+const SYNTHETIC_EMULE_QT_PREFIXES: &[&str] = &["[torrent emule-qt.org]", "[kad emule-qt.org]"];
+/// Prefijo de hash sintético puente emitido por `emule-qt.org` que no corresponde a un MD4 eD2K válido en la red.
+const SYNTHETIC_EMULE_QT_HASH_PREFIX: &str = "ed2b01";
 /// Umbrales de tamaño óptimo ("Sweet-Spot" en MB) para equilibrar calidad de imagen y almacenamiento.
 const MOVIE_1080P_SWEET_MIN_MB: u64 = 1800;
 const MOVIE_1080P_SWEET_MAX_MB: u64 = 9500;
@@ -50,10 +54,18 @@ const STRICT_CASTILIAN_VERIFIED_BONUS: i32 = 30;
 const STRICT_CASTILIAN_DUAL_BONUS: i32 = 10;
 /// Puntuación asignada a los lanzamientos descartados por el filtro estricto de Castellano de España.
 const STRICT_CASTILIAN_REJECTED_SCORE: i32 = -999;
+/// Penalización en eD2K cuando solo se detecta 1 fuente (alto riesgo de par desconectado o LowID).
+const ED2K_SINGLE_SOURCE_PENALTY: i32 = 30;
+/// Bonificación en eD2K para lanzamientos con disponibilidad saludable (3 a 5 fuentes).
+const ED2K_HEALTHY_SOURCES_BONUS: i32 = 20;
+/// Bonificación en eD2K para lanzamientos con alta disponibilidad (6 o más fuentes).
+const ED2K_STRONG_SOURCES_BONUS: i32 = 35;
 
 /// Comprueba si el título o el indexador pertenecen a una fuente española de confianza conocida.
 fn is_trusted_spanish_source(lower_title: &str, indexer_name: &str) -> bool {
-    TRUSTED_RELEASE_GROUPS.iter().any(|&grp| lower_title.contains(grp))
+    TRUSTED_RELEASE_GROUPS
+        .iter()
+        .any(|&grp| lower_title.contains(grp))
         || indexer_name.eq_ignore_ascii_case("dontorrent")
         || indexer_name.eq_ignore_ascii_case("grantorrent")
         || indexer_name.eq_ignore_ascii_case("divxtotal")
@@ -78,17 +90,40 @@ pub fn evaluate_release(
     let mut is_rejected = false;
     let mut rejection_reason = None;
 
-    // 1. Comprobación antifalsificaciones y extensiones peligrosas
+    // 1. Comprobación antifalsificaciones, resultados sintéticos y extensiones peligrosas
+    if SYNTHETIC_EMULE_QT_PREFIXES
+        .iter()
+        .any(|p| lower.contains(p))
+        || (protocol.eq_ignore_ascii_case("ed2k")
+            && hash
+                .trim()
+                .to_ascii_lowercase()
+                .starts_with(SYNTHETIC_EMULE_QT_HASH_PREFIX))
+    {
+        is_rejected = true;
+        rejection_reason =
+            Some("Resultado sintético de emule-qt.org sin fuentes eD2K reales".to_string());
+    }
+
     for &ext in FORBIDDEN_EXTENSIONS {
         if lower.ends_with(ext) || lower.contains(&format!("{ext}.")) {
             is_rejected = true;
-            rejection_reason = Some(format!("Forbidden extension '{ext}' detected (fake/malware)"));
+            rejection_reason = Some(format!(
+                "Forbidden extension '{ext}' detected (fake/malware)"
+            ));
             break;
         }
     }
 
     // 1b. Detección de muestra / tráiler / teaser
-    for &sample_word in &["sample", "trailer", "teaser", "promo", "featurette", "preview"] {
+    for &sample_word in &[
+        "sample",
+        "trailer",
+        "teaser",
+        "promo",
+        "featurette",
+        "preview",
+    ] {
         let is_sample = lower.contains(&format!(".{sample_word}."))
             || lower.contains(&format!("-{sample_word}-"))
             || lower.contains(&format!("_{sample_word}_"))
@@ -97,7 +132,9 @@ pub fn evaluate_release(
             || lower.ends_with(&format!(".{sample_word}"));
         if is_sample && !is_rejected {
             is_rejected = true;
-            rejection_reason = Some(format!("Non-feature sample/preview detected ('{sample_word}')"));
+            rejection_reason = Some(format!(
+                "Non-feature sample/preview detected ('{sample_word}')"
+            ));
             break;
         }
     }
@@ -174,10 +211,27 @@ pub fn evaluate_release(
         ));
     }
 
-    // 3. Palabras clave conocidas de falsificaciones
+    // 3. Palabras clave conocidas de falsificaciones y contenido prohibido/spam
     for bad in &[
-        "codec", "password", "contraseña", "crack", "keygen", "virus",
-        "setup.exe", "install.exe", "wmv-codec", "drm-protected", "password.txt"
+        "codec",
+        "password",
+        "contraseña",
+        "crack",
+        "keygen",
+        "virus",
+        "setup.exe",
+        "install.exe",
+        "wmv-codec",
+        "drm-protected",
+        "password.txt",
+        "pthc",
+        "pedofilia",
+        "pedophilia",
+        "hebephilia",
+        "hussyfan",
+        "r@ygold",
+        "babyshivid",
+        "teen anal",
     ] {
         if lower.contains(bad) && !is_rejected {
             is_rejected = true;
@@ -260,8 +314,7 @@ pub fn evaluate_release(
         )
     };
     let has_standalone_spa_esp = norm_words.iter().enumerate().any(|(idx, nw)| {
-        (nw == "spa" || nw == "esp")
-            && (idx == 0 || !is_sub_prefix(&norm_words[idx - 1]))
+        (nw == "spa" || nw == "esp") && (idx == 0 || !is_sub_prefix(&norm_words[idx - 1]))
     });
     let has_sub_prefixed_spa_esp = norm_words.iter().enumerate().any(|(idx, nw)| {
         (nw == "spa" || nw == "esp" || nw == "spanish" || nw == "espanol")
@@ -295,8 +348,10 @@ pub fn evaluate_release(
         || has_word("ing")
         || lower.contains("ingles")
         || lower.contains("inglés");
-    let has_dual_tag =
-        has_word("dual") || has_word("multi") || lower.contains("tri-audio") || lower.contains("triaudio");
+    let has_dual_tag = has_word("dual")
+        || has_word("multi")
+        || lower.contains("tri-audio")
+        || lower.contains("triaudio");
     let has_subs = has_word("vose")
         || has_word("vos")
         || has_word("sub")
@@ -305,7 +360,16 @@ pub fn evaluate_release(
         || has_spanish_sub_only
         || lower.contains("subs")
         || lower.contains("[sub]");
-    let has_latino = lower.contains("latino") && !lower.contains("castellano");
+    let has_latino = (lower.contains("latino")
+        || lower.contains("dual-lat")
+        || lower.contains("dual.lat")
+        || lower.contains("dual lat")
+        || lower.contains("lat-eng")
+        || lower.contains("eng-lat")
+        || lower.contains("cinecalidad")
+        || has_word("lat"))
+        && !lower.contains("castellano")
+        && !has_castellano_audio;
     let has_foreign = lower.contains("french")
         || lower.contains("truefrench")
         || has_word("vff")
@@ -384,8 +448,18 @@ pub fn evaluate_release(
         score += 30;
     }
 
-    // 7. Bonificación por fuentes / seeders (hasta 40 pts)
+    // 7. Bonificación por fuentes / seeders (hasta 40 pts) y ajuste eD2K por disponibilidad real
     score += (sources.min(20) * 2) as i32;
+    if protocol == "ed2k" {
+        if sources <= 1 {
+            // Una única fuente reportada en Kad/servidor suele corresponder a pares desconectados o LowID
+            score -= ED2K_SINGLE_SOURCE_PENALTY;
+        } else if sources >= 6 {
+            score += ED2K_STRONG_SOURCES_BONUS;
+        } else if sources >= 3 {
+            score += ED2K_HEALTHY_SOURCES_BONUS;
+        }
+    }
 
     // 8. Bonificación de velocidad de protocolo BitTorrent (+10 pts si hay muchos seeders)
     if protocol == "torrent" && sources >= 5 {
@@ -393,7 +467,11 @@ pub fn evaluate_release(
     }
 
     // 9. Bonificación por códec moderno eficiente en espacio (x265 / HEVC / AV1)
-    if lower.contains("x265") || lower.contains("h265") || lower.contains("hevc") || lower.contains("av1") {
+    if lower.contains("x265")
+        || lower.contains("h265")
+        || lower.contains("hevc")
+        || lower.contains("av1")
+    {
         score += 25;
     }
 
@@ -432,7 +510,10 @@ pub fn evaluate_release(
     }
 
     // 12. Bonificación por uploader / grupo de lanzamiento de confianza (+20 pts)
-    if TRUSTED_RELEASE_GROUPS.iter().any(|&grp| lower.contains(grp)) {
+    if TRUSTED_RELEASE_GROUPS
+        .iter()
+        .any(|&grp| lower.contains(grp))
+    {
         score += 20;
     }
 
@@ -539,4 +620,3 @@ pub fn apply_strict_castilian_filter(releases: &mut [ScoredRelease]) {
         }
     }
 }
-

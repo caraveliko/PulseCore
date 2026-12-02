@@ -12,8 +12,7 @@ use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
 use mule_protocol::kad::{
-    AichHashVote, KadIdBytes, KadKeywordEntryWire, KadNoteWire, KadSourceWire,
-    AICH_ROOT_HASH_SIZE,
+    AichHashVote, KadIdBytes, KadKeywordEntryWire, KadNoteWire, KadSourceWire, AICH_ROOT_HASH_SIZE,
 };
 
 /// Tiempo de vida de una entrada de **fuente** almacenada — eMule `KADEMLIAREPUBLISHTIMES`
@@ -460,7 +459,10 @@ impl KadStorage {
     ) {
         // Seguimiento de publicadores.
         let mut fast_refresh = false;
-        let pub_pos = existing.publishers.iter().position(|p| p.ip == publisher_ip);
+        let pub_pos = existing
+            .publishers
+            .iter()
+            .position(|p| p.ip == publisher_ip);
         if let Some(pos) = pub_pos {
             // `bFastRefresh`: el mismo publicador republicando antes de
             // KADEMLIAREPUBLISHTIMES - 1h no incrementa la popularidad del nombre.
@@ -995,17 +997,9 @@ mod tests {
         let mut st = KadStorage::default();
         let kw = [9u8; 16];
         let root = [0x42u8; 20];
-        assert!(st.store_keyword_entries(
-            kw,
-            vec![kw_with_aich(1, root)],
-            [10, 0, 0, 1]
-        ));
+        assert!(st.store_keyword_entries(kw, vec![kw_with_aich(1, root)], [10, 0, 0, 1]));
         // Segundo publicador, IP distinta, mismo archivo+tamaño, misma raíz.
-        assert!(st.store_keyword_entries(
-            kw,
-            vec![kw_with_aich(1, root)],
-            [10, 0, 0, 2]
-        ));
+        assert!(st.store_keyword_entries(kw, vec![kw_with_aich(1, root)], [10, 0, 0, 2]));
         let got = st.get_keyword_entries(&kw, 0);
         assert_eq!(got.len(), 1);
         assert_eq!(votes_of(&got[0]), vec![(2, root)]);
@@ -1019,16 +1013,8 @@ mod tests {
     fn aich_distinct_roots_popularity_split() {
         let mut st = KadStorage::default();
         let kw = [9u8; 16];
-        assert!(st.store_keyword_entries(
-            kw,
-            vec![kw_with_aich(1, [0x11; 20])],
-            [10, 0, 0, 1]
-        ));
-        assert!(st.store_keyword_entries(
-            kw,
-            vec![kw_with_aich(1, [0x22; 20])],
-            [10, 0, 0, 2]
-        ));
+        assert!(st.store_keyword_entries(kw, vec![kw_with_aich(1, [0x11; 20])], [10, 0, 0, 1]));
+        assert!(st.store_keyword_entries(kw, vec![kw_with_aich(1, [0x22; 20])], [10, 0, 0, 2]));
         let got = st.get_keyword_entries(&kw, 0);
         let mut votes = votes_of(&got[0]);
         votes.sort();
@@ -1101,11 +1087,7 @@ mod tests {
         // 11 publicadores de la misma subred /24 en archivos distintos: la confianza
         // de cada entrada = 10/11 < 1.
         for i in 0..11u8 {
-            assert!(st.store_keyword_entries(
-                kw,
-                vec![kw_entry(i as u16 + 1)],
-                [10, 0, 0, i + 1]
-            ));
+            assert!(st.store_keyword_entries(kw, vec![kw_entry(i as u16 + 1)], [10, 0, 0, i + 1]));
         }
         // Un publicador de una subred /24 nueva: confianza = 10.
         assert!(st.store_keyword_entries(kw, vec![kw_entry(100)], [11, 0, 0, 1]));
@@ -1132,7 +1114,11 @@ mod tests {
         entries[0].publishers[0].last_publish =
             Instant::now() - PUBLISHER_TTL - Duration::from_secs(1);
         let got = st.get_keyword_entries(&kw, 0);
-        assert_eq!(votes_of(&got[0]), vec![(1, root)], "AICH vote survives expiry");
+        assert_eq!(
+            votes_of(&got[0]),
+            vec![(1, root)],
+            "AICH vote survives expiry"
+        );
         // …pero el propio publicador ha desaparecido: sin etiqueta PUBLISHINFO.
         assert!(got[0].publish_info.is_none());
     }
@@ -1185,7 +1171,10 @@ mod tests {
         // Se rechaza un source_id nulo.
         assert!(!st.store_note(target, note(0, 1000), [1, 1, 1, 1], 1));
         // La carga refleja la ocupación como porcentaje de MAX_NOTES_PER_TARGET.
-        assert_eq!(st.note_load(&target), (2 * 100 / MAX_NOTES_PER_TARGET) as u8);
+        assert_eq!(
+            st.note_load(&target),
+            (2 * 100 / MAX_NOTES_PER_TARGET) as u8
+        );
         assert_eq!(st.note_load(&[0xEEu8; 16]), 0);
     }
 

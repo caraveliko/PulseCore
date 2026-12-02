@@ -54,26 +54,88 @@ fn standard_keyword_tags(
 }
 
 pub const STOP_WORDS: &[&str] = &[
-    "the", "el", "la", "los", "las", "un", "una", "unos", "unas",
-    "de", "del", "y", "and", "en", "in", "on", "of", "to", "for",
-    "with", "con", "por", "para", "le", "les", "des", "du", "et",
-    "who", "whom", "whose", "which", "what", "where", "when", "why", "how",
-    "que", "qui", "donde", "quien", "quienes", "como", "cuando",
-    "dans", "sur", "sous", "avec"
+    "the", "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "y", "and", "en",
+    "in", "on", "of", "to", "for", "with", "con", "por", "para", "le", "les", "des", "du", "et",
+    "who", "whom", "whose", "which", "what", "where", "when", "why", "how", "que", "qui", "donde",
+    "quien", "quienes", "como", "cuando", "dans", "sur", "sous", "avec",
 ];
 
 // Palabras genéricas o títulos honoríficos multilingües que no deben ser preferidos
 // frente a un nombre propio más específico pero ligeramente más corto (ej.: "Monsieur Ibrahim" -> "ibrahim",
 // o "The Secret of Roan Inish" -> "inish"/"roan").
 pub const LOW_SPECIFICITY_WORDS: &[&str] = &[
-    "monsieur", "madame", "mademoiselle", "senor", "senora", "senorita",
-    "mister", "doctor", "docteur", "professor", "profesor", "captain", "capitan",
-    "chronicles", "cronicas", "adventures", "aventuras", "histoire", "historia",
-    "stories", "historias", "legend", "leyenda", "episode", "episodio", "temporada",
-    "season", "chapter", "capitulo", "pelicula", "movie", "film", "part", "parte",
-    "secret", "secrets", "secreto", "secretos", "dark", "night", "blood", "world",
-    "dead", "love", "game", "city", "house", "time", "death", "fire", "water",
-    "true", "lost", "black", "white"
+    "monsieur",
+    "madame",
+    "mademoiselle",
+    "senor",
+    "senora",
+    "senorita",
+    "mister",
+    "doctor",
+    "docteur",
+    "professor",
+    "profesor",
+    "captain",
+    "capitan",
+    "chronicles",
+    "cronicas",
+    "adventures",
+    "aventuras",
+    "histoire",
+    "historia",
+    "stories",
+    "historias",
+    "legend",
+    "leyenda",
+    "episode",
+    "episodio",
+    "temporada",
+    "season",
+    "chapter",
+    "capitulo",
+    "pelicula",
+    "movie",
+    "film",
+    "part",
+    "parte",
+    "secret",
+    "secrets",
+    "secreto",
+    "secretos",
+    "dark",
+    "night",
+    "blood",
+    "world",
+    "dead",
+    "love",
+    "game",
+    "city",
+    "house",
+    "time",
+    "death",
+    "fire",
+    "water",
+    "true",
+    "lost",
+    "black",
+    "white",
+    "castellano",
+    "spanish",
+    "espanol",
+    "español",
+    "english",
+    "dual",
+    "vose",
+    "1080p",
+    "720p",
+    "2160p",
+    "bluray",
+    "webrip",
+    "dvdrip",
+    "hdtv",
+    "x264",
+    "x265",
+    "hevc",
 ];
 
 /// Selecciona la palabra clave más discriminante para una búsqueda en Kad DHT.
@@ -81,7 +143,9 @@ pub fn select_best_kad_keyword(term: &str) -> (String, KadId) {
     let keywords = extract_kad_keywords(term);
     let candidates: Vec<&(String, KadId)> = keywords
         .iter()
-        .filter(|(w, _)| !STOP_WORDS.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit()))
+        .filter(|(w, _)| {
+            !STOP_WORDS.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit())
+        })
         .collect();
 
     let best_kw = candidates
@@ -469,7 +533,11 @@ mod tests {
         // "Ali G: Who Iz I? 2026" : "who" es palabra vacía, 2026 es numérico.
         // No debe seleccionar "who" ni "2026".
         let (kw_ali, _) = select_best_kad_keyword("Ali G: Who Iz I? 2026");
-        assert!(kw_ali == "ali" || kw_ali == "iz", "Actual kw was: {}", kw_ali);
+        assert!(
+            kw_ali == "ali" || kw_ali == "iz",
+            "Actual kw was: {}",
+            kw_ali
+        );
 
         // "Le Voyage dans la Lune 1902" : "le", "dans", "la" son palabras vacías, "1902" numérico.
         // "voyage" tiene 6 letras, "lune" 4 letras.

@@ -68,11 +68,15 @@ async fn test_get_update_status_includes_real_environment_info() {
     assert_eq!(hello["platformTriple"], expected_triple);
     assert!(hello["managedBySystemd"].is_boolean());
 
-    let status_resp = handle_request(&state, make_req(2, "system.getUpdateStatus", None), &mut auth)
-        .await
-        .expect("respuesta de system.getUpdateStatus")
-        .result
-        .expect("resultado exitoso de system.getUpdateStatus");
+    let status_resp = handle_request(
+        &state,
+        make_req(2, "system.getUpdateStatus", None),
+        &mut auth,
+    )
+    .await
+    .expect("respuesta de system.getUpdateStatus")
+    .result
+    .expect("resultado exitoso de system.getUpdateStatus");
 
     assert_eq!(status_resp["status"], "idle");
     let env = &status_resp["environment"];
@@ -85,12 +89,18 @@ async fn test_get_update_status_includes_real_environment_info() {
 
     let rb_resp = handle_request(
         &state,
-        make_req(3, "system.rollbackUpdate", Some(json!({ "autoRestart": false }))),
+        make_req(
+            3,
+            "system.rollbackUpdate",
+            Some(json!({ "autoRestart": false })),
+        ),
         &mut auth,
     )
     .await
     .expect("respuesta de system.rollbackUpdate");
-    let rb_err = rb_resp.error.expect("rollback sin .old debe devolver error RPC");
+    let rb_err = rb_resp
+        .error
+        .expect("rollback sin .old debe devolver error RPC");
     assert!(
         rb_err.message.contains(".old") || rb_err.message.contains("respaldo"),
         "Mensaje inesperado: {}",
@@ -163,7 +173,10 @@ async fn test_upload_update_auth_and_validation_loopback() {
         .await
         .expect("respuesta arquitectura incompatible");
     assert_eq!(resp_wrong_arch.status(), StatusCode::BAD_REQUEST);
-    let body_wrong_txt = resp_wrong_arch.text().await.expect("texto JSON arquitectura");
+    let body_wrong_txt = resp_wrong_arch
+        .text()
+        .await
+        .expect("texto JSON arquitectura");
     let body_wrong: Value = serde_json::from_str(&body_wrong_txt).expect("JSON de arquitectura");
     assert_eq!(body_wrong["ok"], false);
     assert!(
@@ -171,10 +184,7 @@ async fn test_upload_update_auth_and_validation_loopback() {
             .as_str()
             .unwrap_or("")
             .contains("incompatible")
-            || body_wrong["error"]
-                .as_str()
-                .unwrap_or("")
-                .contains("ELF"),
+            || body_wrong["error"].as_str().unwrap_or("").contains("ELF"),
         "Error inesperado: {}",
         body_wrong
     );
@@ -224,37 +234,38 @@ async fn test_check_update_respects_kill_switch_and_locallab_loopback() {
         binary_bytes: payload.clone(),
     };
 
-    let mock_router = Router::new()
-        .route(
-            "/redirect-manifest",
-            get(|| async {
-                (
-                    StatusCode::FOUND,
-                    [(header::LOCATION, "/manifest.json")],
-                    "",
-                )
-            }),
-        )
-        .route(
-            "/manifest.json",
-            get(|State(st): State<MockReleaseState>| async move {
-                (StatusCode::OK, st.manifest_json)
-            }),
-        )
-        .route(
-            "/binary.bin",
-            get(|State(st): State<MockReleaseState>| async move {
-                (
-                    [(header::CONTENT_TYPE, "application/octet-stream")],
-                    st.binary_bytes,
-                )
-            }),
-        )
-        .route(
-            "/missing.json",
-            get(|| async { (StatusCode::NOT_FOUND, "not found") }),
-        )
-        .with_state(mock_state);
+    let mock_router =
+        Router::new()
+            .route(
+                "/redirect-manifest",
+                get(|| async {
+                    (
+                        StatusCode::FOUND,
+                        [(header::LOCATION, "/manifest.json")],
+                        "",
+                    )
+                }),
+            )
+            .route(
+                "/manifest.json",
+                get(|State(st): State<MockReleaseState>| async move {
+                    (StatusCode::OK, st.manifest_json)
+                }),
+            )
+            .route(
+                "/binary.bin",
+                get(|State(st): State<MockReleaseState>| async move {
+                    (
+                        [(header::CONTENT_TYPE, "application/octet-stream")],
+                        st.binary_bytes,
+                    )
+                }),
+            )
+            .route(
+                "/missing.json",
+                get(|| async { (StatusCode::NOT_FOUND, "not found") }),
+            )
+            .with_state(mock_state);
 
     tokio::spawn(async move {
         let _ = axum::serve(listener, mock_router).await;
@@ -282,7 +293,10 @@ async fn test_check_update_respects_kill_switch_and_locallab_loopback() {
     // 2. URL externa en perfil LocalLab -> bloqueada por anti-SSRF/aislamiento loopback
     state
         .updater
-        .set_manifest_url("https://github.com/caraveliko/PulseCore/releases/latest/download/manifest.json".to_string())
+        .set_manifest_url(
+            "https://github.com/caraveliko/PulseCore/releases/latest/download/manifest.json"
+                .to_string(),
+        )
         .await;
     let err_external = state
         .updater
@@ -301,7 +315,10 @@ async fn test_check_update_respects_kill_switch_and_locallab_loopback() {
         .check_for_updates(&state.network_policy)
         .await
         .expect_err("404 debe devolver HttpStatus");
-    assert!(matches!(err_404, UpdaterError::HttpStatus { status: 404, .. }));
+    assert!(matches!(
+        err_404,
+        UpdaterError::HttpStatus { status: 404, .. }
+    ));
 
     let mut auth = true;
     let rpc_404 = handle_request(&state, make_req(10, "system.checkUpdate", None), &mut auth)
@@ -310,10 +327,7 @@ async fn test_check_update_respects_kill_switch_and_locallab_loopback() {
         .result
         .expect("resultado JSON amable en HTTP 404");
     assert_eq!(rpc_404["status"], "error");
-    assert!(rpc_404["message"]
-        .as_str()
-        .unwrap_or("")
-        .contains("404"));
+    assert!(rpc_404["message"].as_str().unwrap_or("").contains("404"));
 
     // 4. Redirección 302 en loopback -> manifiesto válido -> descarga en streaming a staging
     state

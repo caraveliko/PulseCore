@@ -97,7 +97,11 @@ pub async fn import_known_met(
     };
 
     for path in files {
-        let Some(file_name) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+        let Some(file_name) = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(str::to_string)
+        else {
             continue;
         };
         let size = match std::fs::metadata(&path) {
@@ -167,11 +171,7 @@ pub async fn import_known_met(
             dl.add_share_uploaded_bytes(&hash_hex, rec.transferred_bytes)?;
         }
         report.imported += 1;
-        tracing::info!(
-            "[KNOWNMET] imported {} ({}) as {hash_hex}",
-            file_name,
-            size
-        );
+        tracing::info!("[KNOWNMET] imported {} ({}) as {hash_hex}", file_name, size);
     }
 
     report.unmatched_records = met.records.len().saturating_sub(matched_records.len());

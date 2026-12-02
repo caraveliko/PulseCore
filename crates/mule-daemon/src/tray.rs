@@ -117,10 +117,7 @@ fn evaluate_event_frame(
                         .and_then(|v| v.as_str())
                         .map(str::trim)
                         .filter(|s| !s.is_empty());
-                    *last_server_label = name
-                        .or(addr)
-                        .unwrap_or("el servidor eD2K")
-                        .to_string();
+                    *last_server_label = name.or(addr).unwrap_or("el servidor eD2K").to_string();
                     None
                 }
                 "disconnected" if *was_connected => {
@@ -160,10 +157,10 @@ mod platform {
         DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW,
         GetWindowLongPtrW, LoadIconW, PostMessageW, PostQuitMessage, RegisterClassW,
         SetForegroundWindow, SetWindowLongPtrW, TrackPopupMenu, TranslateMessage, GWLP_USERDATA,
-        HICON, HWND_MESSAGE, IDI_APPLICATION, LR_DEFAULTCOLOR, MF_CHECKED, MF_GRAYED,
-        MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, SW_SHOWNORMAL, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
-        TPM_RIGHTBUTTON, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU,
-        WM_DESTROY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPEDWINDOW,
+        HICON, HWND_MESSAGE, IDI_APPLICATION, LR_DEFAULTCOLOR, MF_CHECKED, MF_GRAYED, MF_SEPARATOR,
+        MF_STRING, MF_UNCHECKED, MSG, SW_SHOWNORMAL, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
+        TPM_RIGHTBUTTON, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_DESTROY,
+        WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPEDWINDOW,
     };
 
     const APP_ICON_BYTES: &[u8] = include_bytes!("../assets/app_icon.ico");
@@ -229,10 +226,7 @@ mod platform {
         }
     }
 
-    fn run_tray_loop(
-        mut config: TrayConfig,
-        hwnd_slot: Arc<AtomicIsize>,
-    ) -> Result<(), String> {
+    fn run_tray_loop(mut config: TrayConfig, hwnd_slot: Arc<AtomicIsize>) -> Result<(), String> {
         let event_rx = config.event_rx.take();
         let notifications_enabled = Arc::new(AtomicBool::new(true));
         let pending_balloons = Arc::new(Mutex::new(VecDeque::new()));
@@ -300,7 +294,12 @@ mod platform {
             }
 
             if let Some(rx) = event_rx {
-                spawn_event_listener(rx, hwnd_slot.clone(), notifications_enabled, pending_balloons);
+                spawn_event_listener(
+                    rx,
+                    hwnd_slot.clone(),
+                    notifications_enabled,
+                    pending_balloons,
+                );
             }
 
             let mut msg = MSG::default();
@@ -649,7 +648,9 @@ mod platform {
 
     unsafe fn load_tray_icon() -> HICON {
         if let Some(slice) = select_ico_image(APP_ICON_BYTES, 32) {
-            if let Ok(icon) = CreateIconFromResourceEx(slice, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR) {
+            if let Ok(icon) =
+                CreateIconFromResourceEx(slice, true, 0x0003_0000, 0, 0, LR_DEFAULTCOLOR)
+            {
                 return icon;
             }
         }
@@ -674,9 +675,20 @@ mod platform {
             if base + 16 > ico.len() {
                 break;
             }
-            let w = if ico[base] == 0 { 256 } else { ico[base] as u16 };
-            let size = u32::from_le_bytes([ico[base + 8], ico[base + 9], ico[base + 10], ico[base + 11]]) as usize;
-            let offset = u32::from_le_bytes([ico[base + 12], ico[base + 13], ico[base + 14], ico[base + 15]]) as usize;
+            let w = if ico[base] == 0 {
+                256
+            } else {
+                ico[base] as u16
+            };
+            let size =
+                u32::from_le_bytes([ico[base + 8], ico[base + 9], ico[base + 10], ico[base + 11]])
+                    as usize;
+            let offset = u32::from_le_bytes([
+                ico[base + 12],
+                ico[base + 13],
+                ico[base + 14],
+                ico[base + 15],
+            ]) as usize;
             let Some(end) = offset.checked_add(size) else {
                 continue;
             };

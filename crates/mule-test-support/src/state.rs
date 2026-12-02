@@ -20,8 +20,8 @@ pub fn rpc_state(token: &str) -> (AppState, TempDir) {
     let dir = tempdir().unwrap();
     let temp_dir = dir.path().join("temp");
 
-    let config = DaemonConfig::new(dir.path().to_path_buf(), token)
-        .with_workdir_mode(WorkDirMode::Portable);
+    let config =
+        DaemonConfig::new(dir.path().to_path_buf(), token).with_workdir_mode(WorkDirMode::Portable);
     let downloads = DownloadService::in_memory(temp_dir).unwrap();
     let state = AppState::new(config, downloads);
 
@@ -148,17 +148,15 @@ async fn download_state_inner(
     let dir = tempdir().unwrap();
     let temp_dir = dir.path().join("temp");
 
-    let config = DaemonConfig::new(dir.path().to_path_buf(), token)
-        .with_workdir_mode(WorkDirMode::Portable);
+    let config =
+        DaemonConfig::new(dir.path().to_path_buf(), token).with_workdir_mode(WorkDirMode::Portable);
     let config = match obfuscation {
         Some((enabled, required)) => config.with_obfuscation(enabled, required),
         None => config,
     };
     let downloads = DownloadService::in_memory(temp_dir).unwrap();
     let state = AppState::new(config, downloads);
-    state
-        .network_policy
-        .set_profile(NetworkProfile::LocalLab);
+    state.network_policy.set_profile(NetworkProfile::LocalLab);
 
     // Registra una descarga para proporcionar un destino a las sesiones de pares.
     let link = format!("ed2k://|file|{file_name}|{file_size}|{file_hash_hex}|/");

@@ -125,8 +125,12 @@ function executeSpotlightItem(idx) {
   closeSpotlight();
 
   if (item.type === 'nav') {
-    const tabBtn = document.querySelector(`.nav-btn[data-tab="${item.tab}"]`);
-    if (tabBtn) tabBtn.click();
+    if (item.netSubView && typeof switchNetworkView === 'function') {
+      switchNetworkView(item.netSubView);
+    } else {
+      const tabBtn = document.querySelector(`.nav-btn[data-tab="${item.tab}"]`);
+      if (tabBtn) tabBtn.click();
+    }
     if (item.subview && typeof switchMediaSubView === 'function') {
       switchMediaSubView(item.subview);
     }

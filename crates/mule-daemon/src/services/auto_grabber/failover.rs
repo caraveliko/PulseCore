@@ -165,12 +165,17 @@ impl AutoGrabber {
 
             // Si se cancela la descarga activa, restaurar estado sin borrar el archivo catalogado en disco
             if cancel_active_download && dl_id_opt.is_some() {
-                let fallback_status = if fp_opt.is_some() { "completed" } else { "wanted" };
+                let fallback_status = if fp_opt.is_some() {
+                    "completed"
+                } else {
+                    "wanted"
+                };
                 let dl_svc = state.downloads.lock().await;
                 if is_ep {
-                    let _ = dl_svc
-                        .db()
-                        .update_episode_status(tid, fallback_status, None, None, now);
+                    let _ =
+                        dl_svc
+                            .db()
+                            .update_episode_status(tid, fallback_status, None, None, now);
                 } else {
                     let _ = dl_svc
                         .db()
@@ -213,7 +218,7 @@ impl AutoGrabber {
         episode: Option<&EpisodeItem>,
     ) -> Vec<ScoredRelease> {
         let search_title = strip_trailing_year_suffix(&item.title);
-        let ext_details = state.media_metadata.get_extended_details(item).await;
+        let ext_details = super::load_extended_details_bounded(state, item).await;
         let alt_refs: Vec<&str> = ext_details
             .alternative_titles
             .iter()
@@ -350,7 +355,10 @@ impl AutoGrabber {
                 if !seen_links.insert(r.link.clone()) {
                     continue;
                 }
-                if r.is_rejected || ag_state.is_release_blacklisted(&item.id, &r.hash, &r.title) {
+                if r.is_rejected
+                    || is_single_video_file_ed2k(&r.title, &r.protocol)
+                    || ag_state.is_release_blacklisted(&item.id, &r.hash, &r.title)
+                {
                     continue;
                 }
                 if matches_season_pack_release(
@@ -442,21 +450,27 @@ impl AutoGrabber {
         // Caso 1: Temporada completa
         if item.media_type == "tv" && episode_id.is_none() {
             let s_num = season_number.ok_or_else(|| {
-                "Se requiere 'episodeId' o 'seasonNumber' para reemplazar idioma en una serie".to_string()
+                "Se requiere 'episodeId' o 'seasonNumber' para reemplazar idioma en una serie"
+                    .to_string()
             })?;
             let season_eps: Vec<EpisodeItem> = episodes
                 .into_iter()
                 .filter(|e| e.season_number == s_num)
                 .collect();
             if season_eps.is_empty() {
-                return Err(format!("No se encontraron episodios para la temporada {s_num}"));
+                return Err(format!(
+                    "No se encontraron episodios para la temporada {s_num}"
+                ));
             }
 
-            let pack_candidates =
-                Self::search_strict_castilian_season_packs(state, aggregator, &ag_state, &item, s_num)
-                    .await;
-            let candidates_json: Vec<Value> =
-                pack_candidates.iter().map(Self::candidate_to_json).collect();
+            let pack_candidates = Self::search_strict_castilian_season_packs(
+                state, aggregator, &ag_state, &item, s_num,
+            )
+            .await;
+            let candidates_json: Vec<Value> = pack_candidates
+                .iter()
+                .map(Self::candidate_to_json)
+                .collect();
 
             if !auto_grab {
                 return Ok(json!({
@@ -519,9 +533,12 @@ impl AutoGrabber {
                             linked_eps += 1;
                         }
                     }
-                    let _ = dl_svc
-                        .db()
-                        .update_media_status(&item.id, "downloading", Some(&pack_dl_id), now);
+                    let _ = dl_svc.db().update_media_status(
+                        &item.id,
+                        "downloading",
+                        Some(&pack_dl_id),
+                        now,
+                    );
                 }
 
                 let pack_msg = format!(
@@ -641,8 +658,7 @@ impl AutoGrabber {
         let now = now_ms();
 
         if let Some(best) = candidates.into_iter().next() {
-            let dl_id =
-                Self::grab_release_for_target(state, media_id, episode_id, &best).await?;
+            let dl_id = Self::grab_release_for_target(state, media_id, episode_id, &best).await?;
             ag_state = Self::load_state(state).await;
             if let Some(diag) = ag_state.diagnostics.get_mut(target_id) {
                 diag.last_status = "language_failover".to_string();
@@ -670,12 +686,14 @@ impl AutoGrabber {
             }));
         }
 
-        let diag = ag_state.diagnostics.entry(target_id.to_string()).or_default();
+        let diag = ag_state
+            .diagnostics
+            .entry(target_id.to_string())
+            .or_default();
         diag.last_search_ms = now;
         diag.last_status = "no_castilian_alternative".to_string();
         diag.summary_message =
-            "Sin alternativa con audio verificado; se conserva el archivo actual."
-                .to_string();
+            "Sin alternativa con audio verificado; se conserva el archivo actual.".to_string();
         Self::save_state(state, &ag_state).await;
 
         Ok(json!({

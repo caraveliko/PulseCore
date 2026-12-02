@@ -7,6 +7,22 @@ use super::dictionaries::{
 };
 use super::MAX_EPISODE_RANGE_SPAN;
 
+/// Extensiones de archivos de vídeo individuales que en eD2K corresponden a un único episodio o película.
+const SINGLE_VIDEO_EXTENSIONS: &[&str] = &[
+    ".mkv", ".mp4", ".avi", ".mov", ".wmv", ".m4v", ".mpg", ".mpeg", ".ts", ".webm",
+];
+
+/// Indica si una versión eD2K corresponde a un único archivo de vídeo (no puede ser un paquete de temporada completa).
+pub fn is_single_video_file_ed2k(title: &str, protocol: &str) -> bool {
+    if !protocol.eq_ignore_ascii_case("ed2k") {
+        return false;
+    }
+    let lower = title.trim().to_ascii_lowercase();
+    SINGLE_VIDEO_EXTENSIONS
+        .iter()
+        .any(|ext| lower.ends_with(ext))
+}
+
 /// Elimina un sufijo redundante de año entre paréntesis al final de un título
 /// (p. ej. `"The Body (2026)"` -> `"The Body"`), preservando títulos que son
 /// únicamente un año (p. ej. `"1923"` o `"(2026)"`).
@@ -28,12 +44,17 @@ pub fn clean_title_tokens(title: &str) -> Vec<String> {
     let normalized = normalize_accents_and_symbols(strip_trailing_year_suffix(title));
     let tokens: Vec<String> = normalized
         .split_whitespace()
-        .filter(|&t| !STOP_WORDS.contains(&t) && (t.len() > 1 || t.chars().all(|c| c.is_ascii_digit())))
+        .filter(|&t| {
+            !STOP_WORDS.contains(&t) && (t.len() > 1 || t.chars().all(|c| c.is_ascii_digit()))
+        })
         .map(|s| s.to_string())
         .collect();
 
     if tokens.is_empty() {
-        normalized.split_whitespace().map(|s| s.to_string()).collect()
+        normalized
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect()
     } else {
         tokens
     }
@@ -130,7 +151,9 @@ fn is_episode_marker_token(w: &str) -> bool {
     if bytes.first() == Some(&b's') && bytes.len() >= 4 && w[1..].contains('e') {
         let parts: Vec<&str> = w[1..].split('e').collect();
         if parts.len() >= 2
-            && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+            && parts
+                .iter()
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
         {
             return true;
         }
@@ -139,7 +162,9 @@ fn is_episode_marker_token(w: &str) -> bool {
     if w.contains('x') {
         let parts: Vec<&str> = w.split('x').collect();
         if parts.len() == 2
-            && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+            && parts
+                .iter()
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
         {
             return true;
         }
@@ -159,7 +184,9 @@ pub(super) fn has_season_pack_indicator(lower: &str) -> bool {
 /// 1. Los tokens del título principal (antes del año o etiquetas técnicas).
 /// 2. Los tokens de un posible título alternativo entre paréntesis ej. `La.semilla.del.diablo.(Rosemary's.Baby)`.
 /// 3. Todos los años de 4 dígitos (`1920..=2099`) presentes en el nombre de archivo.
-fn parse_candidate_release_structure(candidate_title: &str) -> (Vec<String>, Vec<String>, Vec<u32>) {
+fn parse_candidate_release_structure(
+    candidate_title: &str,
+) -> (Vec<String>, Vec<String>, Vec<u32>) {
     let mut raw = candidate_title.trim();
     for ext in &[".mkv", ".mp4", ".avi", ".m4v", ".ts", ".iso", ".srt"] {
         if raw.len() > ext.len() && raw[raw.len() - ext.len()..].eq_ignore_ascii_case(ext) {
@@ -201,7 +228,9 @@ fn parse_candidate_release_structure(candidate_title: &str) -> (Vec<String>, Vec
     // Detectar y retirar prefijos de catálogo / categoría / director con guiones:
     // ej.: "Cine - Georges Méliès - 1902 - Viaje a la Luna (1902)..." o "+ 1902 Méliès - Le voyage dans la lune..."
     if trimmed.starts_with('+') {
-        trimmed = trimmed.trim_start_matches('+').trim_start_matches(['.', ' ', '_', '-']);
+        trimmed = trimmed
+            .trim_start_matches('+')
+            .trim_start_matches(['.', ' ', '_', '-']);
     }
     if trimmed.contains(" - ") {
         let segs: Vec<&str> = trimmed.split(" - ").collect();
@@ -280,9 +309,30 @@ fn parse_candidate_release_structure(candidate_title: &str) -> (Vec<String>, Vec
                 || STOP_WORDS.contains(&w)
                 || matches!(
                     w,
-                    "spa" | "eng" | "ita" | "fra" | "ger" | "sub" | "subs" | "dual" | "multi"
-                        | "silent" | "muda" | "muto" | "color" | "restaurada"
-                        | "h264" | "x264" | "h265" | "x265" | "hevc" | "ac3" | "eac3" | "5" | "1" | "7"
+                    "spa"
+                        | "eng"
+                        | "ita"
+                        | "fra"
+                        | "ger"
+                        | "sub"
+                        | "subs"
+                        | "dual"
+                        | "multi"
+                        | "silent"
+                        | "muda"
+                        | "muto"
+                        | "color"
+                        | "restaurada"
+                        | "h264"
+                        | "x264"
+                        | "h265"
+                        | "x265"
+                        | "hevc"
+                        | "ac3"
+                        | "eac3"
+                        | "5"
+                        | "1"
+                        | "7"
                 )
         });
         if !is_pure_metadata {
@@ -294,9 +344,30 @@ fn parse_candidate_release_structure(candidate_title: &str) -> (Vec<String>, Vec
                     || STOP_WORDS.contains(&w)
                     || matches!(
                         w,
-                        "spa" | "eng" | "ita" | "fra" | "ger" | "sub" | "subs" | "dual" | "multi"
-                            | "silent" | "muda" | "muto" | "color" | "restaurada"
-                            | "h264" | "x264" | "h265" | "x265" | "hevc" | "ac3" | "eac3" | "5" | "1" | "7"
+                        "spa"
+                            | "eng"
+                            | "ita"
+                            | "fra"
+                            | "ger"
+                            | "sub"
+                            | "subs"
+                            | "dual"
+                            | "multi"
+                            | "silent"
+                            | "muda"
+                            | "muto"
+                            | "color"
+                            | "restaurada"
+                            | "h264"
+                            | "x264"
+                            | "h265"
+                            | "x265"
+                            | "hevc"
+                            | "ac3"
+                            | "eac3"
+                            | "5"
+                            | "1"
+                            | "7"
                     );
                 if !is_meta
                     && (w.len() > 1 || w.chars().all(|c| c.is_ascii_digit()))
@@ -323,9 +394,12 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
 
     for (idx, &w) in words.iter().enumerate() {
         // 1. Formato SxxExx (simple, consecutivo S01E01E02E03 o rango S01E01-E04 / S01E01 al E04)
-        if (w.starts_with(&s_pad) || w.starts_with(&s_raw)) && w.contains('e') {
-            let s_len = if w.starts_with(&s_pad) { s_pad.len() } else { s_raw.len() };
-            let ep_part = &w[s_len..];
+        // Comprobamos que tras el número de temporada venga exactamente 'e' para no confundir S10E11 con S1.
+        let ep_part_opt = w
+            .strip_prefix(&s_pad)
+            .or_else(|| w.strip_prefix(&s_raw))
+            .filter(|rest| rest.starts_with('e'));
+        if let Some(ep_part) = ep_part_opt {
             let ep_nums: Vec<u32> = ep_part
                 .split('e')
                 .filter(|s| !s.is_empty())
@@ -340,22 +414,25 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
 
             if let Some(&first_ep) = ep_nums.first() {
                 // Comprobar si el siguiente token (o idx+2 tras "al"/"a"/"to") indica el final de un rango
-                let next_candidates = if idx + 2 < words.len()
-                    && matches!(words[idx + 1], "al" | "a" | "to")
-                {
-                    Some(words[idx + 2])
-                } else if idx + 1 < words.len() {
-                    Some(words[idx + 1])
-                } else {
-                    None
-                };
+                let next_candidates =
+                    if idx + 2 < words.len() && matches!(words[idx + 1], "al" | "a" | "to") {
+                        Some(words[idx + 2])
+                    } else if idx + 1 < words.len() {
+                        Some(words[idx + 1])
+                    } else {
+                        None
+                    };
 
                 if let Some(next_raw) = next_candidates {
-                    let trimmed_next = next_raw
-                        .strip_prefix(&s_pad)
-                        .or_else(|| next_raw.strip_prefix(&s_raw))
-                        .unwrap_or(next_raw)
-                        .trim_start_matches('e');
+                    let trimmed_next = if next_raw.starts_with('s') {
+                        next_raw
+                            .strip_prefix(&s_pad)
+                            .or_else(|| next_raw.strip_prefix(&s_raw))
+                            .and_then(|rest| rest.strip_prefix('e'))
+                            .unwrap_or("")
+                    } else {
+                        next_raw.trim_start_matches('e')
+                    };
                     if !trimmed_next.is_empty()
                         && trimmed_next.len() <= 3
                         && trimmed_next.chars().all(|c| c.is_ascii_digit())
@@ -365,6 +442,58 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
                                 for ep in first_ep..=end_ep {
                                     if !out.contains(&ep) {
                                         out.push(ep);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (w == s_pad || w == s_raw) && idx + 1 < words.len() {
+            // 1b. Formato separado por espacio/punto/guion: `S01 E05`, `S1 E5`, `S01 E01-E04`
+            let next_w = words[idx + 1];
+            if let Some(ep_part) = next_w.strip_prefix('e') {
+                let ep_nums: Vec<u32> = ep_part
+                    .split('e')
+                    .filter(|s| {
+                        !s.is_empty() && s.len() <= 3 && s.chars().all(|c| c.is_ascii_digit())
+                    })
+                    .filter_map(|s| s.parse::<u32>().ok())
+                    .collect();
+
+                for &ep in &ep_nums {
+                    if !out.contains(&ep) {
+                        out.push(ep);
+                    }
+                }
+
+                if let Some(&first_ep) = ep_nums.first() {
+                    let range_candidate =
+                        if idx + 3 < words.len() && matches!(words[idx + 2], "al" | "a" | "to") {
+                            Some(words[idx + 3])
+                        } else if idx + 2 < words.len() {
+                            Some(words[idx + 2])
+                        } else {
+                            None
+                        };
+                    if let Some(next_raw) = range_candidate {
+                        let trimmed_next = next_raw
+                            .strip_prefix(&s_pad)
+                            .or_else(|| next_raw.strip_prefix(&s_raw))
+                            .unwrap_or(next_raw)
+                            .trim_start_matches('e');
+                        if !trimmed_next.is_empty()
+                            && trimmed_next.len() <= 3
+                            && trimmed_next.chars().all(|c| c.is_ascii_digit())
+                        {
+                            if let Ok(end_ep) = trimmed_next.parse::<u32>() {
+                                if end_ep > first_ep
+                                    && (end_ep - first_ep) <= MAX_EPISODE_RANGE_SPAN
+                                {
+                                    for ep in first_ep..=end_ep {
+                                        if !out.contains(&ep) {
+                                            out.push(ep);
+                                        }
                                     }
                                 }
                             }
@@ -384,7 +513,8 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
                 x_prefix_raw.len()
             };
             let ep_str = &w[p_len..];
-            if !ep_str.is_empty() && ep_str.len() <= 3 && ep_str.chars().all(|c| c.is_ascii_digit()) {
+            if !ep_str.is_empty() && ep_str.len() <= 3 && ep_str.chars().all(|c| c.is_ascii_digit())
+            {
                 if let Ok(first_ep) = ep_str.parse::<u32>() {
                     if !out.contains(&first_ep) {
                         out.push(first_ep);
@@ -399,7 +529,9 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
                             && next_w.chars().all(|c| c.is_ascii_digit())
                         {
                             if let Ok(end_ep) = next_w.parse::<u32>() {
-                                if end_ep > first_ep && (end_ep - first_ep) <= MAX_EPISODE_RANGE_SPAN {
+                                if end_ep > first_ep
+                                    && (end_ep - first_ep) <= MAX_EPISODE_RANGE_SPAN
+                                {
                                     for ep in first_ep..=end_ep {
                                         if !out.contains(&ep) {
                                             out.push(ep);
@@ -421,7 +553,8 @@ pub fn extract_tv_episode_numbers(candidate_title: &str, season: u32) -> Vec<u32
                     out.push(first_ep);
                 }
                 if idx + 2 < words.len() {
-                    let second_w = if matches!(words[idx + 2], "al" | "a") && idx + 3 < words.len() {
+                    let second_w = if matches!(words[idx + 2], "al" | "a") && idx + 3 < words.len()
+                    {
                         words[idx + 3]
                     } else {
                         words[idx + 2]
@@ -468,6 +601,61 @@ fn matches_tv_episode_marker(candidate_title: &str, season: u32, episode: u32) -
     extract_tv_episode_numbers(candidate_title, season).contains(&episode)
 }
 
+/// Comprueba si el título candidato coincide con un episodio de anime por temporada+episodio
+/// o por su número absoluto (`1x36`, `036`, `- 36`, `[036]`, `Cap.36`, `E036`, `EP36`).
+fn matches_anime_episode_marker(
+    candidate_title: &str,
+    season: u32,
+    episode: u32,
+    absolute_episode: Option<u32>,
+) -> bool {
+    if matches_tv_episode_marker(candidate_title, season, episode) {
+        return true;
+    }
+    let Some(abs_ep) = absolute_episode else {
+        return false;
+    };
+    if abs_ep == 0 {
+        return false;
+    }
+    // 1. Formato español/anime frecuente en eD2K: "1x36", "1x105", "S01E36", "Cap.136"
+    if matches_tv_episode_marker(candidate_title, 1, abs_ep) {
+        return true;
+    }
+
+    // 2. Numeración absoluta suelta ("Naruto - 036", "Naruto 036 [1080p]", "Naruto Cap.36", "Naruto E036")
+    let norm = normalize_accents_and_symbols(candidate_title);
+    let words: Vec<&str> = norm.split_whitespace().collect();
+    for (idx, &w) in words.iter().enumerate() {
+        // Ignorar si va precedido de palabra de temporada (p. ej. "Temporada 2")
+        if idx > 0 && matches!(words[idx - 1], "temporada" | "season" | "temp") {
+            continue;
+        }
+        // Formatos con prefijo explícito: e036, ep036
+        if let Some(rest) = w.strip_prefix("ep").or_else(|| w.strip_prefix('e')) {
+            if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+                if let Ok(n) = rest.parse::<u32>() {
+                    if n == abs_ep {
+                        return true;
+                    }
+                }
+            }
+        }
+        // Token numérico puro (excluyendo años 1900..=2099, resoluciones y códecs)
+        if w.chars().all(|c| c.is_ascii_digit()) {
+            if let Ok(n) = w.parse::<u32>() {
+                if n == abs_ep
+                    && !matches!(n, 264 | 265 | 480 | 576 | 720 | 1080 | 2160)
+                    && !(1900..=2099).contains(&n)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Comprueba si una versión corresponde a un paquete de temporada completa para la serie y temporada dadas.
 pub fn matches_season_pack_release(
     candidate_title: &str,
@@ -483,6 +671,7 @@ pub fn matches_season_pack_release(
         &[],
         expected_year,
         false,
+        None,
     ) {
         return false;
     }
@@ -514,6 +703,7 @@ pub fn matches_season_pack_release(
     covered_eps.len() >= 4 && covered_eps.contains(&1)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn matches_series_or_movie_title_tokens(
     candidate_title: &str,
     expected_title: &str,
@@ -521,12 +711,15 @@ fn matches_series_or_movie_title_tokens(
     alternative_titles: &[&str],
     expected_year: Option<u32>,
     is_movie: bool,
+    absolute_episode: Option<u32>,
 ) -> bool {
     let (cand_main_tokens, cand_alt_tokens, cand_years) =
         parse_candidate_release_structure(candidate_title);
 
     let exp_tokens = clean_title_tokens(expected_title);
-    let orig_tokens = expected_original_title.map(clean_title_tokens).unwrap_or_default();
+    let orig_tokens = expected_original_title
+        .map(clean_title_tokens)
+        .unwrap_or_default();
     let es_variants = spanish_title_search_variants(expected_title, expected_original_title);
     let es_variant_tokens: Vec<Vec<String>> = es_variants
         .iter()
@@ -537,6 +730,42 @@ fn matches_series_or_movie_title_tokens(
         .iter()
         .map(|v| clean_title_tokens(v))
         .filter(|v| !v.is_empty())
+        .collect();
+
+    // Si el título principal u original tiene un número de secuela (p. ej. 2, 3, 4),
+    // filtrar títulos alternativos que hayan perdido ese marcador (p. ej. "Dune" para "Dune 3").
+    let extract_sequel_num = |tokens: &[String]| -> Option<u32> {
+        for t in tokens {
+            match t.as_str() {
+                "1" | "one" | "i" | "uno" => return Some(1),
+                "2" | "two" | "ii" | "dos" => return Some(2),
+                "3" | "three" | "iii" | "tres" => return Some(3),
+                "4" | "four" | "iv" | "cuatro" => return Some(4),
+                _ => {}
+            }
+        }
+        None
+    };
+    let expected_sequel =
+        extract_sequel_num(&exp_tokens).or_else(|| extract_sequel_num(&orig_tokens));
+    let alt_token_groups: Vec<Vec<String>> = alt_token_groups
+        .into_iter()
+        .filter(|at| {
+            if let Some(exp_seq) = expected_sequel {
+                if exp_seq >= 2 {
+                    if let Some(alt_seq) = extract_sequel_num(at) {
+                        return alt_seq == exp_seq;
+                    }
+                    // Si el título alternativo no tiene número de secuela y todos sus tokens ya están
+                    // contenidos en el título esperado (p. ej. "Dune" frente a "Dune: Part Three"), descartarlo.
+                    let is_subset = at
+                        .iter()
+                        .all(|tok| exp_tokens.contains(tok) || orig_tokens.contains(tok));
+                    return !is_subset;
+                }
+            }
+            true
+        })
         .collect();
 
     // Comprobación estricta de año para películas y protección frente a series homónimas antiguas
@@ -606,7 +835,9 @@ fn matches_series_or_movie_title_tokens(
 
     // Expansión de sinónimos de numeración para secuelas (ej. "part two" <-> "2", "ii", "parte", "dos")
     let mut syn_expansions = Vec::new();
-    let has_two = allowed_union.iter().any(|&w| matches!(w, "2" | "two" | "ii" | "dos"));
+    let has_two = allowed_union
+        .iter()
+        .any(|&w| matches!(w, "2" | "two" | "ii" | "dos"));
     let has_part = allowed_union.iter().any(|&w| matches!(w, "part" | "parte"));
     if has_two {
         syn_expansions.extend_from_slice(&["2", "two", "ii", "dos"]);
@@ -614,7 +845,9 @@ fn matches_series_or_movie_title_tokens(
             syn_expansions.extend_from_slice(&["part", "parte"]);
         }
     }
-    let has_three = allowed_union.iter().any(|&w| matches!(w, "3" | "three" | "iii" | "tres"));
+    let has_three = allowed_union
+        .iter()
+        .any(|&w| matches!(w, "3" | "three" | "iii" | "tres"));
     if has_three {
         syn_expansions.extend_from_slice(&["3", "three", "iii", "tres"]);
         if has_part {
@@ -627,13 +860,14 @@ fn matches_series_or_movie_title_tokens(
         }
     }
 
-    let has_unexpected_sequel_marker = cand_main_tokens
-        .iter()
-        .chain(cand_alt_tokens.iter())
-        .any(|cw| {
-            SEQUEL_AND_SPINOFF_MARKERS.contains(&cw.as_str())
-                && !allowed_union.contains(&cw.as_str())
-        });
+    let has_unexpected_sequel_marker =
+        cand_main_tokens
+            .iter()
+            .chain(cand_alt_tokens.iter())
+            .any(|cw| {
+                SEQUEL_AND_SPINOFF_MARKERS.contains(&cw.as_str())
+                    && !allowed_union.contains(&cw.as_str())
+            });
     if has_unexpected_sequel_marker {
         return false;
     }
@@ -651,20 +885,31 @@ fn matches_series_or_movie_title_tokens(
                         return true;
                     }
                     // Equivalencias numéricas
-                    if matches!(t.as_str(), "2" | "two" | "ii" | "dos") && matches!(cw.as_str(), "2" | "two" | "ii" | "dos") {
+                    if matches!(t.as_str(), "2" | "two" | "ii" | "dos")
+                        && matches!(cw.as_str(), "2" | "two" | "ii" | "dos")
+                    {
                         return true;
                     }
-                    if matches!(t.as_str(), "part" | "parte") && matches!(cw.as_str(), "part" | "parte") {
+                    if matches!(t.as_str(), "3" | "three" | "iii" | "tres")
+                        && matches!(cw.as_str(), "3" | "three" | "iii" | "tres")
+                    {
+                        return true;
+                    }
+                    if matches!(t.as_str(), "4" | "four" | "iv" | "cuatro")
+                        && matches!(cw.as_str(), "4" | "four" | "iv" | "cuatro")
+                    {
+                        return true;
+                    }
+                    if matches!(t.as_str(), "part" | "parte")
+                        && matches!(cw.as_str(), "part" | "parte")
+                    {
                         return true;
                     }
                     // Equivalencias bilingües inglés <-> español
-                    if EN_ES_TITLE_WORD_EQUIVALENTS
-                        .iter()
-                        .any(|&(en_w, es_w)| {
-                            (t.as_str() == en_w && cw.as_str() == es_w)
-                                || (t.as_str() == es_w && cw.as_str() == en_w)
-                        })
-                    {
+                    if EN_ES_TITLE_WORD_EQUIVALENTS.iter().any(|&(en_w, es_w)| {
+                        (t.as_str() == en_w && cw.as_str() == es_w)
+                            || (t.as_str() == es_w && cw.as_str() == en_w)
+                    }) {
                         return true;
                     }
                     false
@@ -677,8 +922,12 @@ fn matches_series_or_movie_title_tokens(
         } else {
             // Si el objetivo contiene "part"/"parte" pero el candidato lo omitió a favor de un número (ej. "Dune: Part Two" -> "Dune 2"),
             // tolerar la ausencia de la palabra "part" si el número/secuela coincidió.
-            let has_target_part = target_tokens.iter().any(|t| matches!(t.as_str(), "part" | "parte"));
-            let segment_has_number = segment_tokens.iter().any(|cw| cw.chars().all(|c| c.is_ascii_digit()) || matches!(cw.as_str(), "ii" | "iii"));
+            let has_target_part = target_tokens
+                .iter()
+                .any(|t| matches!(t.as_str(), "part" | "parte"));
+            let segment_has_number = segment_tokens.iter().any(|cw| {
+                cw.chars().all(|c| c.is_ascii_digit()) || matches!(cw.as_str(), "ii" | "iii")
+            });
             if has_target_part && segment_has_number && matched_count + 1 >= target_tokens.len() {
                 true
             } else {
@@ -689,17 +938,48 @@ fn matches_series_or_movie_title_tokens(
             return false;
         }
 
-        if target_tokens.len() <= 2 {
-            let has_foreign_word = segment_tokens
+        let is_abs_ep_token = |cw: &str| -> bool {
+            let Some(abs_ep) = absolute_episode else {
+                return false;
+            };
+            let num_str = cw
+                .strip_prefix("ep")
+                .or_else(|| cw.strip_prefix('e'))
+                .unwrap_or(cw);
+            !num_str.is_empty()
+                && num_str.chars().all(|c| c.is_ascii_digit())
+                && num_str.parse::<u32>().ok() == Some(abs_ep)
+        };
+
+        // En anime con numeración absoluta (p. ej. "Naruto - 036 - Clones contra clones"), los tokens
+        // posteriores al número absoluto pertenecen al título del episodio y no al título de la serie.
+        let effective_segment: &[String] = if absolute_episode.is_some() {
+            if let Some(abs_pos) = segment_tokens
                 .iter()
-                .any(|cw| !allowed_union.contains(&cw.as_str()));
+                .enumerate()
+                .skip(1)
+                .find(|(_, cw)| is_abs_ep_token(cw))
+                .map(|(idx, _)| idx)
+            {
+                &segment_tokens[..abs_pos]
+            } else {
+                segment_tokens
+            }
+        } else {
+            segment_tokens
+        };
+
+        if target_tokens.len() <= 2 {
+            let has_foreign_word = effective_segment
+                .iter()
+                .any(|cw| !allowed_union.contains(&cw.as_str()) && !is_abs_ep_token(cw));
             if has_foreign_word {
                 return false;
             }
         } else {
-            let foreign_count = segment_tokens
+            let foreign_count = effective_segment
                 .iter()
-                .filter(|cw| !allowed_union.contains(&cw.as_str()))
+                .filter(|cw| !allowed_union.contains(&cw.as_str()) && !is_abs_ep_token(cw))
                 .count();
             if foreign_count > 1 {
                 return false;
@@ -774,9 +1054,32 @@ pub fn matches_release_with_alts(
     is_movie: bool,
     season_episode: Option<(u32, u32)>,
 ) -> bool {
+    matches_release_with_options(
+        candidate_title,
+        expected_title,
+        expected_original_title,
+        alternative_titles,
+        expected_year,
+        is_movie,
+        season_episode,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn matches_release_with_options(
+    candidate_title: &str,
+    expected_title: &str,
+    expected_original_title: Option<&str>,
+    alternative_titles: &[&str],
+    expected_year: Option<u32>,
+    is_movie: bool,
+    season_episode: Option<(u32, u32)>,
+    absolute_episode: Option<u32>,
+) -> bool {
     if !is_movie {
         if let Some((season, episode)) = season_episode {
-            if !matches_tv_episode_marker(candidate_title, season, episode) {
+            if !matches_anime_episode_marker(candidate_title, season, episode, absolute_episode) {
                 return false;
             }
         }
@@ -789,6 +1092,6 @@ pub fn matches_release_with_alts(
         alternative_titles,
         expected_year,
         is_movie,
+        absolute_episode,
     )
 }
-

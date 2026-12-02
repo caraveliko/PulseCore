@@ -98,8 +98,8 @@ pub async fn execute_update(
 
     match action {
         UpdateAction::Status => {
-            let res = call_json_rpc(base, token.as_deref(), "system.getUpdateStatus", json!({}))
-                .await?;
+            let res =
+                call_json_rpc(base, token.as_deref(), "system.getUpdateStatus", json!({})).await?;
             print_update_status(&res);
         }
         UpdateAction::Check => {
@@ -279,10 +279,7 @@ async fn wait_for_health(base_url: &str) -> Result<(), Box<dyn std::error::Error
         tokio::time::sleep(HEALTH_POLL_INTERVAL).await;
     }
 
-    Err(format!(
-        "Tiempo de espera agotado ({HEALTH_MAX_ATTEMPTS}s) esperando a {url}"
-    )
-    .into())
+    Err(format!("Tiempo de espera agotado ({HEALTH_MAX_ATTEMPTS}s) esperando a {url}").into())
 }
 
 /// Imprime en consola de forma legible el estado de actualización y entorno del servidor.
@@ -326,7 +323,11 @@ fn print_update_status(val: &Value) {
         println!("Plataforma del servidor : {triple}");
         println!(
             "Supervisión systemd     : {}",
-            if systemd { "sí" } else { "no (proceso independiente)" }
+            if systemd {
+                "sí"
+            } else {
+                "no (proceso independiente)"
+            }
         );
         println!(
             "Directorio escribible   : {}",

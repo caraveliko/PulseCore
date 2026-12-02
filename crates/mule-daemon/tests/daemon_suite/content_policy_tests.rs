@@ -131,9 +131,17 @@ fn part_met_import_and_orphan_recovery_enforce_filename_and_header() {
     let bad_met = external_dir.path().join("001.part.met");
     let bad_part = external_dir.path().join("001.part");
     std::fs::write(&bad_part, &valid_payload).unwrap();
-    write_part_met_fixture(&bad_met, "instalador.exe", 512, 512, valid_hash, &[valid_hash]);
+    write_part_met_fixture(
+        &bad_met,
+        "instalador.exe",
+        512,
+        512,
+        valid_hash,
+        &[valid_hash],
+    );
     assert!(
-        svc.import_part_met(&bad_met, None, tmp.path(), None).is_err(),
+        svc.import_part_met(&bad_met, None, tmp.path(), None)
+            .is_err(),
         "import_part_met debe rechazar un nombre no vídeo"
     );
 
@@ -165,7 +173,14 @@ fn part_met_import_and_orphan_recovery_enforce_filename_and_header() {
     let orphan_exe_part = orphan_dir.join("003.part");
     let orphan_exe_met = orphan_dir.join("003.part.met");
     std::fs::write(&orphan_exe_part, &valid_payload).unwrap();
-    write_part_met_fixture(&orphan_exe_met, "virus.exe", 512, 512, valid_hash, &[valid_hash]);
+    write_part_met_fixture(
+        &orphan_exe_met,
+        "virus.exe",
+        512,
+        512,
+        valid_hash,
+        &[valid_hash],
+    );
 
     let orphan_spoof_part = orphan_dir.join("004.part");
     let orphan_spoof_met = orphan_dir.join("004.part.met");
@@ -214,7 +229,10 @@ fn in_flight_part0_inspection_rejects_verified_fake_mkv_without_harming_corrupt_
         .unwrap();
     assert_eq!(after_snap.status.to_lowercase(), "failed");
     assert!(!fake_part_path.exists(), "el .part falso debe eliminarse");
-    assert!(!fake_met_path.exists(), "el .part.met falso debe eliminarse");
+    assert!(
+        !fake_met_path.exists(),
+        "el .part.met falso debe eliminarse"
+    );
     assert!(
         svc.is_cancelled_file(&mz_hex).unwrap(),
         "el hash rechazado por contenido debe registrarse en cancelled_files"
@@ -297,7 +315,10 @@ fn prepare_finalize_rejects_invalid_header_before_moving_to_incoming() {
         "error inesperado en prefinalización: {err}"
     );
     assert!(!dest_path.exists(), "no debe moverse al directorio destino");
-    assert!(!part_path.exists(), "el archivo temporal debe haberse borrado");
+    assert!(
+        !part_path.exists(),
+        "el archivo temporal debe haberse borrado"
+    );
     assert_eq!(
         svc.get_download(&snap.id).unwrap().status.to_lowercase(),
         "failed"
@@ -397,10 +418,7 @@ async fn renames_shares_and_search_enforce_video_only_policy() {
         )
         .await
         .unwrap();
-        assert!(
-            resp.error.is_some(),
-            "shares.add debe rechazar '{bad}'"
-        );
+        assert!(resp.error.is_some(), "shares.add debe rechazar '{bad}'");
     }
 
     // 3. `servers.search`: rechaza extensiones no vídeo y admite `mkv`.
@@ -512,7 +530,7 @@ async fn transmission_rpc_enforces_video_only_for_ed2k_and_torrents() {
     let val: Value = serde_json::from_str(&res.text().await.unwrap()).unwrap();
     assert_ne!(val["result"], "success");
 
-    // 3. Torrent base64 con `pelicula.mkv` -> aceptado.
+    // 3. Torrent base64 (.torrent) -> también rechazado al conservarse solo enlaces magnet:.
     let good_b64 = single_file_torrent_base64("pelicula.mkv", 2048);
     let res = client
         .post(&rpc_url)
@@ -530,6 +548,8 @@ async fn transmission_rpc_enforces_video_only_for_ed2k_and_torrents() {
         .await
         .unwrap();
     let val: Value = serde_json::from_str(&res.text().await.unwrap()).unwrap();
-    assert_eq!(val["result"], "success", "respuesta inesperada: {val}");
-    assert_eq!(val["arguments"]["torrent-added"]["name"], "pelicula.mkv");
+    assert_ne!(
+        val["result"], "success",
+        "metainfo .torrent debe rechazarse"
+    );
 }

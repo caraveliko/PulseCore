@@ -15,7 +15,12 @@ fn check_pattern_fixture(fx: &BytePatternFixture) {
     let res = hash_reader(&mut reader).unwrap();
 
     assert_eq!(res.total_bytes, fx.length, "total_bytes for {}", fx.name);
-    assert_eq!(res.root_hash.to_hex(), fx.expected_ed2k_hex, "root {}", fx.name);
+    assert_eq!(
+        res.root_hash.to_hex(),
+        fx.expected_ed2k_hex,
+        "root {}",
+        fx.name
+    );
     assert_eq!(
         res.part_hashes.len(),
         fx.expected_part_hashes_count,

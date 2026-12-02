@@ -119,8 +119,7 @@ async fn test_ws_chat_flow() {
         let msg = recv_json(&mut ws).await;
         match msg.get("method").and_then(|m| m.as_str()) {
             Some("assistant.event") => {
-                if msg["params"]["type"] == "final"
-                    && msg["params"]["content"] == "pong du modèle"
+                if msg["params"]["type"] == "final" && msg["params"]["content"] == "pong du modèle"
                 {
                     saw_final = true;
                 }

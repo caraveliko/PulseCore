@@ -107,7 +107,10 @@ impl ServerUdpService {
         event_tx: tokio::sync::broadcast::Sender<String>,
         sequence: Arc<std::sync::atomic::AtomicU64>,
     ) {
-        *self.event_channel.write().unwrap_or_else(|p| p.into_inner()) = Some((event_tx, sequence));
+        *self
+            .event_channel
+            .write()
+            .unwrap_or_else(|p| p.into_inner()) = Some((event_tx, sequence));
     }
 
     /// Inicia el socket UDP de servidor en un puerto efímero de `bind_ip`.
@@ -240,9 +243,15 @@ impl ServerUdpService {
                                             sr.files.len(),
                                             server = log_server_addr(peer_addr)
                                         );
-                                        let chan = event_channel.read().unwrap_or_else(|p| p.into_inner()).clone();
+                                        let chan = event_channel
+                                            .read()
+                                            .unwrap_or_else(|p| p.into_inner())
+                                            .clone();
                                         if let Some((tx, seq)) = chan {
-                                            let dl = downloads_arc.read().unwrap_or_else(|p| p.into_inner()).clone();
+                                            let dl = downloads_arc
+                                                .read()
+                                                .unwrap_or_else(|p| p.into_inner())
+                                                .clone();
                                             let cancelled = super::server_session::events::search_result_cancelled_flags(&dl, &sr).await;
                                             super::server_session::events::emit_search_results(
                                                 &tx, &seq, &sr, &cancelled,
@@ -868,11 +877,8 @@ mod tests {
         assert!(svc.send_servstat_req(server_addr).await);
         answer_statreq(&server).await;
         let mut buf = [0u8; 256];
-        let timed_out = tokio::time::timeout(
-            Duration::from_millis(300),
-            server.recv_from(&mut buf),
-        )
-        .await;
+        let timed_out =
+            tokio::time::timeout(Duration::from_millis(300), server.recv_from(&mut buf)).await;
         assert!(timed_out.is_err(), "unexpected datagram on reset cycle");
     }
 }

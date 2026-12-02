@@ -64,7 +64,13 @@ impl SessionPseudonymizer {
     }
 
     pub fn clear(&self) {
-        self.peer_map.write().unwrap_or_else(|p| p.into_inner()).clear();
-        self.server_map.write().unwrap_or_else(|p| p.into_inner()).clear();
+        self.peer_map
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
+        self.server_map
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
     }
 }

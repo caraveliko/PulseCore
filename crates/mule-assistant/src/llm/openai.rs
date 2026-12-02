@@ -20,9 +20,7 @@ use tracing::debug;
 
 use crate::config::{AssistantConfig, LLM_CONNECT_TIMEOUT};
 use crate::error::AssistantError;
-use crate::llm::{
-    AssistantTurn, ChatMessage, LlmBackend, Role, ToolCall, ToolSchema,
-};
+use crate::llm::{AssistantTurn, ChatMessage, LlmBackend, Role, ToolCall, ToolSchema};
 
 /// Backend LLM para APIs compatibles con OpenAI (`/v1/chat/completions`).
 pub struct OpenAiCompatibleBackend {
@@ -117,8 +115,8 @@ impl OpenAiCompatibleBackend {
         let mut in_flight_tools: Vec<(Option<String>, String, String)> = Vec::new();
 
         while let Some(chunk) = stream.next().await {
-            let bytes = chunk
-                .map_err(|e| AssistantError::Backend(format!("stream SSE OpenAI: {e}")))?;
+            let bytes =
+                chunk.map_err(|e| AssistantError::Backend(format!("stream SSE OpenAI: {e}")))?;
             buffer.push_str(&String::from_utf8_lossy(&bytes));
 
             while let Some(pos) = buffer.find('\n') {
@@ -163,7 +161,9 @@ fn consume_openai_chunk(
         return;
     };
     for choice in choices {
-        let Some(delta) = choice.get("delta") else { continue };
+        let Some(delta) = choice.get("delta") else {
+            continue;
+        };
 
         if let Some(content) = delta.get("content").and_then(|c| c.as_str()) {
             if !content.is_empty() {

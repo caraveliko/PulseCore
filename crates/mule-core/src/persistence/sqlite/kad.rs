@@ -13,11 +13,7 @@ fn count_rows(conn: &Connection, table: &str) -> Result<usize, CoreError> {
 }
 
 /// `DELETE` de las filas expiradas de una tabla de índice Kad (nombre fijo interno).
-fn purge_expired(
-    conn: &mut Connection,
-    table: &str,
-    now_unix_ms: u64,
-) -> Result<usize, CoreError> {
+fn purge_expired(conn: &mut Connection, table: &str, now_unix_ms: u64) -> Result<usize, CoreError> {
     let count = conn.execute(
         &format!("DELETE FROM {table} WHERE expires_at_unix_ms <= ?1"),
         params![now_unix_ms as i64],

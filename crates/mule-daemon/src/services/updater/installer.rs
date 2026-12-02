@@ -68,7 +68,11 @@ pub fn is_executable_dir_writable(target_exe: &Path) -> bool {
     }
     let probe_name = format!(".mule-daemon-{}{}", std::process::id(), WRITE_PROBE_SUFFIX);
     let probe_path = parent.join(probe_name);
-    match OpenOptions::new().write(true).create_new(true).open(&probe_path) {
+    match OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe_path)
+    {
         Ok(file) => {
             drop(file);
             let _ = fs::remove_file(&probe_path);
@@ -123,7 +127,10 @@ pub fn write_staging_binary(staging_path: &Path, data: &[u8]) -> Result<(), Upda
 /// - En Windows: Aplica la técnica de renombramiento *move-aside* (`.old`) para sortear
 ///   el bloqueo de archivos en ejecución de NTFS.
 /// - En Unix: Ejecuta `fs::rename`, que es atómico sobre el inodo del sistema de archivos.
-pub fn replace_current_executable(staging_path: &Path, target_exe: &Path) -> Result<(), UpdaterError> {
+pub fn replace_current_executable(
+    staging_path: &Path,
+    target_exe: &Path,
+) -> Result<(), UpdaterError> {
     if !staging_path.exists() {
         return Err(UpdaterError::NoUpdateReady);
     }
@@ -199,7 +206,10 @@ pub fn cleanup_old_backup_if_present(target_exe: &Path) {
 }
 
 /// Revierte el ejecutable actual restaurando de forma atómica la copia `.old` previa.
-pub fn rollback_to_backup(target_exe: &Path, expected_triple: &str) -> Result<PathBuf, UpdaterError> {
+pub fn rollback_to_backup(
+    target_exe: &Path,
+    expected_triple: &str,
+) -> Result<PathBuf, UpdaterError> {
     let backup_path = get_backup_executable_path(target_exe);
     if !backup_path.is_file() {
         return Err(UpdaterError::NoRollbackAvailable);
