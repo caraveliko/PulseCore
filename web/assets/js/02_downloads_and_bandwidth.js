@@ -1161,10 +1161,23 @@ function renderDownloadsTable() {
     return;
   }
 
+  if (typeof mediaLibraryLoaded !== 'undefined' && !mediaLibraryLoaded && !window.__dlPreloadingMedia && typeof loadMediaLibrary === 'function') {
+    window.__dlPreloadingMedia = true;
+    loadMediaLibrary().then(() => {
+      lastRenderedDownloadIds = '';
+      if (typeof renderDownloads === 'function') renderDownloads();
+    }).catch((err) => {
+      console.debug('No se pudo precargar Filmoteca para portadas de descargas:', err);
+    }).finally(() => {
+      window.__dlPreloadingMedia = false;
+    });
+  }
+
+  const mediaLibCount = typeof mediaLibraryItems !== 'undefined' && Array.isArray(mediaLibraryItems) ? mediaLibraryItems.length : 0;
   const currentIdsKey = filtered.map(item => {
     const dl = item.snapshot || item;
     return dl.id || item.id || '';
-  }).join('|');
+  }).join('|') + `|ml:${mediaLibCount}`;
 
   // Optimización de renderizado: In-place DOM patching si el listado y orden no han cambiado
   if (lastRenderedDownloadIds === currentIdsKey && tbody.children.length === filtered.length) {

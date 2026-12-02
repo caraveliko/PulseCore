@@ -134,6 +134,30 @@
       </nav>
 
       <div class="sidebar-footer">
+        <!-- Indicador de almacenamiento en barra lateral (barra fina expandida / anillo SVG en rail) -->
+        <button type="button" class="sidebar-disk-widget" id="sidebar-disk-widget" onclick="toggleTelemetrySheet()" title="Espacio en disco (clic para ver detalles)">
+          <div class="sidebar-disk-expanded">
+            <div class="sidebar-disk-head">
+              <span class="sidebar-disk-label" id="sidebar-disk-label">Disco</span>
+              <span class="sidebar-disk-free tabular-nums" id="sidebar-disk-free">-- libre</span>
+            </div>
+            <div class="sidebar-disk-track">
+              <div class="sidebar-disk-fill" id="sidebar-disk-fill" style="width: 0%;"></div>
+            </div>
+            <div class="sidebar-disk-meta tabular-nums">
+              <span id="sidebar-disk-used">-- usados</span>
+              <span id="sidebar-disk-pct">0%</span>
+            </div>
+          </div>
+          <div class="sidebar-disk-rail" aria-hidden="true">
+            <svg viewBox="0 0 36 36" class="sidebar-disk-ring-svg">
+              <circle class="sidebar-disk-ring-bg" cx="18" cy="18" r="15"></circle>
+              <circle class="sidebar-disk-ring-fg" id="sidebar-disk-ring-fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+            </svg>
+            <span class="sidebar-disk-ring-text tabular-nums" id="sidebar-disk-ring-text">--</span>
+          </div>
+        </button>
+
         <!-- Píldora única de estado y velocidad (abre panel de telemetría) -->
         <button type="button" class="smart-status-pill" id="smart-status-pill" onclick="toggleTelemetrySheet()" title="Estado del servidor, redes P2P y discos">
           <span class="smart-status-head">
@@ -340,7 +364,7 @@
 
           <!-- Split Button Hero «+ Añadir» alineado a la derecha -->
           <div class="topbar-add-split" id="topbar-add-split">
-            <button type="button" class="topbar-add-main" id="btn-topbar-quick-add" onclick="openMediaSearchModal()" title="Buscar y añadir película o serie (TMDB)">
+            <button type="button" class="topbar-add-main" id="btn-topbar-quick-add" onclick="openPrimaryAddAction()" title="Buscar y añadir contenido">
               <svg class="pc-ico pc-ico--sm topbar-add-plus" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-plus"></use></svg>
               <span>Añadir</span>
             </button>
@@ -348,7 +372,14 @@
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="topbar-add-menu" id="topbar-add-menu" role="menu">
-              <button type="button" class="topbar-add-menu-item" onclick="closeTopbarAddMenu(); openMediaSearchModal()">
+              <button type="button" class="topbar-add-menu-item direct-mode-only" onclick="closeTopbarAddMenu(); focusDirectP2pSearch()">
+                <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg></span>
+                <span class="topbar-add-menu-copy">
+                  <strong>Buscar archivo en P2P</strong>
+                  <small>Búsqueda directa en eD2k, Kad y Torznab</small>
+                </span>
+              </button>
+              <button type="button" class="topbar-add-menu-item tmdb-only-item" onclick="closeTopbarAddMenu(); openMediaSearchModal()">
                 <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
                 <span class="topbar-add-menu-copy">
                   <strong>Buscar película o serie</strong>
@@ -362,7 +393,7 @@
                   <small>Descarga directa manual</small>
                 </span>
               </button>
-              <button type="button" class="topbar-add-menu-item" onclick="closeTopbarAddMenu(); if(typeof triggerScanDisk==='function') triggerScanDisk();">
+              <button type="button" class="topbar-add-menu-item tmdb-only-item" onclick="closeTopbarAddMenu(); if(typeof triggerScanDisk==='function') triggerScanDisk();">
                 <span class="topbar-add-menu-ico"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg></span>
                 <span class="topbar-add-menu-copy">
                   <strong>Escanear disco</strong>
@@ -435,7 +466,7 @@
 
         <!-- Derecha: Botón Primario + Enlace manual + Desplegable Herramientas -->
         <div class="view-header-actions">
-          <button class="btn media-add-hero-btn" id="btn-media-add" onclick="openMediaSearchModal()" title="Buscar y añadir películas o series desde TMDB">
+          <button class="btn media-add-hero-btn tmdb-only-item" id="btn-media-add" onclick="openMediaSearchModal()" title="Buscar y añadir películas o series desde TMDB">
             <span class="media-add-icon-badge" aria-hidden="true">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </span>
@@ -644,6 +675,38 @@
 
       <!-- SUB-VISTA: COLA DE DESCARGAS (TABLA TÉCNICA + INSPECTOR) -->
       <div id="tab-downloads" class="media-queue-subview" style="display: none;">
+      <!-- BUSCADOR P2P INTEGRADO (SOLO MODO DESCARGA DIRECTA) -->
+      <div id="direct-p2p-search-card" class="direct-p2p-search-card direct-mode-only">
+        <div class="direct-p2p-search-row">
+          <div class="direct-p2p-search-input-wrap">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg>
+            <input type="search" id="direct-p2p-search-input" class="form-control direct-p2p-search-input" placeholder="Buscar archivo directo en P2P (eD2k, Kad y Torznab)…" onkeydown="if(event.key==='Enter'){event.preventDefault();execDirectP2pSearch();}">
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-direct-p2p-search" onclick="execDirectP2pSearch()">Buscar</button>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('add-modal').classList.add('active')" title="Pegar enlace eD2k:// o magnet:">+ Enlace</button>
+          <button type="button" class="btn btn-sm" id="btn-direct-p2p-clear" onclick="clearDirectP2pSearch()" style="display: none;" title="Cerrar resultados">✕</button>
+        </div>
+        <div id="direct-p2p-results-wrap" class="direct-p2p-results-wrap" style="display: none;">
+          <div class="direct-p2p-results-head">
+            <span id="direct-p2p-results-status">Resultados P2P</span>
+          </div>
+          <div class="table-container" style="margin-bottom: 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Archivo</th>
+                  <th>Red</th>
+                  <th>Tamaño</th>
+                  <th>Fuentes</th>
+                  <th style="width: 110px; text-align: right;">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="direct-p2p-results-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- BARRA DE COMANDO ÚNICA EN UNA SOLA LÍNEA -->
       <div class="dl-unified-toolbar">
         <div class="dl-toolbar-left">
@@ -2690,7 +2753,11 @@
     <div class="mobile-sheet-handle"></div>
     <div class="mobile-sheet-title">¿Qué quieres añadir?</div>
     <div class="mobile-sheet-stack">
-      <button type="button" class="mobile-sheet-item" onclick="closeQuickAddSheet(); openMediaSearchModal()">
+      <button type="button" class="mobile-sheet-item direct-mode-only" onclick="closeQuickAddSheet(); focusDirectP2pSearch()">
+        <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg>
+        <span>Buscar archivo en P2P</span>
+      </button>
+      <button type="button" class="mobile-sheet-item tmdb-only-item" onclick="closeQuickAddSheet(); openMediaSearchModal()">
         <svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
         <span>Buscar película o serie (TMDB)</span>
       </button>

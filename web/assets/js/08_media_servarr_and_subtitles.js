@@ -978,6 +978,114 @@ async function grabSpecificRelease(idx) {
   }
 }
 
+/**
+ * Ejecuta una búsqueda P2P directa sin pasar por Filmoteca ni TMDB.
+ */
+async function execDirectP2pSearch() {
+  const input = document.getElementById('direct-p2p-search-input');
+  const wrap = document.getElementById('direct-p2p-results-wrap');
+  const tbody = document.getElementById('direct-p2p-results-body');
+  const statusEl = document.getElementById('direct-p2p-results-status');
+  const clearBtn = document.getElementById('btn-direct-p2p-clear');
+  const searchBtn = document.getElementById('btn-direct-p2p-search');
+  const q = (input?.value || '').trim();
+  if (!q || !wrap || !tbody) return;
+
+  wrap.style.display = 'block';
+  if (clearBtn) clearBtn.style.display = 'inline-flex';
+  if (searchBtn) searchBtn.disabled = true;
+  if (statusEl) statusEl.textContent = `Buscando "${q}" en eD2k, Kad y Torznab…`;
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 18px; color: var(--text-muted);">Buscando fuentes en la red P2P…</td></tr>';
+
+  try {
+    const releases = await client.call('media.searchReleases', {
+      query: q,
+      isMovie: true,
+      strictCastilian: false
+    });
+    const list = Array.isArray(releases) ? releases : [];
+    window.__directP2pResults = list;
+
+    if (list.length === 0) {
+      if (statusEl) statusEl.textContent = `Sin resultados para "${q}"`;
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 18px; color: var(--text-muted);">No se encontraron archivos para esta búsqueda.</td></tr>';
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = `${list.length} resultado(s) para "${q}"`;
+    tbody.innerHTML = list.slice(0, 50).map((r, idx) => {
+      const protoBadge = r.protocol === 'torrent'
+        ? '<span class="proto-badge proto-torrent">Torrent</span>'
+        : '<span class="proto-badge proto-ed2k">eD2k</span>';
+      const sizeStr = typeof formatBytes === 'function'
+        ? formatBytes(r.sizeBytes || 0)
+        : `${((r.sizeBytes || 0) / (1024 * 1024)).toFixed(1)} MB`;
+      const sources = Number(r.sources || 0);
+      return `
+        <tr>
+          <td>
+            <div style="font-weight: 600; font-size: 0.82rem; word-break: break-word;">${escapeHtml(r.title || 'Archivo sin nombre')}</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(r.indexerName || 'P2P')}</div>
+          </td>
+          <td>${protoBadge}</td>
+          <td class="tabular-nums" style="font-family: var(--font-mono); font-size: 0.78rem;">${sizeStr}</td>
+          <td class="tabular-nums">${sources}</td>
+          <td style="text-align: right;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="grabDirectP2pResult(${idx})">⬇ Descargar</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'Error en la búsqueda P2P';
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 18px; color: #f85149;">Error buscando: ${escapeHtml(e.message || String(e))}</td></tr>`;
+  } finally {
+    if (searchBtn) searchBtn.disabled = false;
+  }
+}
+window.execDirectP2pSearch = execDirectP2pSearch;
+
+/**
+ * Añade un resultado de la búsqueda P2P directa a la cola de descargas.
+ */
+async function grabDirectP2pResult(idx) {
+  const item = (window.__directP2pResults || [])[idx];
+  if (!item || !item.link) return;
+
+  try {
+    await client.call('downloads.addEd2kLink', {
+      link: item.link,
+      categoryId: undefined,
+      priority: 'normal'
+    });
+    if (typeof showToast === 'function') {
+      showToast(`✅ Descarga añadida: ${item.title}`);
+    } else {
+      showToastNotification(`Descarga añadida: ${item.title}`, 'success', '⬇');
+    }
+    if (typeof refreshDownloads === 'function') refreshDownloads();
+  } catch (e) {
+    showToastNotification(`No se pudo añadir la descarga: ${e.message || e}`, 'error', '❌');
+  }
+}
+window.grabDirectP2pResult = grabDirectP2pResult;
+
+/**
+ * Limpia y oculta los resultados de la búsqueda P2P directa.
+ */
+function clearDirectP2pSearch() {
+  const input = document.getElementById('direct-p2p-search-input');
+  const wrap = document.getElementById('direct-p2p-results-wrap');
+  const tbody = document.getElementById('direct-p2p-results-body');
+  const clearBtn = document.getElementById('btn-direct-p2p-clear');
+  if (input) input.value = '';
+  if (tbody) tbody.innerHTML = '';
+  if (wrap) wrap.style.display = 'none';
+  if (clearBtn) clearBtn.style.display = 'none';
+  window.__directP2pResults = [];
+}
+window.clearDirectP2pSearch = clearDirectP2pSearch;
+
 async function triggerReplaceWrongLanguage(mediaId, episodeId, seasonNumber, label, autoGrab = true, skipConfirm = false) {
   const isSeasonScope = seasonNumber !== null && seasonNumber !== undefined && !episodeId;
   if (isSeasonScope && !skipConfirm) {
@@ -1687,11 +1795,13 @@ function initSeriesSeasonsAndEpisodes() {
       const st = seasonMap.get(s);
       const isComplete = st.total > 0 && st.completed === st.total;
       const isMuted = st.monitoredCount === 0 && !isComplete;
+      const pct = st.total > 0 ? Math.round((st.completed / st.total) * 100) : 0;
       return `
-        <button class="season-tab-btn ${s === currentMediaDetailState.selectedSeason ? 'active' : ''} ${isMuted ? 'is-muted' : ''}"
+        <button class="season-tab-btn ${s === currentMediaDetailState.selectedSeason ? 'active' : ''} ${isMuted ? 'is-muted' : ''} ${isComplete ? 'is-complete' : ''}"
                 id="season-tab-btn-${s}"
+                style="--season-pct: ${pct}%;"
                 onclick="selectSeriesSeason(${s})">
-          <span>${isMuted ? '🔕 ' : ''}Temporada ${s}</span>
+          <span>${isMuted ? '🔕 ' : ''}Temp. ${s}</span>
           <span class="season-tab-count">${st.completed}/${st.total}${isComplete ? ' ✓' : ''}</span>
         </button>
       `;

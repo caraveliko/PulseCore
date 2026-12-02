@@ -7,7 +7,42 @@
   'use strict';
 
   const UI_MODE_STORAGE_KEY = 'pulsecore_ui_mode';
+  const USAGE_MODE_STORAGE_KEY = 'pulsecore_usage_mode';
   const SIDEBAR_COLLAPSED_KEY = 'pulsecore_sidebar_collapsed';
+
+  /**
+   * Indica si el perfil de uso activo es Descarga Directa.
+   */
+  window.isDirectUsageMode = function() {
+    return document.documentElement.dataset.usageMode === 'direct';
+  };
+
+  /**
+   * Lleva al usuario al buscador P2P integrado en Descargas (modo Descarga Directa).
+   */
+  window.focusDirectP2pSearch = function() {
+    window.navigateShell('media-queue');
+    setTimeout(() => {
+      const inp = document.getElementById('direct-p2p-search-input');
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }, 60);
+  };
+
+  /**
+   * Acción principal del botón «+ Añadir» adaptada al perfil de uso activo.
+   */
+  window.openPrimaryAddAction = function() {
+    if (window.isDirectUsageMode()) {
+      window.focusDirectP2pSearch();
+      return;
+    }
+    if (typeof window.openMediaSearchModal === 'function') {
+      window.openMediaSearchModal();
+    }
+  };
 
   /**
    * Genera el marcado SVG para cualquier icono duotono del sprite PulseCore.
@@ -112,6 +147,10 @@
   window.navigateShell = function(target) {
     closeAllShellSheets();
 
+    if (window.isDirectUsageMode() && (target === 'media-library' || target === 'media-calendar')) {
+      target = 'media-queue';
+    }
+
     if (target === 'media-library' || target === 'media-queue' || target === 'media-calendar') {
       const sub = target.replace('media-', '');
       document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
@@ -153,7 +192,7 @@
     if (normalized === 'simple') {
       const route = getCurrentShellRoute();
       if (route === 'tab-servers' || route === 'tab-kad' || route === 'tab-shares' || route === 'tab-logs') {
-        window.navigateShell('media-library');
+        window.navigateShell(window.isDirectUsageMode() ? 'media-queue' : 'media-library');
       }
     }
 
@@ -509,6 +548,10 @@
     try {
       const stored = localStorage.getItem(UI_MODE_STORAGE_KEY);
       if (stored === 'advanced' || stored === 'simple') savedMode = stored;
+      const storedUsage = localStorage.getItem(USAGE_MODE_STORAGE_KEY);
+      if (storedUsage) {
+        document.documentElement.dataset.usageMode = storedUsage;
+      }
       if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1') {
         document.body.classList.add('sidebar-collapsed');
       }
@@ -518,6 +561,12 @@
 
     window.setUiMode(savedMode, false);
     installNavigationHooks();
+    if (window.isDirectUsageMode()) {
+      const route = getCurrentShellRoute();
+      if (route === 'media-library' || route === 'media-calendar') {
+        window.navigateShell('media-queue');
+      }
+    }
     syncShellNavigationState();
     syncLiveStatusIndicators();
 

@@ -659,14 +659,14 @@ header::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  background: linear-gradient(145deg, rgba(var(--primary-rgb), 0.16), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(var(--primary-rgb), 0.34);
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(var(--primary-rgb), 0.22), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(var(--primary-rgb), 0.44);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 0 16px rgba(var(--primary-rgb), 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 22px rgba(var(--primary-rgb), 0.28);
   animation: brandCorePulse 3.6s ease-in-out infinite;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   flex-shrink: 0;
@@ -678,8 +678,8 @@ header::after {
 }
 
 .brand-mark-img {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   display: block;
 }
 
@@ -1193,13 +1193,11 @@ h1, h2, h3, .media-loading-title, .metric-val, .bw-kpi-main {
   letter-spacing: -0.02em;
 }
 
-.table-container,
 .metric-card,
 .inspector-panel,
 .bw-kpi-card,
 .bw-chart-card,
 .log-console,
-.opt-card,
 #media-calendar-view-wrap > div:first-child {
   background: var(--card-bg) !important;
   backdrop-filter: blur(18px) saturate(135%);
@@ -1500,8 +1498,7 @@ tr.selected-row td:first-child {
 }
 
 /* Campos de búsqueda locales minimalistas con línea inferior */
-#filter-dl-search,
-#media-search-filter {
+#filter-dl-search {
   background: rgba(255, 255, 255, 0.025) !important;
   border: none !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -1509,8 +1506,7 @@ tr.selected-row td:first-child {
   box-shadow: none !important;
 }
 
-#filter-dl-search:focus,
-#media-search-filter:focus {
+#filter-dl-search:focus {
   background: rgba(255, 255, 255, 0.045) !important;
   border-bottom-color: var(--primary) !important;
   box-shadow: none !important;
@@ -1617,11 +1613,13 @@ select option {
 
 .media-card:hover,
 .movie-card:hover {
-  transform: translateY(-5px) scale(1.012);
+  position: relative;
+  z-index: 5;
+  transform: translateY(-4px) scale(1.006);
   border-color: rgba(var(--primary-rgb), 0.65) !important;
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.62),
-    0 0 24px rgba(var(--primary-rgb), 0.18) !important;
+    0 14px 32px rgba(0, 0, 0, 0.58),
+    0 0 18px rgba(var(--primary-rgb), 0.16) !important;
 }
 
 .media-poster-box,
@@ -3399,12 +3397,13 @@ tr:hover .share-copy-btn,
 }
 
 .live-dl-strip {
-  background: var(--card-bg);
-  border: 1px solid rgba(var(--primary-rgb), 0.24);
+  background: rgba(255, 255, 255, 0.02);
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: none;
 }
 
 .live-dl-strip-head {
@@ -3438,17 +3437,16 @@ tr:hover .share-copy-btn,
   gap: 6px;
   padding: 9px 11px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  border: none;
   color: var(--text);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .live-dl-card:hover {
-  border-color: rgba(var(--primary-rgb), 0.45);
-  background: rgba(var(--primary-rgb), 0.07);
+  background: rgba(var(--primary-rgb), 0.09);
   transform: translateY(-1px);
 }
 
@@ -3741,8 +3739,275 @@ tr:hover .share-copy-btn,
    ========================================================================== */
 
 .season-tab-btn.is-muted {
-  opacity: 0.62;
-  border-style: dashed;
+  opacity: 0.48;
+}
+
+/* Rediseño editorial: Reparto en tira cinematográfica sin cajas y Temporadas con subrayado + progreso */
+.credits-directors-row .credit-person-card {
+  border: none !important;
+  border-radius: 9999px !important;
+  padding: 5px 14px 5px 5px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  min-width: 0 !important;
+}
+
+.credits-directors-row .credit-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+}
+
+.credits-cast-grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 16px !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x proximity;
+  padding: 6px 4px 12px 4px !important;
+  scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+.credits-cast-grid .credit-person-card {
+  flex: 0 0 110px;
+  min-width: 110px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center;
+  gap: 8px !important;
+  padding: 6px 4px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  scroll-snap-align: start;
+}
+
+.credits-cast-grid .credit-person-card:hover {
+  transform: translateY(-2px);
+  background: transparent !important;
+}
+
+.credits-cast-grid .credit-avatar {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  border: 2px solid rgba(255, 255, 255, 0.14) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.credits-cast-grid .credit-person-card:hover .credit-avatar {
+  transform: scale(1.06);
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.2);
+}
+
+.season-tabs-bar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding-bottom: 0 !important;
+  gap: 14px !important;
+}
+
+.season-tabs-list {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 20px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+.season-tabs-list::-webkit-scrollbar {
+  display: none;
+}
+
+.season-tab-btn {
+  position: relative;
+  flex-shrink: 0;
+  padding: 10px 2px 12px 2px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-muted) !important;
+  font-size: 0.88rem !important;
+  font-weight: 600;
+  gap: 7px !important;
+  transition: color 0.15s ease;
+}
+
+.season-tab-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.season-tab-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--season-pct, 0%);
+  border-radius: 2px;
+  background: #34d399;
+  z-index: 1;
+  transition: width 0.25s ease;
+}
+
+.season-tab-btn:hover {
+  color: #ffffff !important;
+  background: transparent !important;
+}
+
+.season-tab-btn.active {
+  color: #ffffff !important;
+}
+
+.season-tab-btn.active::after {
+  background: var(--primary);
+  box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.55);
+}
+
+.season-tab-count {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--font-mono);
+  font-size: 0.74rem !important;
+  color: var(--text-muted) !important;
+  opacity: 0.78;
+}
+
+.season-tab-btn.active .season-tab-count {
+  color: var(--primary) !important;
+  opacity: 1;
+}
+
+.season-tab-btn.is-complete .season-tab-count {
+  color: #34d399 !important;
+  opacity: 1;
+}
+
+#series-episode-filter {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 0 !important;
+  padding: 5px 4px !important;
+  margin-bottom: 4px;
+}
+
+/* Fase 1 UI editorial: Tablas abiertas sin caja exterior, Episodios en filas y Ficha Técnica tonal */
+.table-container {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.table-container table th {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.table-container table td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.episodes-cards-grid {
+  gap: 0 !important;
+}
+
+.episode-card {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0 !important;
+  padding: 14px 8px !important;
+}
+
+.episode-card:hover {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.episode-card:last-child {
+  border-bottom: none !important;
+}
+
+.media-info-panel {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: none !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 8px !important;
+}
+
+/* Fase 2 UI editorial: Barras de herramientas abiertas y Opciones sin doble caja */
+#media-filter-bar-wrap,
+.dl-unified-toolbar,
+.srv-unified-toolbar,
+.shares-unified-toolbar {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+
+.opt-card {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 6px 4px 20px 4px !important;
+  margin-bottom: 16px !important;
+}
+
+.opt-card::before,
+.opt-card::after {
+  display: none !important;
+}
+
+.opt-card:last-child {
+  border-bottom: none !important;
+}
+
+.opt-card-header {
+  border-bottom: none !important;
+  padding-bottom: 4px !important;
+  margin-bottom: 8px !important;
+}
+
+.settings-sidebar {
+  background: transparent !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  padding-right: 14px !important;
+}
+
+.settings-nav-btn {
+  border: none !important;
+  border-radius: 8px !important;
 }
 
 .season-smart-bar {
@@ -3953,7 +4218,6 @@ tr:hover .share-copy-btn,
   gap: 7px;
   padding: 11px 11px 10px;
   background: linear-gradient(165deg, rgba(13, 20, 36, 0.94), rgba(6, 10, 18, 0.98));
-  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), 0.28);
 }
 
 .media-flip-back-bg {

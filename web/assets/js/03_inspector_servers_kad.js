@@ -128,11 +128,20 @@ function findMatchingMediaForDownload(rawName, targetPath) {
   let bestScore = 0;
 
   mediaLibraryItems.forEach((item) => {
-    const candidates = [item.title, item.originalTitle].filter(Boolean);
-    candidates.forEach((cand) => {
+    const rawCandidates = [item.title, item.originalTitle].filter(Boolean);
+    const expanded = [];
+    rawCandidates.forEach((c) => {
+      expanded.push(c);
+      const withoutYear = String(c).replace(/\s*[\(\[]\d{4}[\)\]]\s*$/, '').trim();
+      if (withoutYear && withoutYear !== c) expanded.push(withoutYear);
+    });
+    expanded.forEach((cand) => {
       const needle = normalizeMediaMatchText(cand);
       if (needle.length < 3) return;
-      if (haystack.includes(needle) && needle.length > bestScore) {
+      const matched = needle.length < 6
+        ? (` ${haystack} `).includes(` ${needle} `)
+        : haystack.includes(needle);
+      if (matched && needle.length > bestScore) {
         bestScore = needle.length;
         bestItem = item;
       }
