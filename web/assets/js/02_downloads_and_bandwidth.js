@@ -1391,6 +1391,7 @@ function renderDownloadsTable() {
                 ${protocolIcon}
                 ${categoryBadge}
                 <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${humanTitle}</div>
+                <button type="button" class="btn btn-sm dl-row-menu-btn" onclick="event.stopPropagation(); handleRowContextMenu(event, '${id}')" aria-label="Acciones de descarga" title="Más acciones">⋮</button>
               </div>
               ${matchedMedia ? `<div class="dl-row-subtitle">${displayName}</div>` : ''}
               <div class="dl-hash-muted" style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${hash}</div>

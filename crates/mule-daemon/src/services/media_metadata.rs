@@ -23,6 +23,14 @@ const PHOTO_ENRICH_TOTAL_TIMEOUT: Duration = Duration::from_secs(3);
 const TRANSLATION_FALLBACK_TIMEOUT_SECS: u64 = 4;
 /// Longitud máxima de cada fragmento enviado al traductor de respaldo.
 const MAX_TRANSLATION_CHUNK_CHARS: usize = 450;
+/// Longitud máxima de cada lote enviado a Google Translate para sinopsis de episodios.
+const MAX_GOOGLE_TRANSLATE_BATCH_CHARS: usize = 1600;
+/// Número máximo de lotes de traducción de episodios por ficha de serie.
+const MAX_EPISODE_TRANSLATION_BATCHES: usize = 8;
+/// Separador usado para agrupar múltiples sinopsis de episodios en una sola petición.
+const EPISODE_BATCH_SEPARATOR: &str = "\n[[[999]]]\n";
+/// Marcador numérico tras el recorte para dividir lotes traducidos de episodios.
+const EPISODE_BATCH_SPLIT_TOKEN: &str = "[[[999]]]";
 /// Número máximo de intentos ante errores transitorios al consultar proveedores de metadatos.
 const METADATA_SEARCH_MAX_ATTEMPTS: usize = 2;
 /// Pausa (en milisegundos) entre reintentos de búsqueda de metadatos.
@@ -333,22 +341,45 @@ pub fn is_likely_english_text(text: &str) -> bool {
     let en_markers = [
         " the ",
         " and ",
+        " of ",
+        " to ",
+        " in ",
         " with ",
         " when ",
         " after ",
+        " before ",
         " their ",
         " from ",
         " into ",
         " while ",
+        " where ",
         " who ",
         " his ",
         " her ",
         " they ",
+        " she ",
+        " he ",
         " that ",
         " this ",
         " have ",
         " has ",
+        " had ",
         " been ",
+        " was ",
+        " were ",
+        " be ",
+        " by ",
+        " at ",
+        " but ",
+        " not ",
+        " about ",
+        " out ",
+        " over ",
+        " between ",
+        " will ",
+        " can ",
+        " could ",
+        " would ",
         " finds ",
         " discovers ",
         " wakes ",
@@ -509,12 +540,128 @@ impl MediaMetadataService {
         if let Some(cached) = self.es_overview_cache.read().await.get(cache_key).cloned() {
             return Some(cached);
         }
-        if let Some(translated) = self.translate_en_to_es_mymemory(&trimmed).await {
+        if let Some(translated) = self.translate_en_to_es(&trimmed).await {
             let mut cache = self.es_overview_cache.write().await;
             bounded_cache_insert(&mut cache, cache_key.to_string(), translated.clone());
             return Some(translated);
         }
         Some(trimmed)
+    }
+
+    /// Traduce texto del inglés al español intentando primero Google Translate y MyMemory como respaldo.
+    async fn translate_en_to_es(&self, text: &str) -> Option<String> {
+        if let Some(google) = self.translate_en_to_es_google(text).await {
+            return Some(google);
+        }
+        self.translate_en_to_es_mymemory(text).await
+    }
+
+    /// Traduce texto del inglés al español mediante el endpoint público `gtx` de Google Translate.
+    async fn translate_en_to_es_google(&self, text: &str) -> Option<String> {
+        let encoded: String = url::form_urlencoded::byte_serialize(text.as_bytes()).collect();
+        let url = format!(
+            "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q={encoded}"
+        );
+        let Ok(Ok(resp)) = tokio::time::timeout(
+            Duration::from_secs(TRANSLATION_FALLBACK_TIMEOUT_SECS),
+            self.client.get(&url).send(),
+        )
+        .await
+        else {
+            return None;
+        };
+        if !resp.status().is_success() {
+            return None;
+        }
+        let Ok(bytes) = resp.bytes().await else {
+            return None;
+        };
+        let Ok(val) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            return None;
+        };
+        let segments = val.get(0)?.as_array()?;
+        let mut out = String::new();
+        for seg in segments {
+            if let Some(part) = seg.get(0).and_then(|v| v.as_str()) {
+                out.push_str(part);
+            }
+        }
+        let trimmed = out.trim().to_string();
+        if trimmed.is_empty() || is_likely_english_text(&trimmed) {
+            None
+        } else {
+            Some(trimmed)
+        }
+    }
+
+    /// Traduce por lotes las sinopsis de episodios que vengan en inglés desde Skyhook/TVDB.
+    async fn translate_episode_overviews_in_place(
+        &self,
+        tvid: u64,
+        episode_meta: &mut HashMap<String, EpisodeRichMeta>,
+    ) {
+        let mut keys_to_translate: Vec<(String, String)> = Vec::new();
+        {
+            let cache = self.es_overview_cache.read().await;
+            for (key, meta) in episode_meta.iter_mut() {
+                let Some(ov) = meta.overview.as_deref().map(str::trim) else {
+                    continue;
+                };
+                if !is_likely_english_text(ov) {
+                    continue;
+                }
+                let cache_key = format!("ep:{tvid}:{key}");
+                if let Some(cached) = cache.get(&cache_key) {
+                    meta.overview = Some(cached.clone());
+                } else {
+                    keys_to_translate.push((key.clone(), ov.to_string()));
+                }
+            }
+        }
+        keys_to_translate.sort_by(|a, b| a.0.cmp(&b.0));
+
+        let mut batches: Vec<Vec<(String, String)>> = Vec::new();
+        let mut current_batch: Vec<(String, String)> = Vec::new();
+        let mut current_len = 0usize;
+        for item in keys_to_translate {
+            let add_len = item.1.len() + EPISODE_BATCH_SEPARATOR.len();
+            if !current_batch.is_empty() && current_len + add_len > MAX_GOOGLE_TRANSLATE_BATCH_CHARS
+            {
+                batches.push(std::mem::take(&mut current_batch));
+                current_len = 0;
+            }
+            current_len += add_len;
+            current_batch.push(item);
+        }
+        if !current_batch.is_empty() {
+            batches.push(current_batch);
+        }
+
+        for batch in batches.into_iter().take(MAX_EPISODE_TRANSLATION_BATCHES) {
+            let joined = batch
+                .iter()
+                .map(|(_, ov)| ov.as_str())
+                .collect::<Vec<_>>()
+                .join(EPISODE_BATCH_SEPARATOR);
+            let Some(translated) = self.translate_en_to_es_google(&joined).await else {
+                continue;
+            };
+            let parts: Vec<&str> = translated.split(EPISODE_BATCH_SPLIT_TOKEN).collect();
+            if parts.len() != batch.len() {
+                continue;
+            }
+            let mut cache = self.es_overview_cache.write().await;
+            for ((ep_key, _), part) in batch.into_iter().zip(parts) {
+                let clean = part.trim().to_string();
+                if clean.is_empty() || is_likely_english_text(&clean) {
+                    continue;
+                }
+                if let Some(meta) = episode_meta.get_mut(&ep_key) {
+                    meta.overview = Some(clean.clone());
+                }
+                bounded_cache_insert(&mut cache, format!("ep:{tvid}:{ep_key}"), clean);
+            }
+        }
     }
 
     async fn translate_en_to_es_mymemory(&self, text: &str) -> Option<String> {
@@ -1554,6 +1701,10 @@ impl MediaMetadataService {
                 );
             }
         }
+
+        // Traducir al español las sinopsis de episodios que sigan en inglés
+        self.translate_episode_overviews_in_place(tvid, &mut details.episode_meta)
+            .await;
 
         // Recuperación de creadores / showrunners a través de TVMaze
         let tvmaze_id = val["tvMazeId"].as_u64();

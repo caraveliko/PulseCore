@@ -1309,13 +1309,38 @@ async function openMediaDetail(mediaId) {
         const safeIdData = escapeHtml(item.id);
         actionsEl.style.display = 'flex';
         actionsEl.innerHTML = `
-          <button class="btn btn-tone-info" style="padding: 8px 14px;" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">${item.status === 'completed' ? '🔄 Buscar Upgrade (Auto-Grab)' : '⚡ Auto-Grab Ahora'}</button>
-          ${(item.status === 'completed' || item.status === 'downloading') ? `<button class="btn btn-tone-warn" style="padding: 8px 14px;" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">🔄 Cambiar versión</button>` : ''}
-          <button class="btn" style="padding: 8px 14px;" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">🔍 Buscar Fuentes</button>
-          <button class="btn" style="padding: 8px 14px;" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">📂 Abrir carpeta</button>
-          ${details.trailerYoutubeId ? `<a class="btn" style="padding: 8px 14px; text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">🎞️ Ver Tráiler</a>` : ''}
-          ${item.status === 'completed' ? `<button class="btn" style="padding: 8px 14px;" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">💬 Subtítulos</button>` : ''}
-          <button class="btn btn-tone-danger" style="padding: 8px 14px;" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">🗑 Eliminar Película</button>
+          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${item.status === 'completed' ? 'pc-refresh' : 'pc-bolt'}"></use></svg>
+            <span>${item.status === 'completed' ? 'Buscar Upgrade' : 'Auto-Grab Ahora'}</span>
+          </button>
+          ${(item.status === 'completed' || item.status === 'downloading') ? `
+          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+            <span>Cambiar versión</span>
+            <span class="pc-chip pc-chip--es">ES</span>
+          </button>` : ''}
+          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          ${details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
+            <span>Tráiler</span>
+          </a>` : ''}
+          ${item.status === 'completed' ? `
+          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
+            <span>Subtítulos</span>
+          </button>` : ''}
+          <button class="btn btn-tone-danger" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+            <span>Eliminar</span>
+          </button>
         `;
       }
 
@@ -1350,10 +1375,22 @@ async function openMediaDetail(mediaId) {
       if (actionsEl) {
         actionsEl.style.display = 'flex';
         actionsEl.innerHTML = `
-          <button class="btn" style="padding: 8px 16px; background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.4); color: #38bdf8; font-weight: 600;" onclick="triggerSingleAutoGrab('${item.id}', null, '${safeTitleAttr}')" title="Ejecutar AutoGrabber sobre capítulos pendientes">⚡ Auto-Grab Serie Ahora</button>
-          <button class="btn btn-primary" style="padding: 8px 16px;" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">🔍 Buscar Fuentes de la Serie</button>
-          <button class="btn" style="padding: 8px 14px;" onclick="openDestinationFolder({ mediaId: '${item.id}', title: '${safeTitleAttr}' })" title="Abrir carpeta de la serie en el servidor">📂 Abrir carpeta</button>
-          <button class="btn" style="padding: 8px 14px; color:#f85149; border-color: rgba(248,81,73,0.3);" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')">🗑 Eliminar Serie</button>
+          <button class="btn btn-primary media-act-primary" onclick="triggerSingleAutoGrab('${item.id}', null, '${safeTitleAttr}')" title="Ejecutar AutoGrabber sobre capítulos pendientes">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
+            <span>Auto-Grab Serie</span>
+          </button>
+          <button class="btn btn-tone-info" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          <button class="btn" onclick="openDestinationFolder({ mediaId: '${item.id}', title: '${safeTitleAttr}' })" title="Abrir carpeta de la serie en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          <button class="btn btn-tone-danger" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
+            <span>Eliminar serie</span>
+          </button>
         `;
       }
     }

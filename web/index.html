@@ -573,6 +573,10 @@
 
           <!-- Buscador en Vivo + Botón Engranaje de Herramientas a la derecha -->
           <div class="media-toolbar-right">
+            <button type="button" class="btn btn-primary media-mobile-add-btn" id="btn-media-mobile-search" onclick="openMediaSearchModal()" title="Buscar y añadir película o serie (TMDB)">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-plus"></use></svg>
+              <span>Buscar series o pelis</span>
+            </button>
             <div class="media-search-wrap">
               <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
               <input type="text" id="media-search-filter" class="form-control" placeholder="Buscar título o género..." oninput="filterMediaCards()">
@@ -630,6 +634,10 @@
             <img src="/assets/empty-media.svg?v=1" alt="" class="empty-state-img">
             <div class="empty-state-title">Sin coincidencias en la filmoteca</div>
             <div class="empty-state-sub">No hay títulos que coincidan con los filtros seleccionados. Prueba a añadir una película o serie o limpia los filtros activos.</div>
+            <button type="button" class="btn btn-primary" onclick="openMediaSearchModal()" style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px;">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-plus"></use></svg>
+              <span>Buscar series o pelis</span>
+            </button>
           </div>
         </div>
       </div>

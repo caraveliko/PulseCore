@@ -901,14 +901,29 @@ body.sidebar-collapsed .app-sidebar .sidebar-footer-actions .btn {
   flex-shrink: 0;
 }
 
-@media (max-width: 640px) {
+.media-mobile-add-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
   .media-toolbar-right {
     width: 100%;
+    flex-wrap: nowrap;
   }
 
   .media-search-wrap {
-    flex: 1 1 auto;
+    display: none !important;
+  }
+
+  .media-mobile-add-btn {
+    display: inline-flex;
+    flex: 1 1 0;
     min-width: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    font-weight: 600;
   }
 }
 
@@ -1137,6 +1152,10 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 }
 
 @container data-list (max-width: 720px) {
+  #tab-downloads > .table-container {
+    overflow-x: hidden;
+  }
+
   #tab-downloads > .table-container table,
   #tab-downloads > .table-container thead,
   #tab-downloads > .table-container tbody,
@@ -1181,6 +1200,9 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
     border: none !important;
     padding: 0 !important;
     min-width: 0;
+    max-width: none;
+    width: auto;
+    white-space: normal;
   }
 
   #tab-downloads > .table-container td.dl-cell-select {
@@ -1192,6 +1214,10 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 
   #tab-downloads > .table-container td.dl-cell-name {
     grid-area: name;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    overflow: visible;
   }
 
   #tab-downloads > .table-container td.dl-cell-status {
@@ -1201,6 +1227,9 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 
   #tab-downloads > .table-container td.dl-cell-progress {
     grid-area: prog;
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
     font-size: 0.82rem;
   }
 
@@ -1213,7 +1242,7 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 
   #tab-downloads > .table-container td.dl-cell-size {
     grid-area: size;
-    display: flex;
+    display: flex !important;
     align-items: baseline;
     gap: 6px;
     font-size: 0.78rem;
@@ -1221,11 +1250,15 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 
   #tab-downloads > .table-container td.dl-cell-speed {
     grid-area: speed;
+    display: block !important;
+    justify-self: end;
+    text-align: right;
     font-size: 0.78rem;
   }
 
   #tab-downloads > .table-container td.dl-cell-sources {
     grid-area: src;
+    display: block !important;
     font-size: 0.76rem;
     color: var(--text-muted);
     justify-self: end;
@@ -1491,6 +1524,75 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   .inspector-panel.active {
     left: 0;
     z-index: 80;
+    max-height: 82dvh !important;
+  }
+
+  .dl-unified-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dl-toolbar-left,
+  .dl-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .filter-group.dl-status-menu {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    min-width: 210px;
+    overflow-x: visible !important;
+  }
+}
+
+/* Botones tonales y barra de acciones de la ficha multimedia */
+.btn.btn-tone-info {
+  background: var(--tone-info-bg);
+  border-color: var(--tone-info-border);
+  color: var(--tone-info);
+  font-weight: 600;
+}
+
+.btn.btn-tone-warn {
+  background: var(--tone-warn-bg);
+  border-color: var(--tone-warn-border);
+  color: var(--tone-warn);
+  font-weight: 600;
+}
+
+.btn.btn-tone-danger {
+  background: var(--tone-danger-bg, rgba(248, 81, 73, 0.12));
+  border-color: var(--tone-danger-border);
+  color: var(--tone-danger);
+  font-weight: 600;
+}
+
+#movie-detail-actions .btn {
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 0.83rem;
+}
+
+@media (max-width: 768px) {
+  #movie-detail-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  #movie-detail-actions .btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+
+  #movie-detail-actions .media-act-primary {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1916,6 +2018,87 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
     justify-content: center;
   }
 
+  /* Ficha cinematográfica (Película / Serie) adaptada a pantalla móvil */
+  .modal-overlay .modal.media-sheet-modal {
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-height: 92dvh !important;
+  }
+
+  .media-sheet-hero {
+    padding: 18px 14px 16px 14px;
+  }
+
+  .media-sheet-backdrop {
+    filter: none;
+    transform: none;
+  }
+
+  .media-sheet-hero .btn,
+  .modal .btn {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .media-sheet-close-btn {
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+  }
+
+  .media-sheet-hero-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .media-sheet-poster-wrap {
+    width: 120px;
+    min-width: 120px;
+    margin: 0 auto;
+  }
+
+  #series-detail-title {
+    font-size: 1.38rem !important;
+  }
+
+  .media-sheet-body {
+    padding: 16px 14px calc(20px + var(--safe-bottom)) 14px;
+    gap: 18px;
+  }
+
+  .media-info-panel {
+    padding: 12px 14px;
+  }
+
+  .credit-person-card {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .credits-cast-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .season-tabs-list {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .season-tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .season-tab-btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
   /* Optimizaciones de fluidez móvil: reducir capas de fondo costosas */
   .ambient-orbs,
   .ambient-constellation {
@@ -1923,12 +2106,56 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   }
 }
 
-/* Dispositivos táctiles sin puntero fino: ocultar hover-cards que quedan pegadas */
-@media (hover: none) {
+/* Dispositivos táctiles sin puntero fino: adaptar interacciones y objetivos táctiles */
+@media (hover: none), (pointer: coarse) {
   .smart-tooltip-card,
   .turtle-hover-card,
-  .update-hover-card {
+  .update-hover-card,
+  .inspector-resize-handle,
+  .spotlight-footer,
+  .spotlight-badge-kbd {
     display: none !important;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Acciones y overlays siempre visibles sin depender de :hover */
+  .movie-card-overlay {
+    opacity: 1 !important;
+  }
+
+  #downloads-list tr.clickable-row .dl-row-menu-btn {
+    opacity: 1;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  /* Objetivos táctiles cómodos (>= 38-40px) y feedback al pulsar */
+  .btn,
+  .filter-btn,
+  .dl-dock-btn,
+  .dl-status-trigger,
+  .insp-tab-btn,
+  .season-tab-btn {
+    min-height: 38px;
+  }
+
+  .context-menu .context-item {
+    min-height: 42px;
+  }
+
+  .context-prio-pill {
+    min-height: 38px;
+  }
+
+  .btn:active,
+  .mobile-nav-btn:active,
+  .mobile-sheet-item:active,
+  .context-menu .context-item:active {
+    transform: scale(0.97);
+    transition: transform 0.08s ease;
   }
 }
 
@@ -2795,6 +3022,12 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 @media (max-width: 768px) {
   .mobile-status-btn {
     display: inline-flex;
+  }
+
+  /* Evitar doble círculo verde en la barra superior móvil cuando no hay actualización pendiente */
+  .update-pill.update-ok .update-dot,
+  .update-pill.update-idle .update-dot {
+    display: none;
   }
 }
 
