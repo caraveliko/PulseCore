@@ -102,8 +102,8 @@ Además de la gestión de descargas, búsquedas, servidores eD2K, red Kad y bibl
 <a id="caracteristicas"></a>
 ## ⚡ Qué hace diferente a Pulse Core
 
-### 1. Dos redes en un solo motor asíncrono y estándar Pulse Core 2026 (`PC26`)
-Descarga y comparte piezas simultáneamente entre clientes clásicos de eMule (`0.72a` / `aMule`, con compatibilidad total y almacenamiento disperso validado mediante sumas MD4 y árboles AICH) y enjambres modernos de **Torrent** (`uTP` BEP 29, Dual-Stack IPv6 y `fastresume`). Sobre la pila clásica retrocompatible incorpora además el perfil moderno **[Pulse Core 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)**:
+### 1. Redes eD2K/Kad y descarga `magnet:` en un solo motor asíncrono (`PC26`)
+Unifica en un único binario dos flujos P2P independientes: descarga y compartición completa con clientes clásicos de eMule (`0.72a` / `aMule`, con almacenamiento disperso validado mediante sumas MD4 y árboles AICH), y descarga de enlaces **`magnet:?`** en enjambres **Torrent** (`uTP` BEP 29, Dual-Stack IPv6 y `fastresume`, rechazando archivos `.torrent` y pausando al completar sin *seeding*). Sobre la pila eD2K clásica retrocompatible incorpora además el perfil moderno **[Pulse Core 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)**:
 - **Transporte cifrado `PC26-AEAD` y post-cuántico**: intercambio efímero `X25519` e híbrido `X25519 + ML-KEM-768` (FIPS 203) con `ChaCha20-Poly1305`, identidad `Ed25519` (SUI v3), compresión `Zstd` acotada, verificación Merkle `BLAKE3/SHA-256`, transporte **QUIC** (RFC 9000), *pipelining* adaptativo por BDP y estimador `LEDBAT++` pasivo.
 - **Conectividad NAT y Dual-Stack**: cascada automática de apertura de puertos (`UPnP IGD → PCP → NAT-PMP`), *pinholes* IPv6, conexión saliente con Happy Eyeballs v2 (RFC 8305) y perforación simultánea UDP (`PCHP`).
 - **Kad DHT endurecido para WAN**: cliente completo **LowID Buddy** (`0x51`, enlace TCP con ofuscación RC4 opcional, latidos y callbacks), límites globales anti-Sybil por IP y subred `/24`, revalidación periódica LRU y publicación de palabras clave por lotes.
@@ -134,12 +134,12 @@ A diferencia de las herramientas de automatización pensadas únicamente para el
 Pulse Core aplica de forma fija en compilación la **[Política de Contenido «Solo Vídeo»](docs/ed2k/decisions/0006-politica-contenido-solo-video.md)** centralizada en `mule_network_policy::content_policy`, sin opciones para desactivarla y con cuatro puertas defensivas:
 - **Admisión y búsquedas**: bloqueo nominal de ejecutables, archivos comprimidos, imágenes de disco o dobles extensiones engañosas (`pelicula.exe.mkv`) en búsquedas eD2K/Kad/Torznab y al añadir enlaces.
 - **Inspección binaria temprana en vuelo**: al completarse y verificarse por MD4 la parte 0, valida en memoria la cabecera real del contenedor de vídeo antes de consolidar la descarga.
-- **Prefinalización, compartidos y Torrent**: exige cabeceras válidas al importar `.part.met`, compartir carpetas o admitir torrents multifichero (seleccionando exclusivamente pistas de vídeo y sus subtítulos acompañantes).
+- **Prefinalización, compartidos y `magnet:`**: exige cabeceras válidas al importar `.part.met`, compartir carpetas o admitir enlaces `magnet:` multifichero (seleccionando exclusivamente pistas de vídeo y sus subtítulos acompañantes).
 
 ### 5. Centro de notificaciones y alertas *Push* multicanal
 Mantiene un registro histórico filtrable en SQLite con entregas en tiempo real hacia la WebUI (`event.notificationCreated`) y soporte nativo para canales externos protegidos contra SSRF (**Telegram, Discord, Gotify, ntfy, Pushover y Webhook genérico**), incluyendo horarios silenciosos configurables y redacción segura de credenciales.
 
-### 6. Actualización híbrida en caliente con *Rollback* `O(1)`
+### 6. Actualización en caliente con *Rollback* `O(1)`
 Diseñado para mantenerse al día en servidores domésticos sin fricción:
 - **Autoactualización y subida local autenticada**: comprobación oficial bajo `NetworkPolicyManager` y endpoint autenticado (`POST /api/system/upload-update`) con validación estricta de cabeceras `ELF64` (`x86_64` / `aarch64`) o `PE`.
 - **Respaldo instantáneo `.old` e integración `systemd`**: guarda la versión previa mediante enlace duro en Unix para revertir con un clic desde la WebUI, `mule-cli update rollback` o `scripts/update_linux.sh`, liberando el bloqueo de directorio al reiniciar bajo `systemd`.
@@ -181,7 +181,7 @@ El proyecto está organizado en un workspace de Cargo modular de 12 crates, dond
 | **`crates/mule-daemon`** | Servidor principal Tokio/Axum, WebUI embebida, APIs RPC/WebSocket, servicios P2P/multimedia/notificaciones, actualizador y bandeja de Windows (`src/tray.rs`). |
 | **`crates/mule-protocol`** | Códecs de cable acotados eD2K/Kad y capa `PC26` (Zstd, etiquetas TLV, marcadores de ofuscación) basados en eMule 0.72a. |
 | **`crates/mule-core`** | Dominio de negocio, gestor de descargas con *staging* en RAM, persistencia SQLite WAL, tabla Kademlia y motor de almacenamiento disperso. |
-| **`crates/mule-torrent`** | Motor Torrent integrado (`librqbit`), política de vídeo, *fastresume* y filtrado IP unificado. |
+| **`crates/mule-torrent`** | Motor BitTorrent acotado exclusivamente a enlaces `magnet:` sin *seeding* (`librqbit`), política «Solo Vídeo», *fastresume* y filtrado IP unificado. |
 | **`crates/mule-crypto`** | Primitivas criptográficas: MD4, AICH, RSA-384, `Ed25519`, `X25519`, `ML-KEM-768`, `ChaCha20-Poly1305` y árboles Merkle `BLAKE3/SHA-256`. |
 | **`crates/mule-network-policy`** | Canalización anti-SSRF, aislamiento loopback por defecto, presupuestos de red, *kill switch* y fuente única de la política «Solo Vídeo». |
 | **`crates/mule-filter`** | Filtrado de rangos IP maliciosos (`ipfilter.dat`), limitación de caudal y seudonimización. |
