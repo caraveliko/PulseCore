@@ -54,36 +54,60 @@
 
   const VIEW_META = {
     'media-library': {
+      kicker: 'Colección personal',
       title: 'Filmoteca',
       sub: 'Películas, series y cartelera personal',
+      emblem: 'emblem-cinema',
+      accent: '#a855f7',
     },
     'media-queue': {
+      kicker: 'Motor de transferencias',
       title: 'Descargas',
       sub: 'Cola activa eD2k y BitTorrent',
+      emblem: 'emblem-downloads',
+      accent: '#38bdf8',
     },
     'media-calendar': {
+      kicker: 'Próximos lanzamientos',
       title: 'Calendario',
-      sub: 'Próximos estrenos y episodios',
+      sub: 'Estrenos y episodios programados',
+      emblem: 'emblem-calendar',
+      accent: '#f59e0b',
     },
     'tab-settings': {
+      kicker: 'Configuración',
       title: 'Opciones',
       sub: 'Almacenamiento, calidad y preferencias',
+      emblem: 'emblem-settings',
+      accent: '#94a3b8',
     },
     'tab-servers': {
+      kicker: 'Infraestructura P2P',
       title: 'Red P2P',
       sub: 'Servidores eD2k, Kademlia DHT y motor híbrido',
+      emblem: 'emblem-network',
+      accent: '#34d399',
     },
     'tab-kad': {
+      kicker: 'Red descentralizada',
       title: 'Red P2P · Kademlia',
       sub: 'Nodos DHT y estado de cortafuegos',
+      emblem: 'emblem-network',
+      accent: '#34d399',
     },
     'tab-shares': {
+      kicker: 'Carpetas publicadas',
       title: 'Compartidos',
       sub: 'Carpetas locales y ficheros publicados',
+      emblem: 'emblem-shares',
+      accent: '#38bdf8',
     },
     'tab-logs': {
+      kicker: 'Diagnóstico en vivo',
       title: 'Registro del sistema',
       sub: 'Consola en vivo del daemon',
+      emblem: 'emblem-logs',
+      accent: '#22d3ee',
     },
   };
 
@@ -104,6 +128,33 @@
     return panelId;
   }
 
+  let lastSyncedRoute = '';
+
+  /**
+   * Construye el subtítulo vivo del encabezado según la ruta y el estado actual.
+   */
+  function buildLiveTopbarSub(route, fallbackSub) {
+    if (route === 'media-library') {
+      const countTxt = document.getElementById('count-media-all')?.textContent?.trim();
+      if (countTxt && countTxt !== '0') {
+        return `${countTxt} películas y series en tu colección`;
+      }
+    } else if (route === 'media-queue') {
+      const qCount = document.getElementById('subview-queue-count')?.textContent?.trim();
+      const downTxt = document.getElementById('global-down')?.textContent?.trim();
+      if (qCount && qCount !== '0') {
+        return downTxt && !downTxt.startsWith('0')
+          ? `${qCount} transferencias en cola · ↓ ${downTxt}`
+          : `${qCount} transferencias en cola`;
+      }
+    } else if (route === 'tab-servers' || route === 'tab-kad') {
+      const ed2kTxt = document.getElementById('ed2k-status')?.textContent?.replace(/\s+/g, ' ').trim();
+      const kadTxt = document.getElementById('kad-status')?.textContent?.replace(/\s+/g, ' ').trim();
+      if (ed2kTxt && kadTxt) return `${ed2kTxt} · ${kadTxt}`;
+    }
+    return fallbackSub;
+  }
+
   /**
    * Sincroniza el título superior y los estados activos de barra lateral y barra móvil.
    */
@@ -116,10 +167,22 @@
       mediaSection.setAttribute('data-media-subview', route.replace('media-', ''));
     }
 
+    const metaWrap = document.getElementById('topbar-view-meta');
     const titleEl = document.getElementById('topbar-view-title');
     const subEl = document.getElementById('topbar-view-sub');
+
+    if (metaWrap && meta.accent) {
+      metaWrap.style.setProperty('--section-accent', meta.accent);
+    }
     if (titleEl) titleEl.textContent = meta.title;
-    if (subEl) subEl.textContent = meta.sub;
+    if (subEl) subEl.textContent = buildLiveTopbarSub(route, meta.sub);
+
+    if (metaWrap && lastSyncedRoute && lastSyncedRoute !== route) {
+      metaWrap.classList.remove('is-switching');
+      void metaWrap.offsetWidth;
+      metaWrap.classList.add('is-switching');
+    }
+    lastSyncedRoute = route;
 
     document.querySelectorAll('#app-sidebar .sidebar-nav-btn').forEach((btn) => {
       const shellTarget = btn.getAttribute('data-shell-nav');
@@ -142,10 +205,55 @@
   }
 
   /**
+   * Desplaza suavemente el contenido principal hasta arriba del todo.
+   */
+  window.scrollContentToTop = function() {
+    const contentEl = document.querySelector('.app-content');
+    if (contentEl) {
+      contentEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  /**
+   * Sincroniza el encogimiento del encabezado y el botón flotante de subir según el scroll.
+   */
+  function syncScrollUi() {
+    const contentEl = document.querySelector('.app-content');
+    const topbar = document.querySelector('.app-topbar');
+    const scrollBtn = document.getElementById('btn-scroll-top');
+    const ringFg = document.getElementById('scroll-top-ring-fg');
+    if (!contentEl) return;
+
+    const top = contentEl.scrollTop || 0;
+    if (topbar) {
+      if (top > 72) {
+        topbar.classList.add('topbar-compact');
+      } else if (top < 24) {
+        topbar.classList.remove('topbar-compact');
+      }
+    }
+
+    if (scrollBtn) {
+      scrollBtn.classList.toggle('visible', top > 260);
+    }
+    if (ringFg) {
+      const maxScroll = Math.max(1, contentEl.scrollHeight - contentEl.clientHeight);
+      const ratio = Math.min(1, Math.max(0, top / maxScroll));
+      const circ = 113.1;
+      ringFg.style.strokeDashoffset = String((circ - circ * ratio).toFixed(2));
+    }
+  }
+
+  /**
    * Navega de forma unificada hacia cualquier vista o subvista del shell.
    */
   window.navigateShell = function(target) {
     closeAllShellSheets();
+    const contentEl = document.querySelector('.app-content');
+    if (contentEl && contentEl.scrollTop > 0) {
+      contentEl.scrollTop = 0;
+      syncScrollUi();
+    }
 
     if (window.isDirectUsageMode() && (target === 'media-library' || target === 'media-calendar')) {
       target = 'media-queue';
@@ -224,14 +332,37 @@
   };
 
   /**
+   * Cambia la vista activa dentro del panel de telemetría ('network' o 'storage').
+   */
+  window.setTelemetrySheetView = function(view) {
+    const sheet = document.getElementById('telemetry-sheet');
+    if (!sheet) return;
+    const mode = view === 'storage' ? 'storage' : 'network';
+    sheet.dataset.telemetryView = mode;
+    const titleEl = document.getElementById('telemetry-sheet-title');
+    if (titleEl) {
+      titleEl.textContent = mode === 'storage' ? 'Almacenamiento y Sistema' : 'Red y Tráfico P2P';
+    }
+    document.getElementById('btn-telemetry-view-network')?.classList.toggle('active', mode === 'network');
+    document.getElementById('btn-telemetry-view-storage')?.classList.toggle('active', mode === 'storage');
+  };
+
+  /**
    * Abre o cierra el panel de telemetría bajo demanda.
    */
-  window.toggleTelemetrySheet = function(forceState) {
+  window.toggleTelemetrySheet = function(forceState, section) {
     const sheet = document.getElementById('telemetry-sheet');
     const backdrop = document.getElementById('telemetry-sheet-backdrop');
     if (!sheet || !backdrop) return;
-    const willOpen = typeof forceState === 'boolean' ? forceState : !sheet.classList.contains('active');
+    const currentView = sheet.dataset.telemetryView || 'network';
+    const isActive = sheet.classList.contains('active');
+    if (typeof forceState !== 'boolean' && section && isActive && currentView !== section) {
+      window.setTelemetrySheetView(section);
+      return;
+    }
+    const willOpen = typeof forceState === 'boolean' ? forceState : !isActive;
     if (willOpen) {
+      if (section) window.setTelemetrySheetView(section);
       closeAllShellSheets('telemetry');
     }
     sheet.classList.toggle('active', willOpen);
@@ -588,9 +719,26 @@
       }
     });
 
+    const appContentEl = document.querySelector('.app-content');
+    if (appContentEl) {
+      let scrollRaf = 0;
+      appContentEl.addEventListener('scroll', () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          syncScrollUi();
+        });
+      }, { passive: true });
+      syncScrollUi();
+    }
+
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
         closeAllShellSheets();
+        if (document.body.classList.contains('sidebar-expanded-overlay')) {
+          document.body.classList.remove('sidebar-expanded-overlay');
+          syncLiveStatusIndicators();
+        }
       }
     });
 
@@ -610,6 +758,14 @@
     }
 
     document.addEventListener('click', (ev) => {
+      if (
+        document.body.classList.contains('sidebar-expanded-overlay') &&
+        !ev.target.closest('#app-sidebar') &&
+        !ev.target.closest('#telemetry-sheet')
+      ) {
+        document.body.classList.remove('sidebar-expanded-overlay');
+        syncLiveStatusIndicators();
+      }
       if (!ev.target.closest('#dl-status-dropdown')) {
         document.getElementById('dl-status-dropdown')?.classList.remove('open');
         document.getElementById('dl-status-trigger')?.setAttribute('aria-expanded', 'false');

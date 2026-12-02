@@ -373,6 +373,39 @@ pub fn get_episodes_for_media(
     Ok(episodes)
 }
 
+/// Obtiene un único episodio por su identificador.
+pub fn get_episode_by_id(
+    conn: &Connection,
+    episode_id: &str,
+) -> Result<Option<EpisodeItem>, CoreError> {
+    use rusqlite::OptionalExtension;
+    conn.query_row(
+        "SELECT id, media_id, season_number, episode_number, title, air_date,
+                status, monitored, file_path, original_release_name, download_id, created_at, updated_at
+         FROM media_episodes WHERE id = ?1",
+        params![episode_id],
+        |row| {
+            Ok(EpisodeItem {
+                id: row.get(0)?,
+                media_id: row.get(1)?,
+                season_number: row.get(2)?,
+                episode_number: row.get(3)?,
+                title: row.get(4)?,
+                air_date: row.get(5)?,
+                status: row.get(6)?,
+                monitored: row.get::<_, i32>(7)? != 0,
+                file_path: row.get(8)?,
+                original_release_name: row.get(9)?,
+                download_id: row.get(10)?,
+                created_at: row.get(11)?,
+                updated_at: row.get(12)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
 pub fn get_calendar_episodes(
     conn: &Connection,
     start_date: Option<&str>,
@@ -684,4 +717,80 @@ pub fn list_subtitle_blacklist(
         out.push(r?);
     }
     Ok(out)
+}
+
+/// Estado persistido de reproducción de un vídeo local (posición y pistas preferidas).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackState {
+    pub source_kind: String,
+    pub item_id: String,
+    pub position_seconds: f64,
+    pub duration_seconds: f64,
+    pub audio_track_index: Option<i64>,
+    pub subtitle_track_id: Option<String>,
+    pub subtitle_offset_ms: i64,
+    pub completed: bool,
+    pub updated_at: i64,
+}
+
+/// Guarda o actualiza el progreso de reproducción y preferencias de pista de un elemento.
+pub fn upsert_playback_state(conn: &Connection, state: &PlaybackState) -> Result<(), CoreError> {
+    conn.execute(
+        "INSERT INTO media_playback_state (
+            source_kind, item_id, position_seconds, duration_seconds,
+            audio_track_index, subtitle_track_id, subtitle_offset_ms, completed, updated_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         ON CONFLICT(source_kind, item_id) DO UPDATE SET
+            position_seconds = excluded.position_seconds,
+            duration_seconds = excluded.duration_seconds,
+            audio_track_index = excluded.audio_track_index,
+            subtitle_track_id = excluded.subtitle_track_id,
+            subtitle_offset_ms = excluded.subtitle_offset_ms,
+            completed = excluded.completed,
+            updated_at = excluded.updated_at",
+        params![
+            state.source_kind,
+            state.item_id,
+            state.position_seconds,
+            state.duration_seconds,
+            state.audio_track_index,
+            state.subtitle_track_id,
+            state.subtitle_offset_ms,
+            if state.completed { 1i32 } else { 0i32 },
+            state.updated_at,
+        ],
+    )?;
+    Ok(())
+}
+
+/// Recupera el estado de reproducción guardado para un origen e identificador concretos.
+pub fn get_playback_state(
+    conn: &Connection,
+    source_kind: &str,
+    item_id: &str,
+) -> Result<Option<PlaybackState>, CoreError> {
+    use rusqlite::OptionalExtension;
+    conn.query_row(
+        "SELECT source_kind, item_id, position_seconds, duration_seconds,
+                audio_track_index, subtitle_track_id, subtitle_offset_ms, completed, updated_at
+         FROM media_playback_state
+         WHERE source_kind = ?1 AND item_id = ?2",
+        params![source_kind, item_id],
+        |row| {
+            Ok(PlaybackState {
+                source_kind: row.get(0)?,
+                item_id: row.get(1)?,
+                position_seconds: row.get(2)?,
+                duration_seconds: row.get(3)?,
+                audio_track_index: row.get(4)?,
+                subtitle_track_id: row.get(5)?,
+                subtitle_offset_ms: row.get(6)?,
+                completed: row.get::<_, i32>(7)? != 0,
+                updated_at: row.get(8)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
 }

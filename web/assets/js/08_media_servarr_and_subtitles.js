@@ -381,6 +381,7 @@ async function triggerScanDisk() {
   }
 }
 
+
 async function triggerRefreshMetadata() {
   const btn = document.getElementById('btn-media-metadata');
   const origHtml = btn ? btn.innerHTML : '';
@@ -404,6 +405,7 @@ async function triggerRefreshMetadata() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
 async function triggerAutoGrab() {
   const btn = document.getElementById('btn-media-autograb');
@@ -431,6 +433,7 @@ async function triggerAutoGrab() {
   }
 }
 
+
 async function triggerOrganize() {
   const btn = document.getElementById('btn-media-organize');
   const origHtml = btn ? btn.innerHTML : '';
@@ -453,6 +456,7 @@ async function triggerOrganize() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
 async function triggerCleanLibrary() {
   if (!(await appConfirm({
@@ -484,6 +488,7 @@ async function triggerCleanLibrary() {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
 }
+
 
     window.analyzeDuplicatesPreview = async function() {
   const btn = document.getElementById('btn-analyze-duplicates');
@@ -539,7 +544,8 @@ async function triggerCleanLibrary() {
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
   }
-};
+}
+;
 
 window.executeDuplicatesCleanup = async function() {
   const box = document.getElementById('dup-preview-box');
@@ -1170,7 +1176,7 @@ function getInitials(name) {
 function renderPersonCardHtml(person, highlightClass = '') {
   const initials = escapeHtml(getInitials(person.name));
   const avatarInner = person.photoUrl
-    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
+    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" width="64" height="64" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
     : initials;
   const roleText = person.role ? escapeHtml(person.role) : (person.department === 'acting' ? 'Reparto' : 'Equipo');
   return `
@@ -1415,39 +1421,74 @@ async function openMediaDetail(mediaId) {
         const safeTitleData = escapeHtml(item.title);
         const safeFilePathData = escapeHtml(item.filePath || '');
         const safeIdData = escapeHtml(item.id);
+        const trailerBtnHtml = details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener" title="Ver tráiler en español">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+            <span>Tráiler</span>
+          </a>` : '';
         actionsEl.style.display = 'flex';
-        actionsEl.innerHTML = `
-          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#${item.status === 'completed' ? 'pc-refresh' : 'pc-bolt'}"></use></svg>
-            <span>${item.status === 'completed' ? 'Buscar Upgrade' : 'Auto-Grab Ahora'}</span>
+        actionsEl.innerHTML = item.status === 'completed' ? `
+          <button class="btn btn-primary media-act-primary" data-media-action="play-movie" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-subtitle="${escapeHtml(item.year ? String(item.year) : '')}" title="Reproducir película en el reproductor integrado">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
+            <span>Reproducir</span>
           </button>
-          ${(item.status === 'completed' || item.status === 'downloading') ? `
-          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir o bajar la siguiente con audio verificado">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
-            <span>Cambiar versión</span>
-            <span class="pc-chip pc-chip--es">ES</span>
-          </button>` : ''}
-          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
-            <span>Buscar fuentes</span>
+          ${trailerBtnHtml}
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
+            <span>Subtítulos</span>
           </button>
           <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
             <span>Carpeta</span>
           </button>
-          ${details.trailerYoutubeId ? `
-          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
-            <span>Tráiler</span>
-          </a>` : ''}
-          ${item.status === 'completed' ? `
-          <button class="btn" data-media-action="open-subtitles" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descargar subtítulos">
-            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-copy"></use></svg>
-            <span>Subtítulos</span>
-          </button>` : ''}
-          <button class="btn btn-tone-danger" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}">
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <div class="media-actions-dropdown">
+            <button type="button" class="btn" onclick="event.stopPropagation(); this.parentElement.classList.toggle('is-open');" title="Gestionar fuentes, reemplazo o mejora de calidad">
+              <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+              <span>Fuentes y versión ▾</span>
+            </button>
+            <div class="media-actions-menu">
+              <button class="btn media-actions-menu-item" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+                <span>Buscar fuentes</span>
+              </button>
+              <button class="btn media-actions-menu-item" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+                <span>Cambiar versión</span>
+                <span class="pc-chip pc-chip--es" style="margin-left: auto;">ES</span>
+              </button>
+              <button class="btn media-actions-menu-item" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}">
+                <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-refresh"></use></svg>
+                <span>Buscar Upgrade</span>
+              </button>
+            </div>
+          </div>
+          <button class="btn media-actions-trash-btn" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}" title="Eliminar de la biblioteca" aria-label="Eliminar película">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
-            <span>Eliminar</span>
+          </button>
+        ` : `
+          <button class="btn btn-primary media-act-primary" data-media-action="single-autograb" data-media-id="${safeIdData}" data-title="${safeTitleData}" title="Ejecutar AutoGrabber de precisión ahora">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
+            <span>Auto-Grab Ahora</span>
+          </button>
+          ${trailerBtnHtml}
+          <span class="media-actions-divider" aria-hidden="true"></span>
+          <button class="btn btn-tone-info" data-media-action="open-releases" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Buscar lanzamientos manualmente en Kad y trackers">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
+            <span>Buscar fuentes</span>
+          </button>
+          ${item.status === 'downloading' ? `
+          <button class="btn btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-is-movie="1" title="Descartar la versión actual y elegir otra">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg>
+            <span>Cambiar versión</span>
+          </button>` : ''}
+          <button class="btn" data-media-action="open-folder" data-media-id="${safeIdData}" data-path="${safeFilePathData}" data-title="${safeTitleData}" title="Abrir carpeta de destino en el servidor">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
+            <span>Carpeta</span>
+          </button>
+          <button class="btn media-actions-trash-btn" data-media-action="delete-media" data-close-detail="1" data-media-id="${safeIdData}" title="Eliminar de la biblioteca" aria-label="Eliminar película">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
           </button>
         `;
       }
@@ -1487,6 +1528,12 @@ async function openMediaDetail(mediaId) {
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg>
             <span>Auto-Grab Serie</span>
           </button>
+          ${details.trailerYoutubeId ? `
+          <a class="btn" style="text-decoration: none;" href="https://www.youtube.com/watch?v=${encodeURIComponent(details.trailerYoutubeId)}" target="_blank" rel="noopener" title="Ver tráiler en español">
+            <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg>
+            <span>Tráiler</span>
+          </a>` : ''}
+          <span class="media-actions-divider" aria-hidden="true"></span>
           <button class="btn btn-tone-info" onclick="closeModal('modal-media-detail'); openReleasesModal('${item.id}', '${safeTitleAttr}', false)" title="Buscar lanzamientos de la serie">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-search"></use></svg>
             <span>Buscar fuentes</span>
@@ -1495,9 +1542,8 @@ async function openMediaDetail(mediaId) {
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg>
             <span>Carpeta</span>
           </button>
-          <button class="btn btn-tone-danger" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')">
+          <button class="btn media-actions-trash-btn" onclick="closeModal('modal-media-detail'); deleteMediaItem('${item.id}')" title="Eliminar serie" aria-label="Eliminar serie">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-trash"></use></svg>
-            <span>Eliminar serie</span>
           </button>
         `;
       }
@@ -1981,11 +2027,12 @@ function renderCurrentSeriesSeason() {
 
     return `
       <div class="episode-card ${cardStateClass}">
-        <div class="episode-thumb-wrap">
+        <div class="episode-thumb-wrap ${(ep.status === 'completed' && ep.filePath) ? 'is-playable' : ''}" ${(ep.status === 'completed' && ep.filePath) ? `data-media-action="play-episode" data-episode-id="${escapeHtml(ep.id)}" data-title="${escapeHtml(item.title)}" data-subtitle="${escapeHtml(epCode + (ep.title ? ' · ' + ep.title : ''))}" title="Reproducir ${epCode}"` : ''}>
           ${thumbUrl
-            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" loading="lazy" onerror="this.style.display='none'">`
+            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" width="160" height="90" loading="lazy" onerror="this.style.display='none'">`
             : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#475569; font-size:1.4rem;">📺</div>`
           }
+          ${(ep.status === 'completed' && ep.filePath) ? `<div class="episode-thumb-play-overlay"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>` : ''}
           <span class="episode-code-badge">${epCode}</span>
           ${runtimeBadge}
         </div>
@@ -2328,3 +2375,12 @@ async function triggerAutoSubtitles() {
   }
 }
 
+
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.media-actions-dropdown')) {
+    document.querySelectorAll('.media-actions-dropdown.is-open').forEach((el) => {
+      el.classList.remove('is-open');
+    });
+  }
+});

@@ -7,7 +7,7 @@
 **Reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con protocolo PC26, automatización multimedia nativa, centro de notificaciones e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
-[![Versión: v0.4.10](https://img.shields.io/badge/Versi%C3%B3n-v0.4.10-success.svg)](docs/CHANGELOG.md)
+[![Versión: v0.5.0](https://img.shields.io/badge/Versi%C3%B3n-v0.5.0-success.svg)](docs/CHANGELOG.md)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](README.md)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](docs/docker.md)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-1.80%2B-orange.svg)](Cargo.toml)

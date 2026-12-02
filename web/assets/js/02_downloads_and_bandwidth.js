@@ -1389,14 +1389,14 @@ function renderDownloadsTable() {
     }
 
     html += `
-      <tr data-id="${id}" class="clickable-row ${isSelected ? 'selected-row' : ''}" onclick="selectDownload('${id}')" oncontextmenu="handleRowContextMenu(event, '${id}')">
+      <tr data-id="${id}" class="clickable-row ${isSelected ? 'selected-row' : ''}" onclick="selectDownload('${id}')" ${isComplete ? `ondblclick="window.openPulseVideoPlayer && window.openPulseVideoPlayer({ source: 'download', id: '${id}', title: ${JSON.stringify(humanTitle)}, subtitle: ${JSON.stringify(displayName)} })"` : ''} oncontextmenu="handleRowContextMenu(event, '${id}')">
         <td class="dl-cell-select" style="text-align: center;" onclick="event.stopPropagation();">
           <input type="checkbox" class="row-checkbox" data-id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection('${id}', this.checked)">
         </td>
         <td class="dl-cell-name hover-tip-cell" data-tip-type="name" data-id="${id}" data-label="Archivo">
           <div class="dl-row-main-wrap">
             <div class="dl-poster-wrap">
-              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
+              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" width="36" height="54" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
               ${posterStatusIcon}
             </div>
             <div class="dl-row-copy">
@@ -1404,6 +1404,7 @@ function renderDownloadsTable() {
                 ${protocolIcon}
                 ${categoryBadge}
                 <div class="dl-row-title" style="font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${humanTitle}</div>
+                ${(isComplete && typeof window.isDirectUsageMode === 'function' && window.isDirectUsageMode()) ? `<button type="button" class="btn btn-sm btn-primary" onclick="event.stopPropagation(); window.openPulseVideoPlayer && window.openPulseVideoPlayer({ source: 'download', id: '${id}', title: ${JSON.stringify(humanTitle)}, subtitle: ${JSON.stringify(displayName)} })" title="Reproducir vídeo">▶ Reproducir</button>` : ''}
                 <button type="button" class="btn btn-sm dl-row-menu-btn" onclick="event.stopPropagation(); handleRowContextMenu(event, '${id}')" aria-label="Acciones de descarga" title="Más acciones">⋮</button>
               </div>
               ${matchedMedia ? `<div class="dl-row-subtitle">${displayName}</div>` : ''}

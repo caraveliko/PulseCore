@@ -594,6 +594,19 @@ pub fn init_schema(conn: &Connection) -> Result<(), CoreError> {
         CREATE INDEX IF NOT EXISTS idx_subtitle_blacklist_key
             ON subtitle_blacklist(media_key);
 
+        CREATE TABLE IF NOT EXISTS media_playback_state (
+            source_kind TEXT NOT NULL,
+            item_id TEXT NOT NULL,
+            position_seconds REAL NOT NULL DEFAULT 0,
+            duration_seconds REAL NOT NULL DEFAULT 0,
+            audio_track_index INTEGER,
+            subtitle_track_id TEXT,
+            subtitle_offset_ms INTEGER NOT NULL DEFAULT 0,
+            completed INTEGER NOT NULL DEFAULT 0,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (source_kind, item_id)
+        );
+
         DROP TABLE IF EXISTS dht_torrent_catalog;
         DROP TABLE IF EXISTS dht_torrent_files;
         DROP TABLE IF EXISTS hybrid_bridges;

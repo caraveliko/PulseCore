@@ -836,6 +836,7 @@ async function loadPreferences() {
     if (s.mediaServerProfile) setVal('pref-media-server-profile', s.mediaServerProfile);
     setChk('pref-generate-nfo-artwork', s.generateNfoAndArtwork !== false);
     setVal('pref-jellyfin-url', s.jellyfinUrl || '');
+    setVal('pref-jellyfin-url-integration', s.jellyfinUrl || '');
     setVal('pref-jellyfin-apikey', s.jellyfinApiKey || '');
     setVal('pref-kodi-url', s.kodiUrl || '');
     setChk('pref-auto-grabber-enabled', s.autoGrabberEnabled !== false);
@@ -845,6 +846,37 @@ async function loadPreferences() {
     setChk('pref-cleaner-enabled', s.cleanerEnabled !== false);
     setChk('pref-subtitles-auto', s.subtitlesAutoDownload !== false);
     if (s.subtitlesLanguage) setVal('pref-subtitles-language', s.subtitlesLanguage);
+    if (s.playerAccelMode) setVal('pref-player-accel-mode', s.playerAccelMode);
+    if (s.playerMaxQuality) setVal('pref-player-max-quality', s.playerMaxQuality);
+    if (s.playerDefaultAspect) setVal('pref-player-default-aspect', s.playerDefaultAspect);
+    if (s.playerSubtitleSize) setVal('pref-player-subtitle-size', s.playerSubtitleSize);
+    setChk('pref-player-resume-enabled', s.playerResumeEnabled !== false);
+    setChk('pref-player-autoplay-next', s.playerAutoPlayNext !== false);
+    const hwBadge = document.getElementById('player-hw-status-badge');
+    if (hwBadge) {
+      const accels = Array.isArray(s.playerAvailableHwAccels) ? s.playerAvailableHwAccels : [];
+      hwBadge.textContent = accels.length > 0 ? `HW: ${accels.join(', ')}` : 'Solo Software / Direct Play';
+    }
+    const ffBadge = document.getElementById('player-ffmpeg-status-badge');
+    const ffBtn = document.getElementById('btn-install-ffmpeg');
+    const ffDesc = document.getElementById('player-ffmpeg-desc');
+    const hasFfmpeg = Boolean(s.playerFfmpegAvailable);
+    if (ffBadge) {
+      ffBadge.textContent = hasFfmpeg ? '✓ ffmpeg disponible' : '⚠ ffmpeg no detectado';
+      ffBadge.style.color = hasFfmpeg ? '#4ade80' : '#fbbf24';
+    }
+    if (ffDesc && s.playerFfmpegPath) {
+      ffDesc.textContent = `Binario detectado en: ${s.playerFfmpegPath}`;
+    }
+    if (ffBtn) {
+      ffBtn.style.display = hasFfmpeg ? 'none' : 'inline-flex';
+      if (!hasFfmpeg && s.playerFfmpegInstallHint?.autoInstallSupported) {
+        ffBtn.textContent = 'Instalar ffmpeg (1 clic)';
+      } else if (!hasFfmpeg) {
+        ffBtn.textContent = 'Copiar comando de instalación';
+      }
+    }
+    window.__playerFfmpegHint = s.playerFfmpegInstallHint || null;
     selectUsageMode(s.usageMode || 'mediaserver', false);
     selectPlayerProfile(s.mediaServerProfile || 'jellyfin', false);
 
@@ -877,6 +909,7 @@ async function loadPreferences() {
 
     // Integración & API
     setVal('pref-jellyfin-url', s.jellyfinUrl || '');
+    setVal('pref-jellyfin-url-integration', s.jellyfinUrl || '');
     setVal('pref-nickname', s.nickname || 'eMuleRust');
 
     // Protocolo MCP & Agentes IA
@@ -1034,6 +1067,29 @@ function selectUsageMode(mode, applyPresets = false) {
 }
 window.selectUsageMode = selectUsageMode;
 
+async function installPlayerFfmpeg() {
+  const btn = document.getElementById('btn-install-ffmpeg');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await client.call('system.installFfmpeg', {});
+    if (res && res.ok) {
+      showToast('✅ ffmpeg instalado y listo: ' + (res.path || ''));
+      if (typeof loadPreferences === 'function') await loadPreferences();
+      return;
+    }
+    const cmd = res?.hint?.command || window.__playerFfmpegHint?.command || 'sudo apt update && sudo apt install -y ffmpeg';
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(cmd).catch(() => {});
+    }
+    showToast(`📋 Ejecuta en tu terminal: ${cmd}`);
+  } catch (err) {
+    showToast('❌ Error comprobando ffmpeg: ' + (err.message || err));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.installPlayerFfmpeg = installPlayerFfmpeg;
+
 async function savePreferences() {
   const btn = document.getElementById('btn-save-preferences');
   const badge = document.getElementById('pref-saved-badge');
@@ -1149,6 +1205,18 @@ async function savePreferences() {
     if (subAuto !== null) payload.subtitlesAutoDownload = subAuto;
     const subLang = getStr('pref-subtitles-language');
     if (subLang) payload.subtitlesLanguage = subLang;
+    const playerAccel = getStr('pref-player-accel-mode');
+    if (playerAccel) payload.playerAccelMode = playerAccel;
+    const playerMaxQ = getStr('pref-player-max-quality');
+    if (playerMaxQ) payload.playerMaxQuality = playerMaxQ;
+    const playerAspect = getStr('pref-player-default-aspect');
+    if (playerAspect) payload.playerDefaultAspect = playerAspect;
+    const playerSubSz = getStr('pref-player-subtitle-size');
+    if (playerSubSz) payload.playerSubtitleSize = playerSubSz;
+    const playerResume = getBool('pref-player-resume-enabled');
+    if (playerResume !== null) payload.playerResumeEnabled = playerResume;
+    const playerNext = getBool('pref-player-autoplay-next');
+    if (playerNext !== null) payload.playerAutoPlayNext = playerNext;
 
     // Seguridad & Privacidad
     const obfEn = getBool('pref-obf-enabled');

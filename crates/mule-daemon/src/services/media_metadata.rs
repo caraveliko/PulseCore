@@ -1259,11 +1259,23 @@ impl MediaMetadataService {
             return cached;
         }
 
-        let details = if item.media_type == "tv" {
+        let mut details = if item.media_type == "tv" {
             self.fetch_show_extended_details(item).await
         } else {
             self.fetch_movie_extended_details(item).await
         };
+
+        if let Some(es_trailer) = crate::services::spanish_trailer::resolve_spanish_youtube_trailer(
+            &self.client,
+            item.media_type == "tv",
+            details.tmdb_id,
+            &item.title,
+            item.year,
+        )
+        .await
+        {
+            details.trailer_youtube_id = Some(es_trailer);
+        }
 
         {
             let mut cache = self.details_cache.write().await;

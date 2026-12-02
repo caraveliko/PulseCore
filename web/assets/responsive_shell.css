@@ -274,7 +274,18 @@ html:not([data-usage-mode="direct"]) .direct-mode-only {
 .sidebar-disk-expanded {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
+}
+
+.sidebar-disk-vol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-disk-vol--nas {
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .sidebar-disk-head {
@@ -332,16 +343,24 @@ html:not([data-usage-mode="direct"]) .direct-mode-only {
 
 .sidebar-disk-rail {
   display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sidebar-disk-ring-item {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .sidebar-disk-ring-svg {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   transform: rotate(-90deg);
 }
 
@@ -377,10 +396,10 @@ html:not([data-usage-mode="direct"]) .direct-mode-only {
 }
 
 body.sidebar-collapsed:not(.sidebar-expanded-overlay) .sidebar-disk-widget {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 50%;
+  width: auto;
+  height: auto;
+  padding: 2px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -396,10 +415,10 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .sidebar-disk-rail {
 
 @media (max-width: 1120px) and (min-width: 769px) {
   body:not(.sidebar-expanded-overlay) .sidebar-disk-widget {
-    width: 42px;
-    height: 42px;
-    padding: 0;
-    border-radius: 50%;
+    width: auto;
+    height: auto;
+    padding: 2px;
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -605,6 +624,99 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .app-sidebar .sidebar-foot
   flex-shrink: 0;
   z-index: 40;
   overflow: visible;
+  transition: height 0.22s ease, min-height 0.22s ease;
+}
+
+.app-topbar.topbar-compact {
+  height: 44px;
+  min-height: 44px;
+}
+
+.app-topbar.topbar-compact .topbar-accent-bar {
+  height: 18px;
+}
+
+.app-topbar.topbar-compact .topbar-view-title {
+  font-size: 0.96rem;
+}
+
+.app-topbar.topbar-compact .topbar-view-sub {
+  display: none;
+}
+
+.app-topbar.topbar-compact .topbar-add-main,
+.app-topbar.topbar-compact .topbar-add-caret {
+  height: 30px;
+}
+
+.app-topbar.topbar-compact .header-icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
+/* Botón flotante «Subir arriba» con anillo SVG de progreso */
+.scroll-top-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--glass-elevated);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  color: var(--text);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 65;
+  opacity: 0;
+  transform: translateY(10px) scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease;
+}
+
+.scroll-top-fab.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.scroll-top-fab:hover {
+  color: var(--primary);
+  transform: translateY(-2px) scale(1.04);
+}
+
+.scroll-top-ring {
+  position: absolute;
+  inset: 0;
+  width: 42px;
+  height: 42px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.scroll-top-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 2;
+}
+
+.scroll-top-ring-fg {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.scroll-top-arrow {
+  position: relative;
+  z-index: 1;
 }
 
 .topbar-left {
@@ -627,25 +739,65 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .app-sidebar .sidebar-foot
 }
 
 .topbar-view-meta {
+  --section-accent: var(--primary);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.topbar-view-meta.is-switching {
+  animation: topbarMetaEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes topbarMetaEnter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.topbar-accent-bar {
+  width: 3px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--section-accent);
+  box-shadow: 0 0 12px var(--section-accent);
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.topbar-view-copy {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .topbar-view-title {
   font-family: var(--font-display);
-  font-size: clamp(1.08rem, 1.35vw, 1.24rem);
+  font-size: clamp(1.12rem, 1.4vw, 1.28rem);
   font-weight: 700;
-  color: var(--text);
-  line-height: 1.15;
+  letter-spacing: -0.015em;
+  background: linear-gradient(180deg, #ffffff 15%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.12;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .topbar-view-sub {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1100,21 +1252,25 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .app-sidebar .sidebar-foot
 
 #media-filter-bar-wrap > div:first-child {
   min-width: 0;
+  flex-shrink: 0;
   flex-wrap: nowrap !important;
 }
 
 .media-toolbar-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
-  flex-shrink: 0;
+  flex: 1 1 160px;
+  min-width: 0;
 }
 
 .media-search-wrap {
   position: relative;
-  width: clamp(160px, 20vw, 240px);
-  min-width: 150px;
+  flex: 1 1 140px;
+  max-width: 260px;
+  min-width: 110px;
 }
 
 .media-search-wrap svg {
@@ -1134,7 +1290,23 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .app-sidebar .sidebar-foot
   border-radius: 10px !important;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 960px) and (min-width: 769px) {
+  #media-filter-bar-wrap {
+    gap: 8px !important;
+  }
+
+  #media-type-filters .filter-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  #media-status-trigger {
+    padding: 0 9px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 768px) {
   #media-filter-bar-wrap {
     flex-wrap: wrap !important;
   }
@@ -1142,12 +1314,7 @@ body.sidebar-collapsed:not(.sidebar-expanded-overlay) .app-sidebar .sidebar-foot
   .media-toolbar-right {
     width: 100%;
     margin-left: 0;
-  }
-
-  .media-search-wrap {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
+    flex: 1 1 100%;
   }
 }
 
@@ -1291,49 +1458,141 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 
 .telemetry-sheet {
   position: fixed;
-  top: calc(var(--topbar-height) + 8px);
-  right: 14px;
-  width: min(440px, calc(100vw - 28px));
-  max-height: calc(100dvh - var(--topbar-height) - 24px);
+  bottom: 14px;
+  left: calc(var(--rail-width) + 12px);
+  top: auto;
+  right: auto;
+  width: min(420px, calc(100vw - var(--rail-width) - 26px));
+  max-height: calc(100dvh - 28px);
   background: var(--glass-elevated);
-  backdrop-filter: blur(24px) saturate(145%);
-  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
   border: 1px solid var(--border-specular);
   border-radius: 16px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-  z-index: 75;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  z-index: 95;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   opacity: 0;
-  transform: translateY(-8px) scale(0.98);
+  transform: translateX(-10px) translateY(8px) scale(0.97);
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.sidebar-collapsed:not(.sidebar-expanded-overlay) .telemetry-sheet {
+  left: calc(var(--rail-collapsed-width) + 12px);
+  width: min(420px, calc(100vw - var(--rail-collapsed-width) - 26px));
+}
+
+@media (max-width: 1120px) and (min-width: 769px) {
+  body:not(.sidebar-expanded-overlay) .telemetry-sheet {
+    left: calc(var(--rail-collapsed-width) + 12px);
+    width: min(420px, calc(100vw - var(--rail-collapsed-width) - 26px));
+  }
 }
 
 .telemetry-sheet.active {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateX(0) translateY(0) scale(1);
   pointer-events: auto;
 }
 
 .telemetry-sheet-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 12px;
+  padding: 14px 16px 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.telemetry-head-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.telemetry-head-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.telemetry-head-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.telemetry-head-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.telemetry-head-dot {
+  opacity: 0.45;
+}
+
+.telemetry-close-btn {
+  border-radius: 8px !important;
+  flex-shrink: 0;
+}
+
+.telemetry-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.telemetry-view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  gap: 2px;
+}
+
+.telemetry-view-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.telemetry-view-btn.active {
+  background: rgba(var(--primary-rgb), 0.18);
+  color: #ffffff;
+}
+
+.telemetry-sheet[data-telemetry-view="storage"] [data-telemetry-group="network"],
+.telemetry-sheet[data-telemetry-view="network"] [data-telemetry-group="storage"] {
+  display: none !important;
 }
 
 .telemetry-sheet-body {
-  padding: 14px 16px;
+  padding: 14px 16px 16px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-/* Reutilizamos el footer.bottom-statusbar dentro del sheet sin romper selectores */
+/* Reutilizamos el footer.bottom-statusbar dentro del sheet como HUD limpio */
 .telemetry-sheet .bottom-statusbar {
   position: static !important;
   height: auto !important;
@@ -1345,7 +1604,7 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   box-shadow: none !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 10px !important;
+  gap: 14px !important;
   overflow: visible !important;
 }
 
@@ -1361,15 +1620,66 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   width: 100% !important;
 }
 
-.telemetry-sheet .sb-cell {
-  width: 100% !important;
-  padding: 10px 12px !important;
-  border-radius: 10px !important;
-  background: var(--card-sub) !important;
-  border: 1px solid var(--border-subtle) !important;
-  justify-content: space-between !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
+.telemetry-traffic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  cursor: pointer;
+}
+
+.telemetry-traffic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: background 0.16s ease;
+}
+
+.telemetry-traffic-card:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.telemetry-traffic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.telemetry-traffic-card.is-down .telemetry-traffic-head svg {
+  color: #38bdf8;
+}
+
+.telemetry-traffic-card.is-up .telemetry-traffic-head svg {
+  color: #34d399;
+}
+
+.telemetry-traffic-val {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.telemetry-traffic-card.is-down .telemetry-traffic-val {
+  color: #38bdf8;
+}
+
+.telemetry-traffic-card.is-up .telemetry-traffic-val {
+  color: #34d399;
+}
+
+.telemetry-sparkline {
+  width: 100%;
+  height: 18px;
+  margin-top: 2px;
+  opacity: 0.85;
 }
 
 .telemetry-turtle-card {
@@ -1377,10 +1687,8 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--card-sub);
-  border: 1px solid var(--border-subtle);
+  padding: 2px 2px 12px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .telemetry-turtle-copy {
@@ -1391,14 +1699,117 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 }
 
 .telemetry-turtle-title {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--text);
 }
 
 .telemetry-turtle-sub {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--text-muted);
+}
+
+.telemetry-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.telemetry-p2p-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.telemetry-p2p-row:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.telemetry-p2p-item {
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+.telemetry-p2p-dot-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.telemetry-p2p-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.telemetry-meters-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.telemetry-meter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.telemetry-nas-row {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.telemetry-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.telemetry-meter-lbl {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.telemetry-meter-val,
+.telemetry-nas-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.telemetry-meter-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.telemetry-meter-track .sb-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease, background-color 0.25s ease;
 }
 
 /* ==========================================================================
@@ -2245,13 +2656,18 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
     overflow-y: auto !important;
   }
 
+  .scroll-top-fab {
+    right: 14px;
+    bottom: calc(var(--mobile-nav-height) + 14px);
+  }
+
   /* Telemetry sheet como bottom-sheet en móvil */
-  .telemetry-sheet {
+  body .telemetry-sheet {
     top: auto;
-    left: 0;
-    right: 0;
+    left: 0 !important;
+    right: 0 !important;
     bottom: 0;
-    width: 100%;
+    width: 100% !important;
     max-height: 82dvh;
     border-radius: 20px 20px 0 0;
     padding-bottom: var(--safe-bottom);
@@ -2451,6 +2867,8 @@ html:not([data-ui-mode="advanced"]) #tab-downloads .dl-hash-muted {
 :root[data-atmosphere="daylight"] h2,
 :root[data-atmosphere="daylight"] h3 {
   color: var(--text) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--text);
 }
 
 :root[data-atmosphere="daylight"] .sidebar-nav-btn:hover {

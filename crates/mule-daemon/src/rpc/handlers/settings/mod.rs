@@ -106,6 +106,12 @@ const KNOWN_SETTINGS_KEYS: &[&str] = &[
     "webuiPassword",
     "legalDisclaimerAccepted",
     "usageMode",
+    "playerAccelMode",
+    "playerMaxQuality",
+    "playerResumeEnabled",
+    "playerDefaultAspect",
+    "playerSubtitleSize",
+    "playerAutoPlayNext",
 ];
 
 pub async fn handle_settings_set_retention_days(
@@ -182,6 +188,60 @@ pub(crate) fn are_paths_on_same_device(
     {
         let _ = (path_a, path_b);
         None
+    }
+}
+
+/// Instala `ffmpeg` automáticamente en Windows mediante `winget` o devuelve el comando
+/// recomendado para el gestor de paquetes en Linux/macOS.
+pub async fn handle_system_install_ffmpeg(
+    _state: &AppState,
+    _params: Option<Value>,
+) -> Result<Value, JsonRpcError> {
+    use crate::rpc::streaming::ffmpeg_locator::{
+        invalidate_ffmpeg_cache, recommended_ffmpeg_install_info, resolve_media_binary,
+    };
+
+    if let Some(existing) = resolve_media_binary("ffmpeg").await {
+        return Ok(json!({
+            "ok": true,
+            "alreadyInstalled": true,
+            "path": existing.to_string_lossy(),
+        }));
+    }
+
+    #[cfg(windows)]
+    {
+        let status = tokio::process::Command::new("winget")
+            .args([
+                "install",
+                "-e",
+                "--id",
+                "Gyan.FFmpeg",
+                "--accept-source-agreements",
+                "--accept-package-agreements",
+            ])
+            .status()
+            .await
+            .map_err(|e| JsonRpcError::business(format!("No se pudo ejecutar winget: {e}")))?;
+
+        invalidate_ffmpeg_cache().await;
+        let path = resolve_media_binary("ffmpeg").await;
+        return Ok(json!({
+            "ok": status.success() && path.is_some(),
+            "alreadyInstalled": false,
+            "path": path.map(|p| p.to_string_lossy().into_owned()),
+            "hint": recommended_ffmpeg_install_info(),
+        }));
+    }
+
+    #[cfg(not(windows))]
+    {
+        invalidate_ffmpeg_cache().await;
+        Ok(json!({
+            "ok": false,
+            "manualRequired": true,
+            "hint": recommended_ffmpeg_install_info(),
+        }))
     }
 }
 

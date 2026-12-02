@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/assets/theme.css?v=22">
   <link rel="stylesheet" href="/assets/responsive_shell.css?v=1">
   <link rel="stylesheet" href="/assets/pulse-icons.css?v=1">
+  <link rel="stylesheet" href="/assets/video_player.css?v=1">
 </head>
 <body>
   <!-- Escena atmosférica fija detrás de las superficies translúcidas -->
@@ -134,32 +135,56 @@
       </nav>
 
       <div class="sidebar-footer">
-        <!-- Indicador de almacenamiento en barra lateral (barra fina expandida / anillo SVG en rail) -->
-        <button type="button" class="sidebar-disk-widget" id="sidebar-disk-widget" onclick="toggleTelemetrySheet()" title="Espacio en disco (clic para ver detalles)">
+        <!-- Indicador de almacenamiento en barra lateral (Local + Filmoteca/NAS si es volumen separado) -->
+        <button type="button" class="sidebar-disk-widget" id="sidebar-disk-widget" onclick="toggleTelemetrySheet(undefined, 'storage')" title="Espacio en disco (clic para ver detalles)">
           <div class="sidebar-disk-expanded">
-            <div class="sidebar-disk-head">
-              <span class="sidebar-disk-label" id="sidebar-disk-label">Disco</span>
-              <span class="sidebar-disk-free tabular-nums" id="sidebar-disk-free">-- libre</span>
+            <div class="sidebar-disk-vol">
+              <div class="sidebar-disk-head">
+                <span class="sidebar-disk-label" id="sidebar-disk-label">Disco</span>
+                <span class="sidebar-disk-free tabular-nums" id="sidebar-disk-free">-- libre</span>
+              </div>
+              <div class="sidebar-disk-track">
+                <div class="sidebar-disk-fill" id="sidebar-disk-fill" style="width: 0%;"></div>
+              </div>
+              <div class="sidebar-disk-meta tabular-nums">
+                <span id="sidebar-disk-used">-- usados</span>
+                <span id="sidebar-disk-pct">0%</span>
+              </div>
             </div>
-            <div class="sidebar-disk-track">
-              <div class="sidebar-disk-fill" id="sidebar-disk-fill" style="width: 0%;"></div>
-            </div>
-            <div class="sidebar-disk-meta tabular-nums">
-              <span id="sidebar-disk-used">-- usados</span>
-              <span id="sidebar-disk-pct">0%</span>
+            <div class="sidebar-disk-vol sidebar-disk-vol--nas" id="sidebar-disk-nas-wrap" style="display: none;">
+              <div class="sidebar-disk-head">
+                <span class="sidebar-disk-label" id="sidebar-disk-nas-label">Filmoteca</span>
+                <span class="sidebar-disk-free tabular-nums" id="sidebar-disk-nas-free">-- libre</span>
+              </div>
+              <div class="sidebar-disk-track">
+                <div class="sidebar-disk-fill" id="sidebar-disk-nas-fill" style="width: 0%;"></div>
+              </div>
+              <div class="sidebar-disk-meta tabular-nums">
+                <span id="sidebar-disk-nas-used">-- usados</span>
+                <span id="sidebar-disk-nas-pct">0%</span>
+              </div>
             </div>
           </div>
           <div class="sidebar-disk-rail" aria-hidden="true">
-            <svg viewBox="0 0 36 36" class="sidebar-disk-ring-svg">
-              <circle class="sidebar-disk-ring-bg" cx="18" cy="18" r="15"></circle>
-              <circle class="sidebar-disk-ring-fg" id="sidebar-disk-ring-fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
-            </svg>
-            <span class="sidebar-disk-ring-text tabular-nums" id="sidebar-disk-ring-text">--</span>
+            <div class="sidebar-disk-ring-item">
+              <svg viewBox="0 0 36 36" class="sidebar-disk-ring-svg">
+                <circle class="sidebar-disk-ring-bg" cx="18" cy="18" r="15"></circle>
+                <circle class="sidebar-disk-ring-fg" id="sidebar-disk-ring-fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+              </svg>
+              <span class="sidebar-disk-ring-text tabular-nums" id="sidebar-disk-ring-text">--</span>
+            </div>
+            <div class="sidebar-disk-ring-item" id="sidebar-disk-nas-rail-wrap" style="display: none;">
+              <svg viewBox="0 0 36 36" class="sidebar-disk-ring-svg">
+                <circle class="sidebar-disk-ring-bg" cx="18" cy="18" r="15"></circle>
+                <circle class="sidebar-disk-ring-fg" id="sidebar-disk-nas-ring-fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+              </svg>
+              <span class="sidebar-disk-ring-text tabular-nums" id="sidebar-disk-nas-ring-text">--</span>
+            </div>
           </div>
         </button>
 
-        <!-- Píldora única de estado y velocidad (abre panel de telemetría) -->
-        <button type="button" class="smart-status-pill" id="smart-status-pill" onclick="toggleTelemetrySheet()" title="Estado del servidor, redes P2P y discos">
+        <!-- Píldora única de estado y velocidad (abre panel de telemetría de red) -->
+        <button type="button" class="smart-status-pill" id="smart-status-pill" onclick="toggleTelemetrySheet(undefined, 'network')" title="Estado de red P2P y tráfico">
           <span class="smart-status-head">
             <span id="smart-status-dot" class="smart-status-dot"></span>
             <span id="smart-status-text" class="smart-status-text">Conectando...</span>
@@ -201,9 +226,12 @@
           <div class="topbar-mobile-brand">
             <img src="/assets/pulse-core-mark.svg?v=2" alt="Pulse Core">
           </div>
-          <div class="topbar-view-meta">
-            <div id="topbar-view-title" class="topbar-view-title">Filmoteca</div>
-            <div id="topbar-view-sub" class="topbar-view-sub">Películas, series y cartelera personal</div>
+          <div class="topbar-view-meta" id="topbar-view-meta">
+            <span class="topbar-accent-bar" aria-hidden="true"></span>
+            <div class="topbar-view-copy">
+              <div id="topbar-view-title" class="topbar-view-title">Filmoteca</div>
+              <div id="topbar-view-sub" class="topbar-view-sub">Películas, series y cartelera personal</div>
+            </div>
           </div>
         </div>
 
@@ -1337,28 +1365,36 @@
         </div>
         <div class="usage-mode-grid">
           <button type="button" class="usage-mode-card" id="usage-card-direct" onclick="selectUsageMode('direct', true)">
-            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-downloads"></use></svg></span>
+            <span class="usage-mode-icon is-direct" aria-hidden="true">
+              <svg class="usage-mode-svg" width="38" height="38"><use href="/assets/section-emblems.svg?v=1#mode-direct"></use></svg>
+            </span>
             <div>
               <div class="usage-mode-title">Descarga Directa</div>
               <div class="usage-mode-sub">P2P clásico: baja archivos tal cual a tu carpeta, sin Mediateca ni .nfo.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card" id="usage-card-kodi" onclick="selectUsageMode('kodi', true)">
-            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-shares"></use></svg></span>
+            <span class="usage-mode-icon is-kodi" aria-hidden="true">
+              <svg class="usage-mode-svg" width="38" height="38"><use href="/assets/section-emblems.svg?v=1#mode-kodi"></use></svg>
+            </span>
             <div>
               <div class="usage-mode-title">Kodi / Local / DLNA</div>
               <div class="usage-mode-sub">Carpetas limpias, .nfo + carátulas opcionales y subtítulos para Kodi, VLC, mpv o MiniDLNA.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card active" id="usage-card-mediaserver" onclick="selectUsageMode('mediaserver', true)">
-            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-cinema"></use></svg></span>
+            <span class="usage-mode-icon is-jellyfin" aria-hidden="true">
+              <svg class="usage-mode-svg" width="38" height="38"><use href="/assets/section-emblems.svg?v=1#mode-jellyfin"></use></svg>
+            </span>
             <div>
               <div class="usage-mode-title">Servidor Jellyfin</div>
               <div class="usage-mode-sub">Experiencia tipo Netflix 100 % libre: etiquetas TMDB, Auto-Grabber y recorte en streaming.</div>
             </div>
           </button>
           <button type="button" class="usage-mode-card" id="usage-card-server247" onclick="selectUsageMode('server247', true)">
-            <span class="usage-mode-icon"><svg class="pc-ico pc-ico--md" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-network"></use></svg></span>
+            <span class="usage-mode-icon is-server247" aria-hidden="true">
+              <svg class="usage-mode-svg" width="38" height="38"><use href="/assets/section-emblems.svg?v=1#mode-server247"></use></svg>
+            </span>
             <div>
               <div class="usage-mode-title">Servidor 24/7 / NAS + Arr</div>
               <div class="usage-mode-sub">Panel completo: protección NFS, autoactualización, *Arr, MCP y cuotas.</div>
@@ -1838,7 +1874,7 @@
                   <div class="opt-row-title">Notificación automática a tu reproductor libre (opcional)</div>
                   <div class="opt-row-desc">Envía una señal de escaneo al terminar una descarga organizada. Pulse Core apuesta por software 100 % libre y gratuito: <a href="https://jellyfin.org" target="_blank" rel="noopener noreferrer">Jellyfin</a> y <a href="https://kodi.tv" target="_blank" rel="noopener noreferrer">Kodi</a>.</div>
                   <div id="player-fields-jellyfin" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 6px;">
-                    <input type="text" class="form-control" id="pref-jellyfin-url" placeholder="Jellyfin URL (http://127.0.0.1:8096)">
+                    <input type="text" class="form-control" id="pref-jellyfin-url" placeholder="Jellyfin URL (http://127.0.0.1:8096)" oninput="const p=document.getElementById('pref-jellyfin-url-integration');if(p)p.value=this.value;">
                     <input type="password" class="form-control" id="pref-jellyfin-apikey" autocomplete="off" placeholder="Jellyfin API Key">
                   </div>
                   <div id="player-fields-kodi" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 6px;">
@@ -2099,6 +2135,103 @@
           <div id="opt-integration" class="opt-subpanel" style="display: none;">
             <div class="opt-card">
               <div class="opt-card-header">
+                <h4 class="opt-card-title"><span>🎬</span> <span>Reproductor de Vídeo Nativo (Hardware / Software)</span></h4>
+                <span class="badge" id="player-hw-status-badge" style="font-size: 0.72rem;">Detectando…</span>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Motor de transcodificación externo (ffmpeg)</div>
+                  <div class="opt-row-desc" id="player-ffmpeg-desc">Necesario únicamente para formatos no nativos (.mkv, .avi, HEVC, AC3/DTS).</div>
+                </div>
+                <div class="opt-row-ctrl" style="gap: 8px;">
+                  <span class="badge" id="player-ffmpeg-status-badge" style="font-size: 0.74rem;">Comprobando…</span>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-install-ffmpeg" onclick="installPlayerFfmpeg()" style="display: none;">Instalar ffmpeg</button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Motor de transcodificación (Hardware / Software)</div>
+                  <div class="opt-row-desc">El modo automático usa reproducción directa (0 % CPU) o copia de flujo cuando es posible.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <select class="form-control opt-select" id="pref-player-accel-mode">
+                    <option value="auto">Automático (Direct Play + CPU acotado)</option>
+                    <option value="software">Software (x264 · máx. compatibilidad)</option>
+                    <option value="vaapi">Hardware VA-API (Intel / AMD Linux)</option>
+                    <option value="nvenc">Hardware NVENC (NVIDIA)</option>
+                    <option value="qsv">Hardware QuickSync (Intel QSV)</option>
+                    <option value="v4l2m2m">Hardware V4L2 M2M (Raspberry Pi / ARM)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Calidad máxima al transcodificar</div>
+                  <div class="opt-row-desc">Limita la resolución si la red local o el dispositivo son modestos.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <select class="form-control opt-select" id="pref-player-max-quality">
+                    <option value="original">Original (sin escalado)</option>
+                    <option value="1080p">1080p Full HD</option>
+                    <option value="720p">720p HD (ahorro CPU/datos)</option>
+                    <option value="480p">480p SD (mínimo consumo)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Ajuste de pantalla predeterminado</div>
+                  <div class="opt-row-desc">Encuadre inicial del vídeo en el reproductor.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <select class="form-control opt-select" id="pref-player-default-aspect">
+                    <option value="contain">Ajustar (bandas negras si aplica)</option>
+                    <option value="cover">Rellenar pantalla (recorte sutil)</option>
+                    <option value="fill">Estirar a pantalla completa</option>
+                  </select>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Tamaño de subtítulos</div>
+                  <div class="opt-row-desc">Escala tipográfica de las pistas WebVTT / SRT.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <select class="form-control opt-select" id="pref-player-subtitle-size">
+                    <option value="small">Pequeño</option>
+                    <option value="medium">Normal</option>
+                    <option value="large">Grande</option>
+                  </select>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Guardar progreso automáticamente (Resume)</div>
+                  <div class="opt-row-desc">Recuerda el minuto exacto, pista de audio y desfase de subtítulos por vídeo.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <label class="switch">
+                    <input type="checkbox" id="pref-player-resume-enabled" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
+                  <div class="opt-row-title">Botón de siguiente episodio automático</div>
+                  <div class="opt-row-desc">Ofrece saltar al siguiente episodio disponible en los últimos segundos.</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <label class="switch">
+                    <input type="checkbox" id="pref-player-autoplay-next" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="opt-card">
+              <div class="opt-card-header">
                 <h4 class="opt-card-title"><span>🍿</span> <span>Reproductor Multimedia e Identidad</span></h4>
               </div>
               <div class="opt-row">
@@ -2107,7 +2240,7 @@
                   <div class="opt-row-desc">Avisa a tu servidor Jellyfin cuando termina una película o episodio nuevo.</div>
                 </div>
                 <div class="opt-row-ctrl" style="min-width: 240px; flex: 0 1 320px;">
-                  <input type="text" class="form-control" id="pref-jellyfin-url" placeholder="http://127.0.0.1:8096" style="width: 100%;">
+                  <input type="text" class="form-control" id="pref-jellyfin-url-integration" placeholder="http://127.0.0.1:8096" style="width: 100%;" oninput="const p=document.getElementById('pref-jellyfin-url');if(p)p.value=this.value;">
                 </div>
               </div>
               <div class="opt-row">
@@ -2580,121 +2713,155 @@
       </div>
     </section>
   </main>
+
+  <!-- Botón flotante «Subir arriba» con anillo SVG de progreso de scroll -->
+  <button type="button" id="btn-scroll-top" class="scroll-top-fab" onclick="scrollContentToTop()" aria-label="Subir arriba del todo" title="Subir arriba">
+    <svg class="scroll-top-ring" viewBox="0 0 42 42" aria-hidden="true">
+      <circle class="scroll-top-ring-bg" cx="21" cy="21" r="18"></circle>
+      <circle class="scroll-top-ring-fg" id="scroll-top-ring-fg" cx="21" cy="21" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+    </svg>
+    <svg class="scroll-top-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+  </button>
     </div>
   </div>
 
   <!-- PANEL DE TELEMETRÍA Y ESTADO BAJO DEMANDA -->
   <div id="telemetry-sheet-backdrop" class="sheet-backdrop" onclick="toggleTelemetrySheet(false)"></div>
-  <aside id="telemetry-sheet" class="telemetry-sheet" aria-label="Estado del servidor y telemetría">
+  <aside id="telemetry-sheet" class="telemetry-sheet" data-telemetry-view="network" aria-label="Estado del servidor y telemetría">
     <div class="telemetry-sheet-head">
-      <div style="font-weight: 700; font-size: 0.92rem; color: var(--text);">Estado del sistema y redes</div>
-      <button type="button" class="btn btn-sm" onclick="toggleTelemetrySheet(false)" aria-label="Cerrar panel de estado">✕</button>
-    </div>
-    <div class="telemetry-sheet-body">
-      <div class="telemetry-turtle-card">
-        <div class="telemetry-turtle-copy">
-          <div class="telemetry-turtle-title">Modo Tortuga</div>
-          <div class="telemetry-turtle-sub">Limita temporalmente la velocidad (500 kB/s ↓ · 100 kB/s ↑)</div>
+      <div class="telemetry-head-meta">
+        <div class="telemetry-head-title-row">
+          <div id="ws-indicator" class="indicator online"></div>
+          <span class="telemetry-head-title" id="telemetry-sheet-title">Red y Tráfico P2P</span>
         </div>
-        <div style="position: relative; display: inline-flex;" id="turtle-container">
-          <button type="button" class="btn btn-sm" id="btn-turtle-mode" aria-label="Modo Tortuga" title="Modo Tortuga: Limita temporalmente el ancho de banda a 500 kB/s bajada y 100 kB/s subida" style="width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px;">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5C3 8.8 6.8 5 11.5 5c3.6 0 6.7 2.2 7.9 5.5"/><path d="M17 12c.9-.7 2-.9 3-.4 1.2.6 1.9 1.8 1.7 3.1-.2 1.2-1.2 2-2.4 2H4a2 2 0 0 1-2-2c0-.6.3-1.2.8-1.6L3 13.5z"/><path d="M7 17.5v2"/><path d="M14 17.5v2"/><path d="M7.5 9.5a5.5 5.5 0 0 1 6 4"/><circle cx="19.5" cy="13.5" r="0.5" fill="currentColor" stroke="none"/></svg>
-          </button>
-          <div id="turtle-tooltip" class="turtle-hover-card" style="display: none;">
-            <span id="turtle-tt-badge">Inactivo</span>
-            <span id="turtle-tt-desc"></span>
+        <div class="telemetry-head-sub hover-tip-cell" id="host-status-pill" data-tip-type="host" title="Servidor Local: Clic para detalles">
+          <span id="host-name-label">Servidor</span>
+          <span class="telemetry-head-dot">·</span>
+          <span id="host-addr-label" class="tabular-nums">127.0.0.1</span>
+          <span class="telemetry-head-dot">·</span>
+          <span id="statusbar-version-label" class="tabular-nums">v—</span>
+          <span id="ws-label" style="display: none;">Conectado</span>
+        </div>
+      </div>
+      <div class="telemetry-head-actions">
+        <div class="telemetry-view-switch" role="tablist" aria-label="Sección de telemetría">
+          <button type="button" class="telemetry-view-btn active" id="btn-telemetry-view-network" onclick="setTelemetrySheetView('network')">Red</button>
+          <button type="button" class="telemetry-view-btn" id="btn-telemetry-view-storage" onclick="setTelemetrySheetView('storage')">Discos</button>
+        </div>
+        <button type="button" class="btn btn-sm telemetry-close-btn" onclick="toggleTelemetrySheet(false)" aria-label="Cerrar panel de estado">✕</button>
+      </div>
+    </div>
+
+    <div class="telemetry-sheet-body">
+      <footer class="bottom-statusbar">
+        <!-- Tráfico global en vivo (Bajada / Subida en 2 bloques) -->
+        <div class="bottom-statusbar-section" data-telemetry-group="network">
+          <div class="telemetry-traffic-grid hover-tip-cell" id="statusbar-speed-pill" data-tip-type="header-speed" onclick="openBandwidthModal()" title="Clic para abrir gráfica detallada de ancho de banda">
+            <div class="telemetry-traffic-card is-down">
+              <div class="telemetry-traffic-head">
+                <span class="telemetry-traffic-lbl">Bajada</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+              </div>
+              <div class="speed-val speed-down telemetry-traffic-val tabular-nums" id="global-down">0.0 kB/s</div>
+              <svg class="sparkline-svg telemetry-sparkline" viewBox="0 0 40 14" preserveAspectRatio="none">
+                <polyline id="sparkline-down-poly" fill="none" stroke="#38bdf8" stroke-width="1.5" points="0,12 8,12 16,12 24,12 32,12 40,12" />
+              </svg>
+            </div>
+            <div class="telemetry-traffic-card is-up">
+              <div class="telemetry-traffic-head">
+                <span class="telemetry-traffic-lbl">Subida</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </div>
+              <div class="speed-val speed-up telemetry-traffic-val tabular-nums" id="global-up">0.0 kB/s</div>
+              <svg class="sparkline-svg telemetry-sparkline" viewBox="0 0 40 14" preserveAspectRatio="none">
+                <polyline id="sparkline-up-poly" fill="none" stroke="#34d399" stroke-width="1.5" points="0,12 8,12 16,12 24,12 32,12 40,12" />
+              </svg>
+            </div>
           </div>
         </div>
-      </div>
 
-  <!-- BARRA DE ESTADO INFERIOR PROFESIONAL (ALOJADA EN PANEL DE TELEMETRÍA) -->
-  <footer class="bottom-statusbar">
-    <!-- Izquierda: Host e Identidad de Red P2P -->
-    <div class="bottom-statusbar-section">
-      <!-- Host Servidor -->
-      <div class="bottom-item sb-cell hover-tip-cell" id="host-status-pill" data-tip-type="host" title="Servidor Local: Clic para detalles">
-        <div id="ws-indicator" class="indicator online"></div>
-        <span id="host-name-label" style="font-weight: 600; color: #f1f5f9;">Servidor</span>
-        <span id="host-addr-label" class="sb-val" style="color: #cbd5e1;">127.0.0.1</span>
-        <span id="statusbar-version-label" style="color: var(--text-dim); font-family: var(--font-mono); font-size: 10.5px;">v—</span>
-        <span id="ws-label" style="display: none;">Conectado</span>
-      </div>
-
-      <!-- Redes P2P Dual (eD2K + Kad) -->
-      <div class="bottom-item sb-cell hover-tip-cell" data-tip-type="header-network" onclick="switchNetworkView('servers')" style="cursor: pointer;" title="Estado de redes eD2k, Kad y BitTorrent · Clic para abrir Red P2P">
-        <span id="p2p-net-dot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #64748b; flex-shrink: 0;"></span>
-        <span id="ed2k-status" style="font-weight: 500;"><span class="sb-lbl">eD2k</span> <span style="color: #fbbf24;">Conectando...</span></span>
-        <span class="bottom-sep">·</span>
-        <span id="kad-status" style="font-weight: 500;"><span class="sb-lbl">Kad</span> <span class="sb-val">0 nodos</span></span>
-        <span id="bt-status" style="display: none;">DHT Activo</span>
-        <span id="nat-pill" style="display: none;">Firewall: OK</span>
-      </div>
-    </div>
-
-    <!-- Centro: Ancho de Banda y Transferencias Globales -->
-    <div class="bottom-statusbar-section">
-      <div class="bottom-item sb-cell sb-cell-center hover-tip-cell" id="statusbar-speed-pill" data-tip-type="header-speed" onclick="openBandwidthModal()" title="Velocidades globales de bajada y subida: Clic para abrir gráfica detallada y telemetría" style="gap: 10px;">
-        <!-- Down -->
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <span style="color: #38bdf8; display: inline-flex; align-items: center;">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-          </span>
-          <span class="speed-val speed-down sb-val" id="global-down" style="color: #38bdf8;">0.0 kB/s</span>
-          <svg class="sparkline-svg" viewBox="0 0 40 14" style="width: 28px; height: 11px;">
-            <polyline id="sparkline-down-poly" fill="none" stroke="#38bdf8" stroke-width="1.5" points="0,12 8,12 16,12 24,12 32,12 40,12" />
-          </svg>
+        <!-- Modo Tortuga integrado -->
+        <div class="telemetry-turtle-card" data-telemetry-group="network">
+          <div class="telemetry-turtle-copy">
+            <div class="telemetry-turtle-title">Modo Tortuga</div>
+            <div class="telemetry-turtle-sub">Limita temporalmente (500 kB/s ↓ · 100 kB/s ↑)</div>
+          </div>
+          <div style="position: relative; display: inline-flex;" id="turtle-container">
+            <button type="button" class="btn btn-sm" id="btn-turtle-mode" aria-label="Modo Tortuga" title="Modo Tortuga: Limita temporalmente el ancho de banda a 500 kB/s bajada y 100 kB/s subida" style="width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.5C3 8.8 6.8 5 11.5 5c3.6 0 6.7 2.2 7.9 5.5"/><path d="M17 12c.9-.7 2-.9 3-.4 1.2.6 1.9 1.8 1.7 3.1-.2 1.2-1.2 2-2.4 2H4a2 2 0 0 1-2-2c0-.6.3-1.2.8-1.6L3 13.5z"/><path d="M7 17.5v2"/><path d="M14 17.5v2"/><path d="M7.5 9.5a5.5 5.5 0 0 1 6 4"/><circle cx="19.5" cy="13.5" r="0.5" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <div id="turtle-tooltip" class="turtle-hover-card" style="display: none;">
+              <span id="turtle-tt-badge">Inactivo</span>
+              <span id="turtle-tt-desc"></span>
+            </div>
+          </div>
         </div>
 
-        <span class="bottom-sep" style="opacity: 0.4;">/</span>
-
-        <!-- Up -->
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <span style="color: #34d399; display: inline-flex; align-items: center;">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          </span>
-          <span class="speed-val speed-up sb-val" id="global-up" style="color: #34d399;">0.0 kB/s</span>
-          <svg class="sparkline-svg" viewBox="0 0 40 14" style="width: 28px; height: 11px;">
-            <polyline id="sparkline-up-poly" fill="none" stroke="#34d399" stroke-width="1.5" points="0,12 8,12 16,12 24,12 32,12 40,12" />
-          </svg>
+        <!-- Redes P2P -->
+        <div class="bottom-statusbar-section" data-telemetry-group="network">
+          <div class="telemetry-section-label">Redes P2P</div>
+          <div class="telemetry-p2p-row hover-tip-cell" data-tip-type="header-network" onclick="switchNetworkView('servers')" title="Clic para abrir Red P2P">
+            <div class="telemetry-p2p-item">
+              <span class="telemetry-p2p-dot-wrap">
+                <span id="p2p-net-dot" class="telemetry-p2p-dot"></span>
+                <span id="ed2k-status"><span class="sb-lbl">eD2k</span> <span style="color: #fbbf24;">Conectando...</span></span>
+              </span>
+            </div>
+            <div class="telemetry-p2p-item">
+              <span id="kad-status"><span class="sb-lbl">Kad</span> <span class="sb-val">0 nodos</span></span>
+            </div>
+            <span id="bt-status" style="display: none;">DHT Activo</span>
+            <span id="nat-pill" style="display: none;">Firewall: OK</span>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Derecha: Telemetría de Hardware y Almacenamiento -->
-    <div class="bottom-statusbar-section">
-      <!-- Hardware y Almacenamiento Primario -->
-      <div class="bottom-item sb-cell hover-tip-cell" id="header-rpi-metrics" data-tip-type="host" title="Telemetría del Servidor: CPU, RAM y almacenamiento principal" style="gap: 10px;">
-        <span class="sb-metric-pair">
-          <span class="sb-lbl">CPU</span>
-          <span class="sb-meter"><span id="rpi-cpu-bar" class="sb-meter-fill"></span></span>
-          <span class="sb-val" id="rpi-cpu-val">--%</span>
-        </span>
-        <span class="sb-metric-pair">
-          <span class="sb-lbl">RAM</span>
-          <span class="sb-meter"><span id="rpi-ram-bar" class="sb-meter-fill"></span></span>
-          <span class="sb-val" id="rpi-ram-val">-- GB</span>
-        </span>
-        <span class="sb-metric-pair">
-          <span class="sb-lbl" id="primary-disk-label">Local</span>
-          <span class="sb-meter"><span id="rpi-disk-bar" class="sb-meter-fill"></span></span>
-          <span class="sb-val" id="rpi-disk-val">-- libre</span>
-        </span>
-      </div>
+        <!-- Recursos del sistema y almacenamiento -->
+        <div class="bottom-statusbar-section" data-telemetry-group="storage">
+          <div class="telemetry-section-label">Hardware y Almacenamiento</div>
+          <div class="telemetry-meters-list hover-tip-cell" id="header-rpi-metrics" data-tip-type="host" title="Telemetría del Servidor: CPU, RAM y almacenamiento principal">
+            <div class="telemetry-meter-row">
+              <div class="telemetry-meter-head">
+                <span class="telemetry-meter-lbl">CPU</span>
+                <span class="sb-val telemetry-meter-val tabular-nums" id="rpi-cpu-val">--%</span>
+              </div>
+              <div class="telemetry-meter-track"><span id="rpi-cpu-bar" class="sb-meter-fill"></span></div>
+            </div>
+            <div class="telemetry-meter-row">
+              <div class="telemetry-meter-head">
+                <span class="telemetry-meter-lbl">RAM</span>
+                <span class="sb-val telemetry-meter-val tabular-nums" id="rpi-ram-val">-- GB</span>
+              </div>
+              <div class="telemetry-meter-track"><span id="rpi-ram-bar" class="sb-meter-fill"></span></div>
+            </div>
+            <div class="telemetry-meter-row">
+              <div class="telemetry-meter-head">
+                <span class="telemetry-meter-lbl" id="primary-disk-label">Local</span>
+                <span class="sb-val telemetry-meter-val tabular-nums" id="rpi-disk-val">-- libre</span>
+              </div>
+              <div class="telemetry-meter-track"><span id="rpi-disk-bar" class="sb-meter-fill"></span></div>
+            </div>
+          </div>
 
-      <div id="storage-pill-ssd" style="display: none;"><span id="storage-val-ssd">--</span></div>
+          <div id="storage-pill-ssd" style="display: none;"><span id="storage-val-ssd">--</span></div>
+          <span class="bottom-sep" id="nas-status-sep" style="display: none;"></span>
 
-      <span class="bottom-sep" id="nas-status-sep" style="display: none;"></span>
-
-      <!-- Segundo Volumen de Almacenamiento (solo visible si es distinto al primario o es montaje en red) -->
-      <div class="bottom-item sb-cell sb-cell-last hover-tip-cell" id="sidebar-nas-box" data-tip-type="header-storage" style="display: none;" title="Almacenamiento multimedia: Clic para detalles">
-        <span class="sb-lbl" id="sidebar-storage-label">Almacenamiento</span>
-        <span class="sb-meter"><span id="sidebar-nas-bar" class="sb-meter-fill"></span></span>
-        <span class="sb-val" id="sidebar-nas-pct" style="color: #f59e0b;">--%</span>
-        <span class="sb-val" id="sidebar-nas-free" style="color: #cbd5e1;">-- GB</span>
-        <span id="sidebar-nas-total" style="display: none;">-- TB</span>
-      </div>
-    </div>
-  </footer>
+          <!-- Segundo Volumen de Almacenamiento (NAS / Mediateca) -->
+          <div class="telemetry-meter-row telemetry-nas-row hover-tip-cell" id="sidebar-nas-box" data-tip-type="header-storage" style="display: none;" title="Almacenamiento multimedia: Clic para detalles">
+            <div class="telemetry-meter-head">
+              <span class="telemetry-meter-lbl" id="sidebar-storage-label">NAS</span>
+              <div class="telemetry-nas-values tabular-nums">
+                <span class="sb-val" id="sidebar-nas-pct" style="color: #f59e0b;">--%</span>
+                <span class="telemetry-head-dot">·</span>
+                <span class="sb-val" id="sidebar-nas-free">-- GB</span>
+                <span id="sidebar-nas-total" style="display: none;">-- TB</span>
+              </div>
+            </div>
+            <div class="telemetry-meter-track"><span id="sidebar-nas-bar" class="sb-meter-fill"></span></div>
+          </div>
+        </div>
+      </footer>
     </div>
   </aside>
 
@@ -3152,7 +3319,7 @@
 
       <div style="overflow-y: auto; flex: 1; padding: 12px; font-size: 0.84rem; line-height: 1.55; color: #cbd5e1; background: rgba(15, 23, 42, 0.6); border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 12px;">
         <p style="margin: 0;">
-          <strong>Pulse Core</strong> es un proyecto de software libre de carácter técnico y educativo que implementa un cliente para protocolos estándar de comunicación entre pares (<em>peer-to-peer</em>: eD2K, Kademlia y BitTorrent), junto con herramientas locales de organización y gestión de archivos.
+          <strong>Pulse Core</strong> es un proyecto de software libre de carácter técnico y educativo que implementa un cliente para protocolos estándar de comunicación entre pares (<em>peer-to-peer</em>: eD2K, Kademlia y BitTorrent), junto con herramientas de organización, gestión y reproducción local de archivos.
         </p>
 
         <div style="background: rgba(30, 41, 59, 0.5); border-left: 3px solid #3b82f6; padding: 8px 12px; border-radius: 0 4px 4px 0;">
@@ -3571,6 +3738,7 @@
       <div class="context-menu-title" id="context-menu-title">Acciones de descarga</div>
       <button type="button" class="btn btn-sm context-menu-close" onclick="closeRowContextMenu()" aria-label="Cerrar menú"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-close"></use></svg></button>
     </div>
+    <div class="context-item context-item--accent" id="ctx-item-play-video" data-action="play-video" style="color: #34d399; font-weight: 600;"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg><span>Reproducir</span></div>
     <div class="context-item context-item--accent" data-action="replace-castilian" title="Descartar esta descarga y buscar otra versión en español de España"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-swap"></use></svg><span>Otra versión</span><span class="pc-chip pc-chip--es" style="margin-left: auto;">ES</span></div>
     <div class="context-item" data-action="force-start" style="color: #38bdf8; font-weight: 600;"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-bolt"></use></svg><span>Forzar inicio inmediato</span></div>
     <div class="context-item" data-action="open-folder"><svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-folder"></use></svg><span>Abrir carpeta de destino</span></div>
@@ -4042,6 +4210,118 @@
     </div>
   </div>
 
+  <!-- REPRODUCTOR DE VÍDEO CINEMATOGRÁFICO NATIVO -->
+  <div class="pc-player-overlay" id="pc-player-overlay" role="dialog" aria-modal="true" aria-label="Reproductor de vídeo" data-sub-size="medium">
+    <video class="pc-player-video" id="pc-player-video" playsinline preload="metadata" data-aspect="contain"></video>
+
+    <button type="button" class="pc-player-unlock-pill" id="pc-player-unlock-pill" title="Doble toque o mantener pulsado para desbloquear">
+      🔒 Pantalla bloqueada · Doble toque para desbloquear
+    </button>
+
+    <div class="pc-player-top">
+      <div class="pc-player-meta">
+        <div class="pc-player-title" id="pc-player-title">Reproductor</div>
+        <div class="pc-player-subtitle-row">
+          <span class="pc-player-subtitle" id="pc-player-subtitle"></span>
+          <span class="pc-player-mode-pill" id="pc-player-mode-pill">Reproducción directa</span>
+        </div>
+      </div>
+      <div class="pc-player-top-actions">
+        <button type="button" class="pc-player-btn" id="pc-player-lock-btn" title="Bloquear controles táctiles" aria-label="Bloquear pantalla">🔒</button>
+        <button type="button" class="pc-player-close-btn" id="pc-player-close-btn" title="Cerrar reproductor (Esc)" aria-label="Cerrar reproductor">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="pc-player-center-hud">
+      <div class="pc-player-spinner" id="pc-player-spinner"></div>
+      <div class="pc-player-osd" id="pc-player-osd"></div>
+      <div class="pc-player-error-box" id="pc-player-error-box" style="display: none;">
+        <div class="pc-player-error-title" id="pc-player-error-title">Este formato requiere ffmpeg en el servidor</div>
+        <div class="pc-player-error-desc" id="pc-player-error-desc">El navegador no soporta este contenedor o códec de forma nativa y ffmpeg no está instalado todavía.</div>
+        <button type="button" class="btn btn-primary btn-sm" id="pc-player-goto-ffmpeg-btn" onclick="window.closePulseVideoPlayer(); if (typeof navigateShell === 'function') navigateShell('settings'); if (typeof switchOptTab === 'function') switchOptTab('integration');">Configurar / Instalar ffmpeg</button>
+      </div>
+    </div>
+
+    <button type="button" class="pc-player-next-ep-btn" id="pc-player-next-ep-btn" style="display: none;">
+      <span id="pc-player-next-ep-label">Siguiente episodio</span> ⏭
+    </button>
+
+    <!-- Panel flotante de opciones avanzadas (móvil y escritorio: audio, sync subtítulos, velocidad, aspecto) -->
+    <div class="pc-player-settings-popover" id="pc-player-settings-popover" style="display: none;">
+      <div class="pc-player-pop-row" id="pc-player-pop-audio-row" style="display: none;">
+        <span>🔊 Pista de audio</span>
+        <select class="pc-player-select" id="pc-player-audio-select" aria-label="Pista de audio"></select>
+      </div>
+      <div class="pc-player-pop-row">
+        <span>💬 Subtítulos</span>
+        <select class="pc-player-select" id="pc-player-sub-select" aria-label="Pista de subtítulos">
+          <option value="off">Desactivados</option>
+        </select>
+      </div>
+      <div class="pc-player-pop-row" id="pc-player-sub-sync-row">
+        <span>⏱ Sincronización</span>
+        <div class="pc-player-sync-controls">
+          <button type="button" class="pc-player-btn pc-player-btn--xs" id="pc-player-sub-minus">-0.5s</button>
+          <span class="pc-player-sync-val" id="pc-player-sub-offset-val">0.0s</span>
+          <button type="button" class="pc-player-btn pc-player-btn--xs" id="pc-player-sub-plus">+0.5s</button>
+          <button type="button" class="pc-player-btn pc-player-btn--xs" id="pc-player-sub-reset" title="Restablecer desfase">↺</button>
+        </div>
+      </div>
+      <div class="pc-player-pop-row">
+        <span>⚡ Velocidad</span>
+        <select class="pc-player-select" id="pc-player-speed-select" aria-label="Velocidad de reproducción">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2.0x</option>
+        </select>
+      </div>
+      <div class="pc-player-pop-row">
+        <span>📐 Pantalla</span>
+        <select class="pc-player-select" id="pc-player-aspect-select" aria-label="Ajuste de pantalla">
+          <option value="contain">Ajustar</option>
+          <option value="cover">Rellenar</option>
+          <option value="fill">Estirar</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pc-player-bottom">
+      <div class="pc-player-progress-wrap" id="pc-player-progress-wrap" aria-label="Barra de progreso">
+        <div class="pc-player-time-preview" id="pc-player-time-preview">00:00</div>
+        <div class="pc-player-progress-track">
+          <div class="pc-player-progress-buffer" id="pc-player-progress-buffer"></div>
+          <div class="pc-player-progress-fill" id="pc-player-progress-fill"></div>
+          <div class="pc-player-progress-thumb" id="pc-player-progress-thumb"></div>
+        </div>
+      </div>
+
+      <div class="pc-player-controls-row">
+        <div class="pc-player-controls-group">
+          <button type="button" class="pc-player-btn pc-player-btn--primary" id="pc-player-play-btn" title="Reproducir / Pausar (Espacio)" aria-label="Reproducir o pausar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          </button>
+          <button type="button" class="pc-player-btn" id="pc-player-back10-btn" title="Retroceder 10 segundos (Flecha izquierda)">-10s</button>
+          <button type="button" class="pc-player-btn" id="pc-player-fwd10-btn" title="Avanzar 10 segundos (Flecha derecha)">+10s</button>
+          <span class="pc-player-time-display" id="pc-player-time-display">00:00 / --:--</span>
+        </div>
+
+        <div class="pc-player-controls-group">
+          <div class="pc-player-volume-wrap pc-player-desktop-only">
+            <button type="button" class="pc-player-btn" id="pc-player-mute-btn" title="Silenciar (M)" aria-label="Silenciar">🔊</button>
+            <input type="range" class="pc-player-volume-slider" id="pc-player-volume-slider" min="0" max="1" step="0.02" value="1" aria-label="Volumen">
+          </div>
+          <button type="button" class="pc-player-btn" id="pc-player-settings-btn" title="Audio, subtítulos, sincronización y pantalla" aria-label="Ajustes de reproducción">⚙ Ajustes</button>
+          <button type="button" class="pc-player-btn pc-player-desktop-only" id="pc-player-pip-btn" title="Mini-reproductor flotante (PiP)" aria-label="Picture in Picture">⧉</button>
+          <button type="button" class="pc-player-btn" id="pc-player-fs-btn" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="/assets/js/01_client_and_telemetry.js?v=2"></script>
   <script src="/assets/js/02_downloads_and_bandwidth.js?v=2"></script>
   <script src="/assets/js/03_inspector_servers_kad.js?v=3"></script>
@@ -4052,6 +4332,8 @@
   <script src="/assets/js/08_media_servarr_and_subtitles.js?v=3"></script>
   <script src="/assets/js/09_spotlight_and_mcp.js?v=3"></script>
   <script src="/assets/js/11_shell_and_ux.js?v=1"></script>
+  <script src="/assets/js/12_video_player_core.js?v=1"></script>
+  <script src="/assets/js/13_video_player_ui.js?v=1"></script>
   <script src="/assets/atmosphere.js?v=5"></script>
 </body>
 </html>

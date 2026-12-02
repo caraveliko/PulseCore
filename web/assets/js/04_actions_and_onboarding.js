@@ -577,6 +577,11 @@ window.handleRowContextMenu = (event, id) => {
   const cleanName = fixMojibake(snap.fileName || snap.file_name || 'Acciones de descarga').replace(/^⚡ \[Torrent\]\s*/i, '');
   const titleEl = document.getElementById('context-menu-title');
   if (titleEl) titleEl.textContent = cleanName;
+  const playItem = document.getElementById('ctx-item-play-video');
+  if (playItem) {
+    const isCompleted = (snap.status || '').toLowerCase() === 'completed';
+    playItem.style.display = isCompleted ? 'flex' : 'none';
+  }
 
   contextMenu.style.display = 'block';
 
@@ -630,6 +635,11 @@ document.querySelectorAll('#context-menu .context-item').forEach(item => {
     const displayName = fixMojibake(snap.fileName || 'Archivo');
 
     switch (action) {
+      case 'play-video':
+        if (typeof window.openPulseVideoPlayer === 'function') {
+          window.openPulseVideoPlayer({ source: 'download', id, title: displayName });
+        }
+        break;
       case 'replace-castilian':
         await window.replaceDownloadWithCastilianAlternative(id);
         break;

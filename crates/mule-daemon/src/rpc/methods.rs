@@ -44,6 +44,7 @@ pub async fn handle_request(
         "system.diskSpace" => handle_disk_space(state).await,
         "system.nasInfo" => handle_nas_info(state).await,
         "system.logs" => handle_logs(state, req.params).await,
+        "system.installFfmpeg" => handle_system_install_ffmpeg(state, req.params).await,
         "system.stop" | "system.shutdown" => handle_stop(state).await,
         "downloads.list" => handle_downloads_list(state).await,
         "downloads.get" => handle_downloads_get(state, req.params).await,

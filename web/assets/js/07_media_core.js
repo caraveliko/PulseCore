@@ -593,7 +593,7 @@ function renderCardQualityLogo(qualityProfile) {
       : `<svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>`;
 
     const posterHtml = item.posterPath
-      ? `<img class="media-poster-img movie-poster-img" src="${escapeHtml(item.posterPath)}" alt="${escapeHtml(item.title)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';">
+      ? `<img class="media-poster-img movie-poster-img" src="${escapeHtml(item.posterPath)}" alt="${escapeHtml(item.title)}" width="200" height="300" loading="lazy" onerror="this.onerror=null;this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';">
          <div class="media-poster-fallback" style="display: none;">${typeIcon}<br><strong style="margin-top:8px;color:#f1f5f9;">${escapeHtml(item.title)}</strong><small style="color:var(--text-muted);margin-top:4px;">${yearStr}</small></div>`
       : `<div class="media-poster-fallback">${typeIcon}<br><strong style="margin-top:8px;color:#f1f5f9;">${escapeHtml(item.title)}</strong><small style="color:var(--text-muted);margin-top:4px;">${yearStr}</small></div>`;
 
@@ -612,8 +612,10 @@ function renderCardQualityLogo(qualityProfile) {
       ? `<div class="media-flip-orig">${escapeHtml(item.originalTitle)}</div>`
       : '';
 
+    const flipDir = Math.random() < 0.5 ? 'left' : 'right';
+
     return `
-      <div class="media-card movie-card" id="media-card-${escapeHtml(item.id)}" data-media-action="open-detail" data-media-id="${escapeHtml(item.id)}" data-media-context="folder" data-path="${safeFilePathData}" data-title="${safeTitleData}" onmouseenter="prefetchFlipCardMeta('${escapeHtml(item.id)}')" title="Clic para ver ficha · Clic derecho para abrir carpeta">
+      <div class="media-card movie-card" id="media-card-${escapeHtml(item.id)}" data-flip-dir="${flipDir}" data-media-action="open-detail" data-media-id="${escapeHtml(item.id)}" data-media-context="folder" data-path="${safeFilePathData}" data-title="${safeTitleData}" onmouseenter="prefetchFlipCardMeta('${escapeHtml(item.id)}')" onmouseleave="this.dataset.flipDir = Math.random() < 0.5 ? 'left' : 'right'">
         <div class="media-poster-box movie-poster-box">
           <div class="media-flip-inner">
             <div class="media-flip-face media-flip-front">
@@ -669,6 +671,26 @@ document.addEventListener('click', (e) => {
       break;
     case 'open-detail':
       if (typeof openMediaDetail === 'function') openMediaDetail(d.mediaId);
+      break;
+    case 'play-movie':
+      if (typeof window.openPulseVideoPlayer === 'function') {
+        window.openPulseVideoPlayer({
+          source: 'movie',
+          id: d.mediaId,
+          title: d.title || '',
+          subtitle: d.subtitle || ''
+        });
+      }
+      break;
+    case 'play-episode':
+      if (typeof window.openPulseVideoPlayer === 'function') {
+        window.openPulseVideoPlayer({
+          source: 'episode',
+          id: d.episodeId,
+          title: d.title || '',
+          subtitle: d.subtitle || ''
+        });
+      }
       break;
     case 'open-releases':
       if (typeof openReleasesModal === 'function') openReleasesModal(d.mediaId, d.title || '', d.isMovie === '1');

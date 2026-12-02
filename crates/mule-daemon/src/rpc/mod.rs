@@ -7,6 +7,7 @@ pub mod events;
 pub mod handlers;
 pub mod methods;
 pub mod server;
+pub mod streaming;
 pub mod torznab;
 pub mod transmission;
 pub mod types;

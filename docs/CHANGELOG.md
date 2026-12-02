@@ -3,6 +3,22 @@
 Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-03
+
+Salto a versión menor (`0.5.0`) motivado por la incorporación del **reproductor de vídeo nativo integrado**, junto con el modo **Descarga Directa** y mejoras de experiencia de usuario en Filmoteca y WebUI.
+
+- **Reproductor de vídeo nativo y motor de *streaming* (`mule-daemon`, `mule-core`, `web`)**:
+  - Nuevos endpoints HTTP autenticados en `mule-daemon` (`/api/media/info/{source}/{id}`, `/api/media/stream/{source}/{id}`, `/api/media/subtitles/{source}/{id}/{track}`, `/api/media/progress/{source}/{id}`) con validación estricta anti-*path traversal* sobre carpetas autorizadas y cumplimiento de la política «Solo Vídeo».
+  - Soporte completo de cabeceras HTTP `Range` (`206 Partial Content` / `416 Range Not Satisfiable`) para reproducción directa instantánea y *seek* en `.mp4`, `.webm`, `.m4v` y `.mov`.
+  - Respaldo automático al vuelo mediante `ffmpeg` / `ffprobe` externo del sistema (sin empaquetar códecs propietarios) para `.mkv`, `.avi`, HEVC, AC3/DTS, con remuxado `-c:v copy` cuando el vídeo es H.264, selección multi-audio, limitación de resolución y terminación inmediata del proceso (`kill_on_drop` + guarda `Drop`) al cerrar o cambiar de minuto.
+  - Localizador multi-ruta de `ffmpeg` (`ffmpeg_locator.rs`), detección de aceleradores hardware (`auto`, `software`, `vaapi`, `nvenc`, `qsv`, `v4l2m2m`) y comando `system.installFfmpeg` para instalación asistida en Windows (`winget`) y Linux.
+  - Guardado automático del estado de reproducción en SQLite (`media_playback_state`: posición, audio, subtítulo y desfase), conversión `.srt` → WebVTT al vuelo y sincronización temporal (`±0.5 s`) sin recargar el flujo.
+  - Interfaz cinematográfica translúcida (`12_video_player_core.js`, `13_video_player_ui.js`, `video_player.css`) con *drag scrubbing*, `Media Session API`, gestos táctiles de brillo/volumen, modo bloqueo para smartphone, ajuste de pantalla/PiP, auto-reproducción del siguiente episodio y atajos de teclado.
+- **Tráileres en español y mejoras de Filmoteca / WebUI (`mule-daemon`, `web`)**:
+  - Nuevo resolvedor `services::spanish_trailer` (TMDB `es-ES` con respaldo en YouTube castellano) para películas y series.
+  - Barra de acciones jerarquizada en la ficha de Filmoteca (visionado, archivo y menú agrupado *Fuentes y versión*), carátulas con dirección de *flip* aleatoria (izquierda/derecha), barra de desplazamiento estilizada, corrección de contraste en enlaces (`a:not(.btn)`), eliminación de *tooltip* nativo e ID duplicado `pref-jellyfin-url`, y dimensiones explícitas en imágenes `loading="lazy"`.
+  - Modo **Descarga Directa** sin Filmoteca, actualización del aviso legal incluyendo «reproducción local» y refinamiento de puntos de entrada de reproducción.
+
 ## [0.4.10] - 2026-12-02
 
 - **Eliminación del motor híbrido y simplificación de `mule-torrent` (`mule-torrent`, `mule-core`, `mule-daemon`, `mule-mcp`, `web`)**:

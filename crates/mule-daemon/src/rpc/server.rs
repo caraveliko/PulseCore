@@ -43,6 +43,22 @@ pub fn create_router(state: AppState) -> Router {
         .route("/api", post(handle_http_rpc))
         .route("/api/auth/login", post(handle_webui_login))
         .route(
+            "/api/media/info/{source}/{id}",
+            get(crate::rpc::streaming::handle_media_info),
+        )
+        .route(
+            "/api/media/stream/{source}/{id}",
+            get(crate::rpc::streaming::handle_media_stream),
+        )
+        .route(
+            "/api/media/subtitles/{source}/{id}/{track}",
+            get(crate::rpc::streaming::handle_media_subtitles),
+        )
+        .route(
+            "/api/media/progress/{source}/{id}",
+            post(crate::rpc::streaming::handle_media_progress),
+        )
+        .route(
             "/api/system/upload-update",
             post(crate::rpc::handlers::updater_upload::handle_upload_update).layer(
                 axum::extract::DefaultBodyLimit::max(
@@ -361,32 +377,43 @@ async fn handle_webui_login(
     }
 }
 
+/// Comprueba la autorización HTTP mediante token Bearer, parámetro opcional `?token=`
+/// o acceso local desde loopback cuando procede (única fuente de verdad para HTTP RPC y streaming).
+pub(crate) fn is_http_request_authorized(
+    state: &AppState,
+    headers: &HeaderMap,
+    ext_ip: Option<&axum::Extension<ClientIp>>,
+    token_query: Option<&str>,
+) -> bool {
+    let client_ip = ext_ip
+        .map(|e| e.0 .0)
+        .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+    let expected = state.config.auth_token.as_str();
+    if expected.is_empty() {
+        return !(state.has_webui_password() && !is_loopback_ip(client_ip));
+    }
+    if let Some(auth_hdr) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    {
+        if let Some(bearer) = auth_hdr.strip_prefix("Bearer ") {
+            return bearer.trim() == expected;
+        }
+        return false;
+    }
+    if let Some(q_token) = token_query.map(str::trim).filter(|t| !t.is_empty()) {
+        return q_token == expected;
+    }
+    !(state.has_webui_password() && !is_loopback_ip(client_ip))
+}
+
 async fn handle_http_rpc(
     State(state): State<AppState>,
     headers: HeaderMap,
     ext_ip: Option<axum::Extension<ClientIp>>,
     Json(req): Json<JsonRpcRequest>,
 ) -> impl IntoResponse {
-    let client_ip = ext_ip
-        .map(|e| e.0 .0)
-        .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
-    // Verificación del token Bearer si se proporciona, o acceso LAN/Loopback ya validado por `control_plane_security_guard`.
-    let expected = state.config.auth_token.as_str();
-    let mut is_authenticated = if expected.is_empty() {
-        !(state.has_webui_password() && !is_loopback_ip(client_ip))
-    } else if let Some(auth_hdr) = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-    {
-        auth_hdr
-            .strip_prefix("Bearer ")
-            .map(|t| t.trim() == expected)
-            .unwrap_or(false)
-    } else {
-        // Sin contraseña de WebUI o desde loopback local se permite directamente;
-        // si hay contraseña y la petición viene de la red local se exige token Bearer.
-        !(state.has_webui_password() && !is_loopback_ip(client_ip))
-    };
+    let mut is_authenticated = is_http_request_authorized(&state, &headers, ext_ip.as_ref(), None);
     let resp = handle_request(&state, req, &mut is_authenticated).await;
     Json(resp)
 }

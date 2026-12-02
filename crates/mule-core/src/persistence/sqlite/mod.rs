@@ -1025,6 +1025,10 @@ impl Database {
         media::get_episodes_for_media(&self.conn, media_id)
     }
 
+    pub fn get_episode_by_id(&self, episode_id: &str) -> Result<Option<EpisodeItem>, CoreError> {
+        media::get_episode_by_id(&self.conn, episode_id)
+    }
+
     pub fn get_calendar_episodes(
         &self,
         start_date: Option<&str>,
@@ -1064,6 +1068,18 @@ impl Database {
         now_ms: i64,
     ) -> Result<usize, CoreError> {
         media::set_season_monitored(&self.conn, media_id, season_number, monitored, now_ms)
+    }
+
+    pub fn upsert_playback_state(&self, state: &media::PlaybackState) -> Result<(), CoreError> {
+        media::upsert_playback_state(&self.conn, state)
+    }
+
+    pub fn get_playback_state(
+        &self,
+        source_kind: &str,
+        item_id: &str,
+    ) -> Result<Option<media::PlaybackState>, CoreError> {
+        media::get_playback_state(&self.conn, source_kind, item_id)
     }
 
     pub fn set_only_season_monitored(
