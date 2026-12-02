@@ -31,6 +31,17 @@ const NO_CACHE_CONTROL: &str = "no-cache, no-store, must-revalidate";
 /// Política de caché para recursos gráficos y manifiesto estático en `/assets/`.
 const STATIC_ASSET_CACHE_CONTROL: &str = "public, max-age=86400, must-revalidate";
 
+/// Comparación en tiempo constante de secretos/tokens para evitar ataques de temporización.
+pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
+    let (ab, bb) = (a.as_bytes(), b.as_bytes());
+    ab.len() == bb.len()
+        && ab
+            .iter()
+            .zip(bb.iter())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
 /// Dirección IP del cliente propagada por el guardia de seguridad de plano de control.
 #[derive(Clone, Copy)]
 pub(crate) struct ClientIp(pub(crate) IpAddr);
@@ -397,12 +408,12 @@ pub(crate) fn is_http_request_authorized(
         .and_then(|v| v.to_str().ok())
     {
         if let Some(bearer) = auth_hdr.strip_prefix("Bearer ") {
-            return bearer.trim() == expected;
+            return constant_time_eq(bearer.trim(), expected);
         }
         return false;
     }
     if let Some(q_token) = token_query.map(str::trim).filter(|t| !t.is_empty()) {
-        return q_token == expected;
+        return constant_time_eq(q_token, expected);
     }
     !(state.has_webui_password() && !is_loopback_ip(client_ip))
 }
