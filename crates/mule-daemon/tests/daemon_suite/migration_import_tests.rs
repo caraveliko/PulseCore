@@ -202,7 +202,7 @@ fn test_identity_import_cryptkey_and_preferences() {
     let svc = mule_daemon::services::IdentityService::load_or_generate(data_dir.path());
     assert_eq!(svc.user_hash(), emule_userhash);
     use rsa::pkcs1::EncodeRsaPublicKey;
-    let src_pub = rsa::RsaPublicKey::from(&src_key).to_pkcs1_der().unwrap();
+    let src_pub = rsa::PublicKey::from(&src_key).to_pkcs1_der().unwrap();
     assert_eq!(svc.public_key_bytes(), src_pub.as_bytes());
 
     // Segunda importación sin reemplazo → rechazada (identidad existente).

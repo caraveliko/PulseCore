@@ -230,9 +230,9 @@ async fn test_inbound_secure_ident_verified_with_real_rsa() {
         .to_string();
 
     // Identidad de par RSA-384 real.
-    let peer_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 384).unwrap();
+    let peer_key = rsa::PrivateKey::new_unchecked(&mut getrandom::SysRng, 384).unwrap();
     use rsa::pkcs1::EncodeRsaPublicKey;
-    let peer_pubkey_der = rsa::RsaPublicKey::from(&peer_key)
+    let peer_pubkey_der = rsa::PublicKey::from(&peer_key)
         .to_pkcs1_der()
         .unwrap()
         .as_bytes()
@@ -708,8 +708,8 @@ async fn test_outbound_secure_ident_answers_peer_challenge() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let peer_addr = listener.local_addr().unwrap();
 
-    let peer_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 384).unwrap();
-    let peer_pub = rsa::RsaPublicKey::from(&peer_key);
+    let peer_key = rsa::PrivateKey::new_unchecked(&mut getrandom::SysRng, 384).unwrap();
+    let peer_pub = rsa::PublicKey::from(&peer_key);
     use rsa::pkcs1::EncodeRsaPublicKey;
     let peer_pub_der = peer_pub.to_pkcs1_der().unwrap().as_bytes().to_vec();
 
@@ -1211,9 +1211,9 @@ async fn test_inbound_sui_tier1_malformed_replay_and_wrong_challenge() {
     );
 
     // B. Real RSA-384 peer: valid pubkey → challenge issued.
-    let peer_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 384).unwrap();
+    let peer_key = rsa::PrivateKey::new_unchecked(&mut getrandom::SysRng, 384).unwrap();
     use rsa::pkcs1::EncodeRsaPublicKey;
-    let peer_pub_der = rsa::RsaPublicKey::from(&peer_key)
+    let peer_pub_der = rsa::PublicKey::from(&peer_key)
         .to_pkcs1_der()
         .unwrap()
         .as_bytes()
@@ -1930,9 +1930,9 @@ async fn test_inbound_sui_wrong_challenge_rejected() {
     }
 
     // Real RSA-384 key + pubkey → challenge.
-    let peer_key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 384).unwrap();
+    let peer_key = rsa::PrivateKey::new_unchecked(&mut getrandom::SysRng, 384).unwrap();
     use rsa::pkcs1::EncodeRsaPublicKey;
-    let peer_pub_der = rsa::RsaPublicKey::from(&peer_key)
+    let peer_pub_der = rsa::PublicKey::from(&peer_key)
         .to_pkcs1_der()
         .unwrap()
         .as_bytes()

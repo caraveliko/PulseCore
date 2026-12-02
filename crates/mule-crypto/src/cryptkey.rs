@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 use rsa::pkcs1::{DecodeRsaPrivateKey, EncodeRsaPrivateKey};
 use rsa::pkcs8::DecodePrivateKey;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 
 /// Nombre utilizado por eMule/aMule para el archivo de clave privada.
 pub const CRYPTKEY_FILENAME: &str = "cryptkey.dat";
@@ -26,7 +26,7 @@ pub const CRYPTKEY_FILENAME: &str = "cryptkey.dat";
 #[derive(Debug)]
 pub enum LegacyKeyLoad {
     /// Archivo de clave existente analizado correctamente.
-    Loaded(Box<RsaPrivateKey>),
+    Loaded(Box<PrivateKey>),
     /// No hay ningún archivo de clave presente.
     Missing,
     /// El archivo existe pero no pudo ser analizado; fue movido a cuarentena.
@@ -59,22 +59,22 @@ use crate::legacy_sui::EMULE_RSA_BITS;
 
 /// Decodifica un búfer de bytes de `cryptkey.dat` (PKCS#1 DER envuelto en Base64).
 /// Se ignora todo espacio en blanco ASCII dentro del archivo.
-pub fn parse_cryptkey_bytes(raw: &[u8]) -> Result<RsaPrivateKey, CryptkeyError> {
+pub fn parse_cryptkey_bytes(raw: &[u8]) -> Result<PrivateKey, CryptkeyError> {
     let compact: Vec<u8> = raw
         .iter()
         .copied()
         .filter(|b| !b.is_ascii_whitespace())
         .collect();
     let der = data_encoding::BASE64.decode(&compact)?;
-    let key = match RsaPrivateKey::from_pkcs1_der(&der) {
+    let key = match PrivateKey::from_pkcs1_der(&der) {
         Ok(k) => k,
-        Err(pkcs1_err) => match RsaPrivateKey::from_pkcs8_der(&der) {
+        Err(pkcs1_err) => match PrivateKey::from_pkcs8_der(&der) {
             Ok(k) => k,
             Err(_) => return Err(CryptkeyError::Pkcs1(pkcs1_err)),
         },
     };
     key.validate()?;
-    let bits = rsa::traits::PublicKeyParts::n(&key).bits();
+    let bits = rsa::traits::PublicKeyParts::n(&key).bit_width() as usize;
     if bits != EMULE_RSA_BITS {
         return Err(CryptkeyError::WrongKeySize(bits));
     }
@@ -83,7 +83,7 @@ pub fn parse_cryptkey_bytes(raw: &[u8]) -> Result<RsaPrivateKey, CryptkeyError> 
 
 /// Serializa una clave privada en el formato de archivo de eMule: `Base64(PKCS#1 DER)`,
 /// dividida en líneas de 64 columnas como la salida de `Base64Encoder` de CryptoPP.
-pub fn serialize_cryptkey_bytes(key: &RsaPrivateKey) -> Result<Vec<u8>, CryptkeyError> {
+pub fn serialize_cryptkey_bytes(key: &PrivateKey) -> Result<Vec<u8>, CryptkeyError> {
     let der = key.to_pkcs1_der()?;
     let b64 = data_encoding::BASE64.encode(der.as_bytes());
     let mut out = Vec::with_capacity(b64.len() + b64.len() / 64 + 2);
@@ -141,7 +141,7 @@ fn is_legacy_blob(raw: &[u8]) -> bool {
 }
 
 /// Escribe atómicamente `cryptkey.dat` en `data_dir`.
-pub fn save_cryptkey(data_dir: &Path, key: &RsaPrivateKey) -> Result<(), CryptkeyError> {
+pub fn save_cryptkey(data_dir: &Path, key: &PrivateKey) -> Result<(), CryptkeyError> {
     std::fs::create_dir_all(data_dir)?;
     let bytes = serialize_cryptkey_bytes(key)?;
     let target = data_dir.join(CRYPTKEY_FILENAME);
@@ -157,8 +157,8 @@ pub fn save_cryptkey(data_dir: &Path, key: &RsaPrivateKey) -> Result<(), Cryptke
 }
 
 /// Genera una clave RSA-384 nueva y la persiste atómicamente.
-pub fn generate_cryptkey(data_dir: &Path) -> Result<RsaPrivateKey, CryptkeyError> {
-    let key = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, EMULE_RSA_BITS)?;
+pub fn generate_cryptkey(data_dir: &Path) -> Result<PrivateKey, CryptkeyError> {
+    let key = PrivateKey::new_unchecked(&mut getrandom::SysRng, EMULE_RSA_BITS)?;
     save_cryptkey(data_dir, &key)?;
     Ok(key)
 }
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn cryptkey_wrong_size_key_rejected() {
         // Una clave RSA-512 no debe aceptarse como clave SUI de eMule.
-        let key = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 512).unwrap();
+        let key = PrivateKey::new_unchecked(&mut getrandom::SysRng, 512).unwrap();
         let bytes = serialize_cryptkey_bytes(&key).unwrap();
         let err = parse_cryptkey_bytes(&bytes).unwrap_err();
         assert!(matches!(err, CryptkeyError::WrongKeySize(512)));

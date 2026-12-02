@@ -103,7 +103,7 @@ pub struct IdentityImportReport {
 pub struct IdentityService {
     key_path: PathBuf,
     /// Clave privada RSA-384; `None` si la clave almacenada estaba corrupta (puesta en cuarentena).
-    legacy_key: Option<rsa::RsaPrivateKey>,
+    legacy_key: Option<rsa::PrivateKey>,
     /// Codificación DER PKCS#1 de la clave pública (forma en cable).
     public_key: Vec<u8>,
     pubkey_hash: String,
@@ -432,9 +432,9 @@ impl IdentityService {
 
 /// DER PKCS#1 (`SEQUENCE { n INTEGER, e INTEGER }`) — mismos bytes que CryptoPP
 /// `GetMaterial().Save()` usado para la clave pública de eMule en el cable.
-fn public_key_wire(key: &rsa::RsaPrivateKey) -> Vec<u8> {
+fn public_key_wire(key: &rsa::PrivateKey) -> Vec<u8> {
     use rsa::pkcs1::EncodeRsaPublicKey;
-    rsa::RsaPublicKey::from(key)
+    rsa::PublicKey::from(key)
         .to_pkcs1_der()
         .map(|d| d.as_bytes().to_vec())
         .unwrap_or_default()
