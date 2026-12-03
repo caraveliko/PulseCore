@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050810">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>PulseCore P2P - Cliente P2P y Filmoteca Inteligente</title>
+  <title>Videodrome P2P - Cliente P2P y Filmoteca Inteligente</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png?v=2">
   <link rel="apple-touch-icon" href="/assets/icon-192.png?v=2">
   <link rel="manifest" href="/manifest.webmanifest?v=2">
@@ -80,11 +80,11 @@
       <div class="sidebar-brand-row">
         <div class="brand-section">
           <div class="brand-mark-wrap">
-            <img src="/assets/pulse-core-mark.png?v=3" alt="Pulse Core" class="brand-mark-img">
+            <img src="/assets/pulse-core-mark.png?v=3" alt="Videodrome" class="brand-mark-img">
           </div>
           <div class="brand-wordmark">
             <div class="brand-name-line">
-              <span class="brand-name-pulse">Pulse</span><span class="brand-name-core">Core</span>
+              <span class="brand-name-pulse">Video</span><span class="brand-name-core">drome</span>
             </div>
             <div class="brand-meta-line">
               <button type="button" class="brand-core-pill" id="brand-version-pill" onclick="openUpdateModal()" title="Versión del daemon en ejecución (clic para abrir Centro de actualizaciones)">Core</button>
@@ -225,7 +225,7 @@
       <header class="app-topbar">
         <div class="topbar-left">
           <div class="topbar-mobile-brand">
-            <img src="/assets/pulse-core-mark.png?v=3" alt="Pulse Core">
+            <img src="/assets/pulse-core-mark.png?v=3" alt="Videodrome">
           </div>
           <div class="topbar-view-meta" id="topbar-view-meta">
             <span class="topbar-accent-bar" aria-hidden="true"></span>
@@ -820,7 +820,7 @@
               <td colspan="7" style="padding: 20px;">
                 <div class="empty-state-box">
                   <img src="/assets/miguel-network.png?v=1" alt="Miguel — Sin descargas" class="empty-state-img">
-                  <div class="empty-state-title">Conectando con Pulse Core</div>
+                  <div class="empty-state-title">Conectando con Videodrome</div>
                   <div class="empty-state-sub">Sincronizando cola de transferencias y nodos del enjambre eD2K / Kad / BitTorrent…</div>
                 </div>
               </td>
@@ -1858,7 +1858,7 @@
                 </div>
                 <div class="opt-row-stack opt-advanced-only" id="opt-row-media-notify">
                   <div class="opt-row-title">Notificación automática a tu reproductor libre (opcional)</div>
-                  <div class="opt-row-desc">Envía una señal de escaneo al terminar una descarga organizada. Pulse Core apuesta por software 100 % libre y gratuito: <a href="https://jellyfin.org" target="_blank" rel="noopener noreferrer">Jellyfin</a> y <a href="https://kodi.tv" target="_blank" rel="noopener noreferrer">Kodi</a>.</div>
+                  <div class="opt-row-desc">Envía una señal de escaneo al terminar una descarga organizada. Videodrome apuesta por software 100 % libre y gratuito: <a href="https://jellyfin.org" target="_blank" rel="noopener noreferrer">Jellyfin</a> y <a href="https://kodi.tv" target="_blank" rel="noopener noreferrer">Kodi</a>.</div>
                   <div id="player-fields-jellyfin" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 6px;">
                     <input type="text" class="form-control" id="pref-jellyfin-url" placeholder="Jellyfin URL (http://127.0.0.1:8096)" oninput="const p=document.getElementById('pref-jellyfin-url-integration');if(p)p.value=this.value;">
                     <input type="password" class="form-control" id="pref-jellyfin-apikey" autocomplete="off" placeholder="Jellyfin API Key">
@@ -2381,7 +2381,7 @@
             <div class="opt-card">
               <div class="opt-card-header" style="flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <h4 class="opt-card-title"><span>🚀</span> <span>Actualizaciones de Pulse Core</span></h4>
+                  <h4 class="opt-card-title"><span>🚀</span> <span>Actualizaciones de Videodrome</span></h4>
                   <span id="update-status-pill" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);">● En espera</span>
                   <span id="update-current-ver-badge" class="badge" style="background: rgba(255,255,255,0.06); color: #fff;">Versión: detectando...</span>
                 </div>
@@ -2634,7 +2634,7 @@
                   <input type="url" class="form-control" id="notif-webhook-url" placeholder="https://mi-servicio.ejemplo.com/hooks/pulse">
                 </div>
                 <div class="form-group" style="margin-top: 10px;">
-                  <label>Token secreto opcional (<code>X-PulseCore-Token</code>)</label>
+                  <label>Token secreto opcional (<code>X-Videodrome-Token</code>)</label>
                   <input type="password" class="form-control" id="notif-webhook-secret" placeholder="Opcional" autocomplete="off">
                   <div class="notif-secret-row" id="notif-webhook-secret-row" style="display: none;">
                     <span class="badge badge-completed" id="notif-webhook-secret-badge">Guardado ✓</span>
@@ -3295,17 +3295,17 @@
     <div class="modal" style="max-width: 680px; width: 92%; max-height: 90vh; display: flex; flex-direction: column; border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);">
       <div class="brand-modal-hero">
         <div class="brand-hero-badge">
-          <img src="/assets/icon-512.png?v=3" alt="Pulse Core">
+          <img src="/assets/icon-512.png?v=3" alt="Videodrome">
         </div>
         <div>
           <h3 style="margin: 0; font-size: 1.15rem; color: #fff;">Aviso Legal y Condiciones de Uso</h3>
-          <span style="font-size: 0.76rem; color: var(--text-muted);">Pulse Core / eMule-Rust — Términos de utilización de software de red</span>
+          <span style="font-size: 0.76rem; color: var(--text-muted);">Videodrome / eMule-Rust — Términos de utilización de software de red</span>
         </div>
       </div>
 
       <div style="overflow-y: auto; flex: 1; padding: 12px; font-size: 0.84rem; line-height: 1.55; color: #cbd5e1; background: rgba(15, 23, 42, 0.6); border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-direction: column; gap: 12px;">
         <p style="margin: 0;">
-          <strong>Pulse Core</strong> es un proyecto de software libre de carácter técnico y educativo que implementa un cliente para protocolos estándar de comunicación entre pares (<em>peer-to-peer</em>: eD2K, Kademlia y BitTorrent), junto con herramientas de organización, gestión y reproducción local de archivos.
+          <strong>Videodrome</strong> es un proyecto de software libre de carácter técnico y educativo que implementa un cliente para protocolos estándar de comunicación entre pares (<em>peer-to-peer</em>: eD2K, Kademlia y BitTorrent), junto con herramientas de organización, gestión y reproducción local de archivos.
         </p>
 
         <div style="background: rgba(30, 41, 59, 0.5); border-left: 3px solid #3b82f6; padding: 8px 12px; border-radius: 0 4px 4px 0;">
@@ -3955,7 +3955,7 @@
 
         <!-- Panel de reconexión tras reinicio -->
         <div id="modal-upd-restarting-panel" style="display: none; background: rgba(94, 106, 210, 0.14); border: 1px solid rgba(99, 102, 241, 0.45); border-radius: 8px; padding: 14px; text-align: center;">
-          <div style="font-weight: 700; color: #e0e7ff; margin-bottom: 4px;" id="modal-upd-restart-title">Reiniciando Pulse Core de forma ordenada…</div>
+          <div style="font-weight: 700; color: #e0e7ff; margin-bottom: 4px;" id="modal-upd-restart-title">Reiniciando Videodrome de forma ordenada…</div>
           <div style="font-size: 0.78rem; color: var(--text-muted);" id="modal-upd-restart-sub">Esperando respuesta de salud en /health para recargar la interfaz automáticamente.</div>
         </div>
 
@@ -3990,7 +3990,7 @@
 
           <div id="modal-upd-confirm-box" style="display: none; margin-top: 10px; padding: 10px; border-radius: 6px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4);">
             <div style="font-size: 0.79rem; color: #fde68a; margin-bottom: 8px;">
-              Se descargará el binario verificado, se sustituirá en disco y Pulse Core se reiniciará automáticamente. ¿Continuar?
+              Se descargará el binario verificado, se sustituirá en disco y Videodrome se reiniciará automáticamente. ¿Continuar?
             </div>
             <div style="display: flex; gap: 8px; justify-content: flex-end;">
               <button class="btn btn-sm" onclick="cancelOfficialUpdateConfirm()">Cancelar</button>
@@ -4045,7 +4045,7 @@
           <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
             <input type="text" id="input-local-update-sha256" class="form-control" style="font-family: var(--font-mono); font-size: 0.76rem;" placeholder="Opcional: suma SHA-256 esperada (64 caracteres hexadecimales)">
             <label style="display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text); cursor: pointer;">
-              <input type="checkbox" id="chk-local-auto-restart" checked> Reiniciar Pulse Core automáticamente tras sustituir el binario
+              <input type="checkbox" id="chk-local-auto-restart" checked> Reiniciar Videodrome automáticamente tras sustituir el binario
             </label>
           </div>
 
@@ -4080,7 +4080,7 @@
             </button>
           </div>
           <div id="modal-upd-rollback-confirm" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(245, 158, 11, 0.25); justify-content: flex-end; gap: 8px;">
-            <span style="font-size: 0.77rem; color: #fde68a; margin-right: auto; align-self: center;">¿Restaurar la copia <code>.old</code> y reiniciar Pulse Core?</span>
+            <span style="font-size: 0.77rem; color: #fde68a; margin-right: auto; align-self: center;">¿Restaurar la copia <code>.old</code> y reiniciar Videodrome?</span>
             <button class="btn btn-sm" onclick="cancelRollbackConfirm()">Cancelar</button>
             <button class="btn btn-sm" onclick="confirmAndRollbackUpdate()" style="background: rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.6); color: #fef3c7; font-weight: 700;">Confirmar rollback</button>
           </div>
@@ -4100,7 +4100,7 @@
       <div style="display: flex; align-items: center; gap: 10px;">
         <img src="/assets/pulse-core-mark.png?v=3" alt="Miguel — Guía local" style="width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;">
         <div>
-          <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">Guía Pulse Core</div>
+          <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">Guía Videodrome</div>
           <div style="font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px;">
             <span id="ast-status-dot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #34d399;"></span>
             <span id="ast-status-text">Guía local integrada</span>
@@ -4131,7 +4131,7 @@
       <div class="ast-msg assistant">
         <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Miguel" class="ast-avatar-img"></div>
         <div class="ast-msg-body">
-          ¡Hola! Soy la <b>guía local interactiva</b> de <b>Pulse Core</b>. Funciono 100 % en local sin conectarme a ningún modelo de IA.<br><br>
+          ¡Hola! Soy la <b>guía local interactiva</b> de <b>Videodrome</b>. Funciono 100 % en local sin conectarme a ningún modelo de IA.<br><br>
           Puedo explicarte cómo funciona cada sección, guiarte para abrir puertos, lanzar diagnósticos sobre tus descargas y mostrarte cómo usar las funciones de IA mediante el servidor <b>MCP</b> (<code>mule-mcp</code>).
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
             <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">Tutorial Abrir Puertos</button>
@@ -4166,10 +4166,10 @@
     <div class="modal" style="max-width: 420px; width: 92%; padding: 24px;">
       <div class="brand-modal-hero">
         <div class="brand-hero-badge">
-          <img src="/assets/icon-512.png?v=3" alt="Pulse Core">
+          <img src="/assets/icon-512.png?v=3" alt="Videodrome">
         </div>
         <div>
-          <h3 style="margin: 0; font-size: 1.08rem;">Acceso Protegido — Pulse Core</h3>
+          <h3 style="margin: 0; font-size: 1.08rem;">Acceso Protegido — Videodrome</h3>
           <div style="font-size: 0.78rem; color: var(--text-muted);">Introduce la contraseña configurada para la red local</div>
         </div>
       </div>

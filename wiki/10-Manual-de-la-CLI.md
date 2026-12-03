@@ -49,7 +49,7 @@ Hash Torrent:    b4c5d6e7f8a90123456789abcdef0123456789ab
 ---
 
 ### 3. Inspeccionar descargas a medias (`inspect-part`)
-Analiza la integridad de un archivo temporal `.part.met` procedente de eMule o de Pulse Core:
+Analiza la integridad de un archivo temporal `.part.met` procedente de eMule o de Videodrome:
 
 ```bash
 mule-cli inspect-part ~/.local/share/eMuleRust/temp/002.part.met
@@ -62,7 +62,7 @@ Muestra:
 ---
 
 ### 4. Salida en formato JSON para Scripts (`--json`)
-Todos los comandos admiten el modificador `--json`, ideal para integrar Pulse Core en scripts de bash o flujos de trabajo automatizados:
+Todos los comandos admiten el modificador `--json`, ideal para integrar Videodrome en scripts de bash o flujos de trabajo automatizados:
 
 ```bash
 mule-cli hash video.mkv --json

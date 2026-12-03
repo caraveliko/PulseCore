@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    Salvaguarda antiduplicación Rust para eMuleRust (Pulse Core).
+    Salvaguarda antiduplicación Rust para eMuleRust (Videodrome).
 .DESCRIPTION
     Ejecuta scripts/find_duplicates.py (análisis sin conexión: símbolos homónimos,
     cuerpos de funciones idénticos o idénticos tras renombrar, ventanas de clones entre

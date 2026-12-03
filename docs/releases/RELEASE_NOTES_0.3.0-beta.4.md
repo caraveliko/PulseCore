@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.3.0-beta.4
+# Notas de la Versión — Videodrome v0.3.0-beta.4
 
 **Fecha de publicación:** 18 de noviembre de 2026  
 **Estado:** Versión beta — monitor detallado de ancho de banda en la WebUI, guardián de montajes NFS/NAS, mejoras P2P/Kad y wiki técnica completa en español.

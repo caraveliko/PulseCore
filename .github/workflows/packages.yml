@@ -53,10 +53,10 @@ jobs:
       - name: Subir artefacto Windows
         uses: actions/upload-artifact@v7
         with:
-          name: PulseCore-windows-x64
+          name: Videodrome-windows-x64
           path: |
-            dist/PulseCore-Server-Windows-x64.zip
-            dist/PulseCore-Server-Windows-x64.zip.sha256
+            dist/Videodrome-Server-Windows-x64.zip
+            dist/Videodrome-Server-Windows-x64.zip.sha256
           retention-days: 14
 
   linux-bundle:
@@ -78,18 +78,18 @@ jobs:
 
       - name: Empaquetar distribución Linux
         run: |
-          mkdir -p dist/PulseCore-Server-Linux
-          cp target/release/mule-daemon target/release/mule-cli target/release/mule-assistant scripts/mule-daemon.service dist/PulseCore-Server-Linux/
-          tar -czf dist/PulseCore-Server-Linux-x64.tar.gz -C dist PulseCore-Server-Linux
-          (cd dist && sha256sum PulseCore-Server-Linux-x64.tar.gz > PulseCore-Server-Linux-x64.tar.gz.sha256)
+          mkdir -p dist/Videodrome-Server-Linux
+          cp target/release/mule-daemon target/release/mule-cli target/release/mule-assistant scripts/mule-daemon.service dist/Videodrome-Server-Linux/
+          tar -czf dist/Videodrome-Server-Linux-x64.tar.gz -C dist Videodrome-Server-Linux
+          (cd dist && sha256sum Videodrome-Server-Linux-x64.tar.gz > Videodrome-Server-Linux-x64.tar.gz.sha256)
 
       - name: Subir artefacto Linux
         uses: actions/upload-artifact@v7
         with:
-          name: PulseCore-linux-x64
+          name: Videodrome-linux-x64
           path: |
-            dist/PulseCore-Server-Linux-x64.tar.gz
-            dist/PulseCore-Server-Linux-x64.tar.gz.sha256
+            dist/Videodrome-Server-Linux-x64.tar.gz
+            dist/Videodrome-Server-Linux-x64.tar.gz.sha256
           retention-days: 14
 
   linux-arm64-bundle:
@@ -123,16 +123,16 @@ jobs:
 
       - name: Empaquetar distribución Raspberry Pi (ARM64)
         run: |
-          mkdir -p dist/PulseCore-Server-Linux-arm64
-          cp target/aarch64-unknown-linux-gnu/release/mule-daemon target/aarch64-unknown-linux-gnu/release/mule-cli target/aarch64-unknown-linux-gnu/release/mule-assistant scripts/mule-daemon.service dist/PulseCore-Server-Linux-arm64/
-          tar -czf dist/PulseCore-Server-Linux-arm64.tar.gz -C dist PulseCore-Server-Linux-arm64
-          (cd dist && sha256sum PulseCore-Server-Linux-arm64.tar.gz > PulseCore-Server-Linux-arm64.tar.gz.sha256)
+          mkdir -p dist/Videodrome-Server-Linux-arm64
+          cp target/aarch64-unknown-linux-gnu/release/mule-daemon target/aarch64-unknown-linux-gnu/release/mule-cli target/aarch64-unknown-linux-gnu/release/mule-assistant scripts/mule-daemon.service dist/Videodrome-Server-Linux-arm64/
+          tar -czf dist/Videodrome-Server-Linux-arm64.tar.gz -C dist Videodrome-Server-Linux-arm64
+          (cd dist && sha256sum Videodrome-Server-Linux-arm64.tar.gz > Videodrome-Server-Linux-arm64.tar.gz.sha256)
 
       - name: Subir artefacto Raspberry Pi (ARM64)
         uses: actions/upload-artifact@v7
         with:
-          name: PulseCore-linux-arm64
+          name: Videodrome-linux-arm64
           path: |
-            dist/PulseCore-Server-Linux-arm64.tar.gz
-            dist/PulseCore-Server-Linux-arm64.tar.gz.sha256
+            dist/Videodrome-Server-Linux-arm64.tar.gz
+            dist/Videodrome-Server-Linux-arm64.tar.gz.sha256
           retention-days: 14

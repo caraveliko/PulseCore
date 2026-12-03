@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Guía local interactiva y subpaneles de configuración del servidor.
+// Videodrome WebUI — Guía local interactiva y subpaneles de configuración del servidor.
 // Extraído de web/index.html.
 
 // === GUÍA LOCAL INTERACTIVA (DRAWER SIN CONEXIÓN A MODELOS IA) ===
@@ -109,7 +109,7 @@ async function handleAutonomousAssistantTurn(query) {
       const s = await client.call('settings.get');
       tcpPort = s.ed2kPort || 4662;
       kadPort = s.kadPort || 4672;
-    } catch (err) { console.warn('[PulseCore] error en diagnóstico local:', err); }
+    } catch (err) { console.warn('[Videodrome] error en diagnóstico local:', err); }
 
     const body = ensureAssistantMessageBubble();
     if (body) {
@@ -174,7 +174,7 @@ async function handleAutonomousAssistantTurn(query) {
       const k = await client.call('kad.status');
       kadCount = k.totalContacts || 0;
       isUdp = !!k.isUdpActive;
-    } catch (err) { console.warn('[PulseCore] error en diagnóstico local:', err); }
+    } catch (err) { console.warn('[Videodrome] error en diagnóstico local:', err); }
 
     const body = ensureAssistantMessageBubble();
     if (body) {
@@ -206,7 +206,7 @@ async function handleAutonomousAssistantTurn(query) {
       kadStatus = await client.call('kad.status');
       const dlRes = await client.call('downloads.list');
       dls = dlRes.downloads || [];
-    } catch (err) { console.warn('[PulseCore] error en diagnóstico local:', err); }
+    } catch (err) { console.warn('[Videodrome] error en diagnóstico local:', err); }
 
     const activeDls = dls.filter(d => (d.status || '').toLowerCase() === 'downloading');
     const completedDls = dls.filter(d => (d.status || '').toLowerCase() === 'completed');
@@ -250,10 +250,10 @@ async function handleAutonomousAssistantTurn(query) {
           try {
             await client.call('downloads.retry', { id: d.id });
             restarted++;
-          } catch (err) { console.warn('[PulseCore] error en diagnóstico local:', err); }
+          } catch (err) { console.warn('[Videodrome] error en diagnóstico local:', err); }
         }
       }
-    } catch (err) { console.warn('[PulseCore] error en diagnóstico local:', err); }
+    } catch (err) { console.warn('[Videodrome] error en diagnóstico local:', err); }
 
     const body = ensureAssistantMessageBubble();
     if (body) {
@@ -295,7 +295,7 @@ async function handleAutonomousAssistantTurn(query) {
       body.innerHTML = `
         <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px;">🤖 Automatización con IA mediante MCP</div>
         <div>
-          Este panel es una <b>guía local</b> sin conexión a modelos de lenguaje. Para controlar Pulse Core con Inteligencia Artificial de forma segura se utiliza el servidor <b>Model Context Protocol</b> (<code>mule-mcp</code>).
+          Este panel es una <b>guía local</b> sin conexión a modelos de lenguaje. Para controlar Videodrome con Inteligencia Artificial de forma segura se utiliza el servidor <b>Model Context Protocol</b> (<code>mule-mcp</code>).
         </div>
         <div style="background: rgba(0,0,0,0.3); border-radius: 6px; padding: 8px; margin: 8px 0; border: 1px solid rgba(255,255,255,0.08);">
           <div style="font-weight: 600; color: #38bdf8; margin-bottom: 4px;">Detalles de conexión MCP:</div>
@@ -316,7 +316,7 @@ async function handleAutonomousAssistantTurn(query) {
   if (body) {
     body.innerHTML = `
       <div>
-        Esta es la <b>guía local interactiva</b> de Pulse Core. Elige uno de los temas disponibles para consultar instrucciones o ejecutar diagnósticos locales:
+        Esta es la <b>guía local interactiva</b> de Videodrome. Elige uno de los temas disponibles para consultar instrucciones o ejecutar diagnósticos locales:
       </div>
       <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 5px;">
         <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="text-align: left; font-size: 0.75rem;">🌐 <b>Abrir puertos en el router:</b> Guía paso a paso y UPnP</button>
@@ -559,7 +559,7 @@ function switchOptionsTab(tabId) {
 
 function setOptionsViewMode(mode) {
   const normalized = mode === 'advanced' ? 'advanced' : 'essential';
-  try { localStorage.setItem('pulsecore_opt_view_mode', normalized); } catch (err) { console.debug('[PulseCore] localStorage no disponible:', err); }
+  try { localStorage.setItem('pulsecore_opt_view_mode', normalized); } catch (err) { console.debug('[Videodrome] localStorage no disponible:', err); }
   const section = document.getElementById('tab-settings');
   if (section) section.dataset.optView = normalized;
   document.querySelectorAll('#opt-mode-toggle .opt-mode-btn').forEach(btn => {
@@ -637,7 +637,7 @@ function markPreferencesDirty() {
   try {
     const savedMode = localStorage.getItem('pulsecore_opt_view_mode');
     setOptionsViewMode(savedMode === 'advanced' ? 'advanced' : 'essential');
-  } catch (err) { console.debug('[PulseCore] localStorage no disponible:', err); }
+  } catch (err) { console.debug('[Videodrome] localStorage no disponible:', err); }
   const settingsEl = document.getElementById('tab-settings');
   if (settingsEl) {
     settingsEl.addEventListener('input', (e) => {

@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Actualizaciones del sistema, centro de notificaciones push y planificador adaptativo.
+// Videodrome WebUI — Actualizaciones del sistema, centro de notificaciones push y planificador adaptativo.
 // Extraído de web/index.html.
 
 // === GESTIÓN DE ACTUALIZACIONES DEL SISTEMA (HÍBRIDA: OFICIAL + BINARIO LOCAL) ===
@@ -376,7 +376,7 @@ function applyUpdateStateToUI(data) {
       pill.style.color = '#4ade80';
       pill.style.borderColor = 'rgba(34, 197, 94, 0.4)';
     }
-    if (cardTitle) cardTitle.textContent = 'Tu Pulse Core está actualizado';
+    if (cardTitle) cardTitle.textContent = 'Tu Videodrome está actualizado';
     if (cardDesc) cardDesc.textContent = `Tienes instalada la versión más reciente (v${cur}). También puedes instalar un binario local compilado.`;
     if (applyBtn) applyBtn.style.display = 'none';
     if (optProg) optProg.style.display = 'none';
@@ -595,7 +595,7 @@ async function confirmAndApplyOfficialUpdate() {
     await refreshSystemUpdateStatus();
 
     if (res && res.stage === 'restarting') {
-      showUpdateModalFeedback('success', res.message || 'Actualización aplicada. Reiniciando Pulse Core…');
+      showUpdateModalFeedback('success', res.message || 'Actualización aplicada. Reiniciando Videodrome…');
       addLog('success', 'Actualización aplicada con éxito. Esperando reinicio ordenado...');
       waitForDaemonRestartAndReload();
     } else {
@@ -751,7 +751,7 @@ function uploadLocalUpdateBinary() {
     let parsed = null;
     try {
       parsed = JSON.parse(xhr.responseText || '{}');
-    } catch (err) { console.debug('[PulseCore] respuesta no JSON:', err); }
+    } catch (err) { console.debug('[Videodrome] respuesta no JSON:', err); }
 
     if (xhr.status >= 200 && xhr.status < 300 && parsed && parsed.ok) {
       if (progBar) progBar.style.width = '100%';
@@ -760,7 +760,7 @@ function uploadLocalUpdateBinary() {
       addLog('success', `Binario local instalado (${parsed.label}, SHA-256 ${String(parsed.sha256 || '').slice(0, 12)}…).`);
 
       if (parsed.restarting) {
-        showUpdateModalFeedback('success', parsed.message || 'Binario instalado. Reiniciando Pulse Core…');
+        showUpdateModalFeedback('success', parsed.message || 'Binario instalado. Reiniciando Videodrome…');
         waitForDaemonRestartAndReload();
       } else {
         setUpdateModalLocked(false);
@@ -804,7 +804,7 @@ async function waitForDaemonRestartAndReload() {
   const titleEl = document.getElementById('modal-upd-restart-title');
   const subEl = document.getElementById('modal-upd-restart-sub');
   if (panel) panel.style.display = 'block';
-  if (titleEl) titleEl.textContent = 'Reiniciando Pulse Core de forma ordenada…';
+  if (titleEl) titleEl.textContent = 'Reiniciando Videodrome de forma ordenada…';
   if (subEl) subEl.textContent = 'Esperando a que el nuevo proceso vuelva a responder en /health…';
 
   await new Promise((r) => setTimeout(r, 1200));
@@ -819,20 +819,20 @@ async function waitForDaemonRestartAndReload() {
       if (resp.ok) {
         const health = await resp.json().catch(() => ({}));
         const ver = health && health.daemonVersion ? ` v${health.daemonVersion}` : '';
-        if (titleEl) titleEl.textContent = `¡Pulse Core${ver} en línea de nuevo!`;
+        if (titleEl) titleEl.textContent = `¡Videodrome${ver} en línea de nuevo!`;
         if (subEl) subEl.textContent = 'Recargando la interfaz web automáticamente…';
         setTimeout(() => {
           window.location.reload();
         }, 500);
         return;
       }
-    } catch (err) { console.debug('[PulseCore] espera de reinicio:', err); }
+    } catch (err) { console.debug('[Videodrome] espera de reinicio:', err); }
     await new Promise((r) => setTimeout(r, 1000));
   }
 
   updateUiState.isRestarting = false;
   setUpdateModalLocked(false);
-  showUpdateModalFeedback('error', 'Pulse Core tardó más de 45s en responder tras reiniciar. Recarga la página manualmente cuando el servicio esté activo.');
+  showUpdateModalFeedback('error', 'Videodrome tardó más de 45s en responder tras reiniciar. Recarga la página manualmente cuando el servicio esté activo.');
 }
 
 setupLocalUpdateDropzone();
@@ -998,7 +998,7 @@ function playNotificationChime(severity = 'info') {
       osc.stop(now + idx * 0.09 + 0.24);
     });
     setTimeout(() => { ctx.close().catch(() => {}); }, 600);
-  } catch (err) { console.debug('[PulseCore] audio no disponible:', err); }
+  } catch (err) { console.debug('[Videodrome] audio no disponible:', err); }
 }
 
 function updateNotificationBadges() {
@@ -1397,7 +1397,7 @@ client.on('connected', () => {
   setupTableSorting();
   setupLocalUpdateDropzone();
   updateTurtleModeUI();
-  addLog('success', 'Conectado al daemon Pulse Core vía WebSocket.');
+  addLog('success', 'Conectado al daemon Videodrome vía WebSocket.');
 
   try { loadPreferences(); } catch (e) { console.error('Error loadPreferences:', e); }
   try { refreshKad(); } catch (e) { console.error('Error refreshKad:', e); }
@@ -1486,12 +1486,12 @@ document.addEventListener('visibilitychange', () => {
     schedulerSeconds = 0;
     const activeTabEl = document.querySelector('.nav-btn.active');
     const activeTab = activeTabEl ? activeTabEl.dataset.tab : 'tab-media';
-    try { refreshDownloads(); } catch (e) { console.warn('[PulseCore] error en refresco periódico:', e); }
-    try { refreshKad(); } catch (e) { console.warn('[PulseCore] error en refresco periódico:', e); }
-    try { refreshServers(); } catch (e) { console.warn('[PulseCore] error en refresco periódico:', e); }
-    try { refreshStorage(); } catch (e) { console.warn('[PulseCore] error en refresco periódico:', e); }
+    try { refreshDownloads(); } catch (e) { console.warn('[Videodrome] error en refresco periódico:', e); }
+    try { refreshKad(); } catch (e) { console.warn('[Videodrome] error en refresco periódico:', e); }
+    try { refreshServers(); } catch (e) { console.warn('[Videodrome] error en refresco periódico:', e); }
+    try { refreshStorage(); } catch (e) { console.warn('[Videodrome] error en refresco periódico:', e); }
     if (activeTab === 'tab-media' || !mediaLibraryLoaded) {
-      try { loadMediaLibrary(); } catch (e) { console.warn('[PulseCore] error en refresco periódico:', e); }
+      try { loadMediaLibrary(); } catch (e) { console.warn('[Videodrome] error en refresco periódico:', e); }
     }
   }
 });
@@ -1631,7 +1631,7 @@ client.on('event.notificationCreated', (d) => {
   addLog(toastType === 'error' ? 'error' : (toastType === 'warning' ? 'warn' : toastType), `${item.title} — ${item.body || ''}`);
 
   if (isBrowserNotifPrefEnabled()) {
-    sendDesktopNotification(`Pulse Core · ${item.title}`, item.body || '');
+    sendDesktopNotification(`Videodrome · ${item.title}`, item.body || '');
   }
   if (isSoundNotifPrefEnabled()) {
     playNotificationChime(item.severity);

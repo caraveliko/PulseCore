@@ -26,12 +26,12 @@ $env:MULE_NO_TRAY = "1"  # Sin icono de bandeja en pruebas automatizadas
 $Root = Split-Path -Parent $PSScriptRoot
 
 if ([string]::IsNullOrWhiteSpace($BundleDir)) {
-    if (Test-Path (Join-Path $Root "dist\PulseCore-Server-Windows")) {
-        $BundleDir = "dist\PulseCore-Server-Windows"
-    } elseif (Test-Path (Join-Path $Root "dist\PulseCore-Qa-Loopback-Windows")) {
-        $BundleDir = "dist\PulseCore-Qa-Loopback-Windows"
+    if (Test-Path (Join-Path $Root "dist\Videodrome-Server-Windows")) {
+        $BundleDir = "dist\Videodrome-Server-Windows"
+    } elseif (Test-Path (Join-Path $Root "dist\Videodrome-Qa-Loopback-Windows")) {
+        $BundleDir = "dist\Videodrome-Qa-Loopback-Windows"
     } else {
-        $BundleDir = "dist\PulseCore-Server-Windows"
+        $BundleDir = "dist\Videodrome-Server-Windows"
     }
 }
 

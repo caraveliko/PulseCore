@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Detector de duplicación para el workspace Rust de eMuleRust (Pulse Core).
+"""Detector de duplicación para el workspace Rust de eMuleRust (Videodrome).
 
 Tres ángulos de análisis, todos 100 % sin conexión:
   A. Símbolos homónimos (fn/struct/enum/trait/const definidos en >= 2 archivos)

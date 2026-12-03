@@ -64,7 +64,7 @@ pub async fn handle_check_update(
                             category: NotificationCategory::System,
                             title: "Nueva actualización disponible".to_string(),
                             body: format!(
-                                "Pulse Core v{version} disponible (actual: v{current_version})."
+                                "Videodrome v{version} disponible (actual: v{current_version})."
                             ),
                             metadata: Some(json!({
                                 "version": version,
@@ -145,7 +145,7 @@ pub async fn handle_apply_update(
         schedule_graceful_restart(state);
 
         let message = if managed_by_systemd {
-            "Actualización aplicada correctamente. systemd está reiniciando Pulse Core."
+            "Actualización aplicada correctamente. systemd está reiniciando Videodrome."
         } else {
             "Actualización aplicada correctamente. Demonio reiniciando de forma ordenada."
         };
@@ -186,9 +186,9 @@ pub async fn handle_rollback_update(
             let managed_by_systemd = is_managed_by_systemd();
             let message = if auto_restart {
                 if managed_by_systemd {
-                    "Copia anterior (.old) restaurada. systemd está reiniciando Pulse Core."
+                    "Copia anterior (.old) restaurada. systemd está reiniciando Videodrome."
                 } else {
-                    "Copia anterior (.old) restaurada. Pulse Core se está reiniciando."
+                    "Copia anterior (.old) restaurada. Videodrome se está reiniciando."
                 }
             } else {
                 "Copia anterior (.old) restaurada en disco. Se aplicará en el próximo reinicio."
@@ -259,7 +259,7 @@ pub fn start_auto_update_monitor(state: AppState) -> tokio::task::JoinHandle<()>
                             kind: NotificationKind::UpdateAvailable,
                             severity: NotificationSeverity::Info,
                             category: NotificationCategory::System,
-                            title: format!("Pulse Core actualizado a v{version}"),
+                            title: format!("Videodrome actualizado a v{version}"),
                             body: "Se ha instalado automáticamente la nueva versión oficial. Reiniciando servicio…".to_string(),
                             metadata: Some(json!({ "version": version, "autoApplied": true })),
                             dedupe_key: Some(format!("auto-update:{version}")),

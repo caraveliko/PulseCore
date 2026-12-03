@@ -2,7 +2,7 @@
 
 ## Visión general
 
-**eMuleRust** (**Pulse Core**) es una reimplementación moderna de los protocolos P2P **eD2K**, **Kad DHT (Kademlia)** y **BitTorrent**:
+**eMuleRust** (**Videodrome**) es una reimplementación moderna de los protocolos P2P **eD2K**, **Kad DHT (Kademlia)** y **BitTorrent**:
 - Motor y servidor en **Rust** (workspace Cargo, Tokio async, Axum HTTP/WebSocket, códecs de cable acotados)
 - **Interfaz Web (WebUI) embebida** servida directamente por `mule-daemon` (`http://127.0.0.1:4660`)
 - **Bandeja del sistema de Windows (Windows tray)** integrada en `crates/mule-daemon/src/tray.rs`
@@ -61,7 +61,7 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\verify_all.ps1
 5. **Dependencias**: revisar `deny.toml` antes de añadir una crate; preferir las dependencias del workspace (`[workspace.dependencies]`).
 6. **Sin valores codificados a fuego (*hardcoded*)**: los ajustes de Rust (umbral, tiempo de espera, cuota, tamaño, reintentos) deben vivir en `DaemonConfig`, `ResourceBudgets`, `mule-protocol/src/limits.rs` o en una `const` documentada al principio del archivo. Un valor = una única fuente de verdad.
 7. **Un componente por archivo**: toda función o bloque lógico que pueda vivir en su propio archivo debe tenerlo — sin archivos monolíticos ni literales sueltos en la lógica. Al crear un archivo, aplicar la sección «Constantes y ajustes (Rust)» siguiente.
-8. **Política de contenido «Solo Vídeo» (invariante fijo en compilación)**: Pulse Core admite únicamente archivos de vídeo (y subtítulos complementarios dentro de torrents con vídeo). Prohibido añadir ajustes, banderas RPC o variables para desactivar esta política; toda comprobación nominal o binaria debe delegar en `mule_network_policy::content_policy` (ADR `docs/ed2k/decisions/0006-politica-contenido-solo-video.md`).
+8. **Política de contenido «Solo Vídeo» (invariante fijo en compilación)**: Videodrome admite únicamente archivos de vídeo (y subtítulos complementarios dentro de torrents con vídeo). Prohibido añadir ajustes, banderas RPC o variables para desactivar esta política; toda comprobación nominal o binaria debe delegar en `mule_network_policy::content_policy` (ADR `docs/ed2k/decisions/0006-politica-contenido-solo-video.md`).
 
 ## Convenciones de código
 

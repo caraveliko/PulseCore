@@ -3,18 +3,18 @@
 
 <#
 .SYNOPSIS
-    Genera el SBOM CycloneDX 1.5 JSON (Software Bill of Materials) para Pulse Core (eMuleRust).
+    Genera el SBOM CycloneDX 1.5 JSON (Software Bill of Materials) para Videodrome (eMuleRust).
 .DESCRIPTION
     1. Genera sbom/rust.cdx.json a partir de Cargo.lock y cargo metadata.
     2. Genera sbom/windows-bundle.cdx.json a partir del paquete Windows ensamblado.
     3. Genera sbom/sbom.cdx.json consolidando los componentes de distribución.
     4. Produce license-audit.json y license-audit.md verificando el cumplimiento con deny.toml.
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\generate_sbom.ps1 -BundleDir dist\PulseCore-Server-Windows
+    powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\generate_sbom.ps1 -BundleDir dist\Videodrome-Server-Windows
 #>
 
 param(
-    [string]$BundleDir = "dist\PulseCore-Server-Windows",
+    [string]$BundleDir = "dist\Videodrome-Server-Windows",
     [string]$OutputDir = ""
 )
 
@@ -44,7 +44,7 @@ if (Test-Path $VersionJsonPath) {
 }
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Pulse Core — Generador CycloneDX 1.5 SBOM       " -ForegroundColor Cyan
+Write-Host "  Videodrome — Generador CycloneDX 1.5 SBOM       " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 # -----------------------------------------------------------------------------
@@ -181,7 +181,7 @@ $RustSbom = [ordered]@{
             type = "application"
             name = "mule-daemon"
             version = $AppVersion
-            description = "Pulse Core (eMuleRust) — Daemon y motor protocolario en Rust"
+            description = "Videodrome (eMuleRust) — Daemon y motor protocolario en Rust"
         }
     }
     components = $RustComponents
@@ -274,9 +274,9 @@ $BundleSbom = [ordered]@{
         timestamp = $NowIso
         component = [ordered]@{
             type = "application"
-            name = "PulseCore-Server-Windows"
+            name = "Videodrome-Server-Windows"
             version = $AppVersion
-            description = "Pulse Core — Paquete Servidor Windows autónomo"
+            description = "Videodrome — Paquete Servidor Windows autónomo"
         }
     }
     components = $BundleComponents
@@ -305,9 +305,9 @@ $ConsolidatedSbom = [ordered]@{
         timestamp = $NowIso
         component = [ordered]@{
             type = "application"
-            name = "PulseCore"
+            name = "Videodrome"
             version = $AppVersion
-            description = "Pulse Core (eMuleRust) — Servidor P2P eD2K/Kad/BitTorrent con WebUI embebida"
+            description = "Videodrome (eMuleRust) — Servidor P2P eD2K/Kad/BitTorrent con WebUI embebida"
         }
     }
     components = $AllComponents
@@ -331,7 +331,7 @@ $IncompatibleItems = $AuditEntries | Where-Object { $_.isCompatible -eq $false }
 $AuditSummary = [ordered]@{
     schemaVersion = 1
     generatedAtUtc = $NowIso
-    product = "PulseCore"
+    product = "Videodrome"
     version = $AppVersion
     policyFile = "deny.toml"
     allowedLicenses = ($AllowedLicenses | Sort-Object)
@@ -354,7 +354,7 @@ $AuditSummary | ConvertTo-Json -Depth 6 | Out-File -FilePath $AuditJsonPath -Enc
 Write-Host " -> Generado: $AuditJsonPath" -ForegroundColor Green
 
 $MdLines = [System.Collections.Generic.List[string]]::new()
-$MdLines.Add("# Informe de Auditoría de Licencias y Dependencias — Pulse Core v$AppVersion")
+$MdLines.Add("# Informe de Auditoría de Licencias y Dependencias — Videodrome v$AppVersion")
 $MdLines.Add("")
 $MdLines.Add("**Generado el:** $NowIso (UTC)  ")
 $MdLines.Add("**Política de referencia:** `deny.toml`  ")
@@ -403,7 +403,7 @@ if ($IncompatibleItems.Count -gt 0) {
     $MdLines.Add("## Estado jurídico y de seguridad")
     $MdLines.Add("")
     $MdLines.Add("> [!NOTE]")
-    $MdLines.Add("> El 100 % de los componentes de la distribución cumplen los criterios estrictos definidos en `deny.toml` (licencias permisivas MIT, Apache-2.0, BSD, ISC y licencia GPL-2.0-or-later de Pulse Core). No se ha detectado ninguna dependencia restrictiva o no autorizada.")
+    $MdLines.Add("> El 100 % de los componentes de la distribución cumplen los criterios estrictos definidos en `deny.toml` (licencias permisivas MIT, Apache-2.0, BSD, ISC y licencia GPL-2.0-or-later de Videodrome). No se ha detectado ninguna dependencia restrictiva o no autorizada.")
     $MdLines.Add("")
 }
 

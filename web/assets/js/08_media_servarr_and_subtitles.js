@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Operaciones visuales de Cine y Series y gestión nativa de subtítulos.
+// Videodrome WebUI — Operaciones visuales de Cine y Series y gestión nativa de subtítulos.
 // Extraído de web/index.html.
 
 // === GESTOR DE OPERACIONES VISUALES Y PROGRESO EN CINE & SERIES ===
@@ -424,7 +424,7 @@ async function triggerAutoGrab() {
     finishMediaOperation(true, 'Ronda de Auto-Grab finalizada', msg, '⚡');
     addLog('info', `Auto-Grab: ${msg}`);
     await loadMediaLibrary();
-    try { refreshDownloads(); } catch (e) { console.warn('[PulseCore] error al refrescar descargas:', e); }
+    try { refreshDownloads(); } catch (e) { console.warn('[Videodrome] error al refrescar descargas:', e); }
   } catch (e) {
     finishMediaOperation(false, 'Error en Auto-Grab', e.message, '❌');
     addLog('error', `Error en Auto-Grab: ${e.message}`);
@@ -753,7 +753,7 @@ async function executeMediaDeletion() {
 
     updateProgress(90, 'Actualizando catálogo y sincronizando biblioteca...', 'Finalizando');
     await loadMediaLibrary();
-    try { refreshDownloads(); } catch (e) { console.warn('[PulseCore] error al refrescar descargas:', e); }
+    try { refreshDownloads(); } catch (e) { console.warn('[Videodrome] error al refrescar descargas:', e); }
 
     updateProgress(100, `¡"${title}" ha sido eliminado con éxito!`, 'Completado');
     bar.style.background = 'linear-gradient(90deg, #10b981, #22c55e)';

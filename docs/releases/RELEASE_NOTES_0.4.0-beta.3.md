@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.0-beta.3
+# Notas de la Versión — Videodrome v0.4.0-beta.3
 
 **Fecha de publicación:** 20 de noviembre de 2026  
 **Estado:** Versión beta — **Sistema integral de notificaciones**, **endurecimiento Kad DHT para WAN (incluido LowID Buddy)**, **herramientas MCP/Asistente** y **arneses de pruebas consolidados**.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pulse Core — Interfaz, Gestos Táctiles y Atajos del Reproductor de Vídeo
+   Videodrome — Interfaz, Gestos Táctiles y Atajos del Reproductor de Vídeo
    Regla de idioma: todos los comentarios están redactados en español de España.
    ========================================================================== */
 
@@ -169,7 +169,7 @@
     if (!video) return;
     c.clearAutoNextCountdown();
     if (video.paused) {
-      video.play().catch((err) => console.debug('[PulseCore Player] play error:', err));
+      video.play().catch((err) => console.debug('[Videodrome Player] play error:', err));
       showOsd('▶ Reproduciendo');
     } else {
       video.pause();

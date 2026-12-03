@@ -1,6 +1,6 @@
-# Paquete de *Assets* — Miguel (Mascota oficial de Pulse Core)
+# Paquete de *Assets* — Miguel (Mascota oficial de Videodrome)
 
-Colección oficial de ilustraciones de **Miguel**, la mascota y emblema de **Pulse Core** (estilo rock/metal clásico en negro, cuero y cromado, sin fondo ni aura).
+Colección oficial de ilustraciones de **Miguel**, la mascota y emblema de **Videodrome** (estilo rock/metal clásico en negro, cuero y cromado, sin fondo ni aura).
 
 | Archivo | Formato / Uso recomendado | Vista previa |
 | :--- | :--- | :---: |

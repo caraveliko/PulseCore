@@ -82,7 +82,7 @@ pub const HEADER_UPDATE_AUTO_RESTART: &str = "x-auto-restart";
 
 /// Endpoint oficial de la API de GitHub Releases para resolver lanzamientos Beta/prelanzamiento.
 pub const DEFAULT_GITHUB_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/caraveliko/PulseCore/releases?per_page=15";
+    "https://api.github.com/repos/caraveliko/Videodrome/releases?per_page=15";
 
 /// Nombre del archivo de manifiesto firmado adjunto a cada Release.
 pub const MANIFEST_ASSET_NAME: &str = "manifest.json";

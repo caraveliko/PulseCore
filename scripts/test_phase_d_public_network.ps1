@@ -136,7 +136,7 @@ Write-Host "  Fase D - Red real supervisada (eD2K + Kad)      " -ForegroundColor
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  ATENCIÓN: tráfico de red real hacia servidores eD2K/Kad públicos" -ForegroundColor Yellow
 
-$zip = Get-ChildItem (Join-Path $Root "dist") -Filter "PulseCore-Server-Windows-x64.zip" |
+$zip = Get-ChildItem (Join-Path $Root "dist") -Filter "Videodrome-Server-Windows-x64.zip" |
        Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (!$zip) { throw "No se encontró el ZIP estándar en dist/; ejecuta primero build_windows_server.ps1" }
 

@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.6
+# Notas de la Versión — Videodrome v0.4.6
 
 **Fecha de publicación:** 22 de noviembre de 2026  
 **Estado:** Versión `0.4.6` — **Control Inteligente de Subida** (USS/LEDBAT++ AIMD, *Smart Slot Focus*, presupuesto unificado eD2K + BitTorrent, modo eco por cuota diaria y conciencia de streaming Jellyfin/Plex).

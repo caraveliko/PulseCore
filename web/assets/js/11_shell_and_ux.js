@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pulse Core — Controlador del Shell Responsivo, Navegación y UX Usuario Final
+   Videodrome — Controlador del Shell Responsivo, Navegación y UX Usuario Final
    Regla de idioma: todos los comentarios están redactados en español de España.
    ========================================================================== */
 
@@ -45,7 +45,7 @@
   };
 
   /**
-   * Genera el marcado SVG para cualquier icono duotono del sprite PulseCore.
+   * Genera el marcado SVG para cualquier icono duotono del sprite Videodrome.
    */
   window.pcIcon = function(id, cls = '', size = 16) {
     const safeCls = cls ? `pc-ico ${cls}` : 'pc-ico';

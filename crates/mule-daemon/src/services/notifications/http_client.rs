@@ -87,7 +87,7 @@ pub async fn post_validated(
     let mut builder = reqwest::Client::builder()
         .timeout(Duration::from_secs(DISPATCH_HTTP_TIMEOUT_SECS))
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(format!("PulseCore/{}", crate::rpc::methods::DAEMON_VERSION));
+        .user_agent(format!("Videodrome/{}", crate::rpc::methods::DAEMON_VERSION));
 
     if target.literal_ip.is_none() {
         if let Some(ip) = pinned_ips(&target, &resolved).into_iter().next() {

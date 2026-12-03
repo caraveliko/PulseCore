@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Controlador de atmósferas visuales y backdrop dinámico para Pulse Core
+   Controlador de atmósferas visuales y backdrop dinámico para Videodrome
    Regla de idioma: todos los comentarios están redactados en español de España.
    ========================================================================== */
 

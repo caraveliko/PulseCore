@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Corredor inteligente de pruebas y validación para Pulse Core (eMuleRust).
+"""Corredor inteligente de pruebas y validación para Videodrome (eMuleRust).
 
 Calcula los crates y suites de prueba realmente afectados mediante `git` y el
 grafo de dependencias de `cargo metadata`, evitando compilar y enlazar binarios
@@ -414,7 +414,7 @@ def build_feature_flags(all_features: bool) -> List[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Corredor inteligente de pruebas y validación para Pulse Core."
+        description="Corredor inteligente de pruebas y validación para Videodrome."
     )
     parser.add_argument(
         "--mode",

@@ -69,7 +69,7 @@ enum Commands {
         #[arg(long)]
         link_parts: bool,
     },
-    /// Consulta, comprueba, sube o revierte actualizaciones en un demonio Pulse Core
+    /// Consulta, comprueba, sube o revierte actualizaciones en un demonio Videodrome
     Update {
         /// URL base HTTP del demonio en ejecución
         #[arg(long, default_value = update::DEFAULT_DAEMON_URL)]

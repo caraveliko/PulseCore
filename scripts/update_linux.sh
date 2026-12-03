@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Laurent Geynet "Loulach"
 #
-# Script de compilación, sincronización systemd, rollback y despliegue de Pulse Core (`mule-daemon`)
+# Script de compilación, sincronización systemd, rollback y despliegue de Videodrome (`mule-daemon`)
 # en Linux y Raspberry Pi (`aarch64`). Permite compilar desde la raíz del repositorio y desplegar
 # vía subida HTTP autenticada (`/api/system/upload-update`) o sustitución atómica por SSH.
 
@@ -209,13 +209,13 @@ instalar_unidad_systemd() {
 
 esperar_salud() {
   local url="http://${HOST}:${PORT}/health"
-  echo "==> Esperando a que Pulse Core vuelva a responder en ${url}..."
+  echo "==> Esperando a que Videodrome vuelva a responder en ${url}..."
   sleep 1.5
   local intentos=0
   local max_intentos=30
   while [[ ${intentos} -lt ${max_intentos} ]]; do
     if resp="$(curl -fsS --max-time 2 "${url}" 2>/dev/null)"; then
-      echo "==> Pulse Core en línea tras reinicio: ${resp}"
+      echo "==> Videodrome en línea tras reinicio: ${resp}"
       return 0
     fi
     intentos=$((intentos + 1))

@@ -7,7 +7,7 @@
 .DESCRIPTION
     Phase 7.3 - Industrialisation Locale et Validation E2E QA:
     Executes in a sterile, temporary directory outside the Git repository:
-    1. Extracts PulseCore-Qa-Loopback-Windows-x64.zip into a temporary sandbox.
+    1. Extracts Videodrome-Qa-Loopback-Windows-x64.zip into a temporary sandbox.
     2. Validates portable.flag and boots the packaged mule-daemon binary in portable mode.
     3. Verifies loopback network confinement (127.0.0.1) and JSON-RPC handshake (lab-tools announced).
     4. Nominal Transfer (sample_1mb):
@@ -49,7 +49,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 if ([string]::IsNullOrWhiteSpace($BundleDir)) {
-    $BundleDir = Join-Path $Root "dist\PulseCore-Qa-Loopback-Windows"
+    $BundleDir = Join-Path $Root "dist\Videodrome-Qa-Loopback-Windows"
 }
 
 if ([string]::IsNullOrWhiteSpace($ZipPath)) {
@@ -61,7 +61,7 @@ if ([string]::IsNullOrWhiteSpace($ZipPath)) {
             if ($parsed.version) { $bundleVer = $parsed.version }
         } catch {}
     }
-    $ZipPath = Join-Path $Root "dist\PulseCore-Qa-Loopback-Windows-x64.zip"
+    $ZipPath = Join-Path $Root "dist\Videodrome-Qa-Loopback-Windows-x64.zip"
 }
 
 Write-Host "==================================================" -ForegroundColor Cyan

@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Núcleo de la biblioteca multimedia Cine y Series (Servarr nativo).
+// Videodrome WebUI — Núcleo de la biblioteca multimedia Cine y Series (Servarr nativo).
 // Extraído de web/index.html.
 
 // ==========================================
@@ -579,7 +579,7 @@ async function updateMediaDiskSpace() {
         textEl.textContent = `${freeGb} GB libres de ${totalGb} GB`;
       }
     }
-  } catch (e) { console.warn('[PulseCore] error al cargar medios:', e); }
+  } catch (e) { console.warn('[Videodrome] error al cargar medios:', e); }
 }
 
 const mediaFlipDetailsCache = new Map();
@@ -647,7 +647,7 @@ async function prefetchFlipCardMeta(mediaId) {
     }
   } catch (err) {
     mediaFlipDetailsCache.delete(mediaId);
-    console.debug('[PulseCore] flip metadata:', err);
+    console.debug('[Videodrome] flip metadata:', err);
   }
 }
 

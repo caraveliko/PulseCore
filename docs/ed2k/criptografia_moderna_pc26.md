@@ -2,7 +2,7 @@
 
 Estado: **Normativo — Capa 2 (negociada entre pares compatibles con degradación automática a eMule 0.72a)**
 
-Esta especificación define el perfil criptográfico moderno **Pulse Core 2026 (`PC26`)** sobre eD2K, diseñado para proporcionar secreto perfecto hacia adelante (PFS), cifrado autenticado (AEAD), resistencia híbrida post-cuántica (ML-KEM-768), cifrado oportunista sin conocer el `user_hash` y autenticación vinculada al canal mediante Ed25519.
+Esta especificación define el perfil criptográfico moderno **Videodrome 2026 (`PC26`)** sobre eD2K, diseñado para proporcionar secreto perfecto hacia adelante (PFS), cifrado autenticado (AEAD), resistencia híbrida post-cuántica (ML-KEM-768), cifrado oportunista sin conocer el `user_hash` y autenticación vinculada al canal mediante Ed25519.
 
 ---
 

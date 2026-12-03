@@ -301,7 +301,7 @@ mod tests {
         let fake_exe = dir.path().join("mule-daemon");
         assert!(is_executable_dir_writable(&fake_exe));
         assert!(!is_executable_dir_writable(&std::path::PathBuf::from(
-            "/ruta/inexistente/pulse-core-no-existe/mule-daemon"
+            "/ruta/inexistente/videodrome-no-existe/mule-daemon"
         )));
     }
 
@@ -370,15 +370,15 @@ mod tests {
                 "draft": false,
                 "prerelease": true,
                 "assets": [
-                    { "name": "PulseCore-v0.4.7-beta.1-linux-x64.tar.gz", "browser_download_url": "https://example.invalid/tar" },
-                    { "name": "manifest.json", "browser_download_url": "https://github.com/caraveliko/PulseCore/releases/download/v0.4.7-beta.1/manifest.json" }
+                    { "name": "Videodrome-v0.4.7-beta.1-linux-x64.tar.gz", "browser_download_url": "https://example.invalid/tar" },
+                    { "name": "manifest.json", "browser_download_url": "https://github.com/caraveliko/Videodrome/releases/download/v0.4.7-beta.1/manifest.json" }
                 ]
             }
         ]"#;
         let resolved = super::service::resolve_beta_manifest_url_from_releases_json(payload);
         assert_eq!(
             resolved.as_deref(),
-            Some("https://github.com/caraveliko/PulseCore/releases/download/v0.4.7-beta.1/manifest.json")
+            Some("https://github.com/caraveliko/Videodrome/releases/download/v0.4.7-beta.1/manifest.json")
         );
     }
 

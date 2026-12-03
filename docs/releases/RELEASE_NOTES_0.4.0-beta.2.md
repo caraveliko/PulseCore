@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.0-beta.2
+# Notas de la Versión — Videodrome v0.4.0-beta.2
 
 **Fecha de publicación:** 20 de noviembre de 2026  
 **Estado:** Versión beta — Política estricta de contenido **«Solo Vídeo»** (ADR 0006) y **sistema híbrido de actualización para Linux / `systemd`**, rollback O(1), WebUI y CLI.

@@ -1,11 +1,11 @@
 ﻿# SPDX-License-Identifier: GPL-2.0-or-later
 <#
 .SYNOPSIS
-    Compila y empaqueta la edición Servidor Windows (Headless + WebUI Embebida + Bandeja) de Pulse Core.
+    Compila y empaqueta la edición Servidor Windows (Headless + WebUI Embebida + Bandeja) de Videodrome.
 .DESCRIPTION
     Compila únicamente mule-daemon.exe y mule-cli.exe (sin dependencia de Flutter),
     firma opcionalmente los binarios con Authenticode, genera version.json, SBOM CycloneDX,
-    SHA256SUMS.txt y el archivo comprimido dist\PulseCore-Server-Windows-x64.zip.
+    SHA256SUMS.txt y el archivo comprimido dist\Videodrome-Server-Windows-x64.zip.
     No crea portable.flag por defecto para conservar tus configuraciones y base de datos
     existentes en %LOCALAPPDATA%\eMuleRust.
     La variante -Flavor qa-loopback compila con la feature lab-tools y sirve EXCLUSIVAMENTE
@@ -30,7 +30,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 $IsQa = $Flavor -eq "qa-loopback"
-$BundleName = if ($IsQa) { "PulseCore-Qa-Loopback-Windows" } else { "PulseCore-Server-Windows" }
+$BundleName = if ($IsQa) { "Videodrome-Qa-Loopback-Windows" } else { "Videodrome-Server-Windows" }
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = "dist\$BundleName"
 }
@@ -47,7 +47,7 @@ if ($CargoToml -match '(?ms)\[workspace\.package\].*?^version\s*=\s*"([^"]+)"') 
 }
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Pulse Core — Compilación Servidor Windows x64   " -ForegroundColor Cyan
+Write-Host "  Videodrome — Compilación Servidor Windows x64   " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 # 1. Verificar Cargo / Rust y rustc
@@ -118,7 +118,7 @@ Write-Host "`n[3/5] Generando scripts de arranque..." -ForegroundColor Yellow
 
 $StartBat = @(
     '@echo off',
-    'title Pulse Core Servidor',
+    'title Videodrome Servidor',
     'tasklist /FI "IMAGENAME eq mule-daemon.exe" 2>nul | find /I "mule-daemon.exe" >nul',
     'if errorlevel 1 start "" "%~dp0mule-daemon.exe"',
     'timeout /t 2 /nobreak >nul',
@@ -160,7 +160,7 @@ foreach ($rel in $CoreFiles) {
 
 $VersionObj = [ordered]@{
     schemaVersion = 1
-    product = "PulseCore"
+    product = "Videodrome"
     version = $AppVersion
     protocolVersion = 1
     distributionFlavor = $Flavor

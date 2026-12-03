@@ -6,16 +6,16 @@ FROM debian:bookworm-slim AS runtime
 
 ARG TARGETARCH
 
-LABEL org.opencontainers.image.title="Pulse Core (eMule-Rust)" \
+LABEL org.opencontainers.image.title="Videodrome (eMule-Rust)" \
       org.opencontainers.image.description="Daemon P2P eD2K, Kad DHT y BitTorrent con WebUI embebida y automatización Servarr" \
-      org.opencontainers.image.source="https://github.com/caraveliko/PulseCore" \
+      org.opencontainers.image.source="https://github.com/caraveliko/Videodrome" \
       org.opencontainers.image.licenses="GPL-2.0-or-later"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates tzdata gosu curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 1000 pulsecore \
-    && useradd --uid 1000 --gid 1000 --home-dir /config --shell /usr/sbin/nologin pulsecore \
+    && groupadd --gid 1000 videodrome \
+    && useradd --uid 1000 --gid 1000 --home-dir /config --shell /usr/sbin/nologin videodrome \
     && mkdir -p /config /data/downloads /data/media/Movies /data/media/Series \
     && chown -R 1000:1000 /config /data
 

@@ -61,7 +61,7 @@ async fn handle_mock_capture(
     let req_entry = CapturedHttpRequest {
         path: path.clone(),
         auth: header_str("authorization"),
-        pulse_token: header_str("x-pulsecore-token"),
+        pulse_token: header_str("x-videodrome-token"),
         title: header_str("title"),
         priority: header_str("priority"),
         tags: header_str("tags"),
@@ -407,7 +407,7 @@ async fn test_external_channels_loopback_delivery_and_retries() {
         .find(|r| r.path == "/ntfy/pulse-topic")
         .expect("petición ntfy");
     assert_eq!(ntfy_req.auth.as_deref(), Some("Bearer ntfy-bearer-1"));
-    assert_eq!(ntfy_req.title.as_deref(), Some("Prueba de Pulse Core"));
+    assert_eq!(ntfy_req.title.as_deref(), Some("Prueba de Videodrome"));
     assert!(ntfy_req.priority.is_some());
     assert!(ntfy_req.tags.is_some());
 
@@ -416,7 +416,7 @@ async fn test_external_channels_loopback_delivery_and_retries() {
         .find(|r| r.path == "/discord/hook")
         .expect("petición Discord");
     let disc_json: Value = serde_json::from_str(&disc_req.body).expect("JSON Discord");
-    assert_eq!(disc_json["username"], "Pulse Core");
+    assert_eq!(disc_json["username"], "Videodrome");
     assert!(disc_json["embeds"].as_array().unwrap().len() == 1);
 
     let wh_reqs: Vec<&CapturedHttpRequest> =
@@ -424,7 +424,7 @@ async fn test_external_channels_loopback_delivery_and_retries() {
     assert_eq!(wh_reqs.len(), 2, "Debe haber 1 reintento tras el 500");
     assert_eq!(wh_reqs[1].pulse_token.as_deref(), Some("hdr-secret-99"));
     let wh_json: Value = serde_json::from_str(&wh_reqs[1].body).expect("JSON Webhook");
-    assert_eq!(wh_json["source"], "pulse-core");
+    assert_eq!(wh_json["source"], "videodrome");
     assert_eq!(wh_json["notification"]["kind"], "test");
 
     // Verificar estado guardado por canal en getConfig.

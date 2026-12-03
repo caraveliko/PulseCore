@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Panel inspector inferior, gestión de servidores eD2K y red Kademlia DHT.
+// Videodrome WebUI — Panel inspector inferior, gestión de servidores eD2K y red Kademlia DHT.
 // Extraído de web/index.html.
 
 // === GESTIÓN DEL PANEL INSPECTOR INFERIOR ===
@@ -647,7 +647,7 @@ document.addEventListener('keydown', (e) => {
       content.style.height = `${saved}px`;
     }
   } catch (err) {
-    console.warn('[PulseCore] No se pudo leer altura guardada del inspector:', err);
+    console.warn('[Videodrome] No se pudo leer altura guardada del inspector:', err);
   }
 
   let dragging = false;
@@ -681,7 +681,7 @@ document.addEventListener('keydown', (e) => {
         localStorage.setItem('pulse_inspector_height', String(finalH));
       }
     } catch (err) {
-      console.warn('[PulseCore] No se pudo guardar altura del inspector:', err);
+      console.warn('[Videodrome] No se pudo guardar altura del inspector:', err);
     }
   });
 })();

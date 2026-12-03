@@ -180,7 +180,7 @@ mod platform {
     const IDM_NOTIFICATIONS: usize = 1006;
 
     const RUN_REG_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
-    const RUN_REG_VALUE: &str = "PulseCore";
+    const RUN_REG_VALUE: &str = "Videodrome";
     const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
 
     struct TrayState {
@@ -235,7 +235,7 @@ mod platform {
         unsafe {
             let hmodule = GetModuleHandleW(None).map_err(|e| format!("GetModuleHandleW: {e}"))?;
             let hinstance: HINSTANCE = hmodule.into();
-            let class_name = w!("PulseCoreTrayWindowClass");
+            let class_name = w!("VideodromeTrayWindowClass");
 
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(wnd_proc),
@@ -257,7 +257,7 @@ mod platform {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class_name,
-                w!("Pulse Core Tray"),
+                w!("Videodrome Tray"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,
@@ -286,7 +286,7 @@ mod platform {
                 hIcon: (*state_ptr).hicon,
                 ..Default::default()
             };
-            fill_utf16_buf(&mut nid.szTip, &format!("Pulse Core — {web_url}"));
+            fill_utf16_buf(&mut nid.szTip, &format!("Videodrome — {web_url}"));
 
             if !Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
                 let _ = DestroyWindow(hwnd);
@@ -484,7 +484,7 @@ mod platform {
             return;
         };
 
-        let status_label = to_wide(&format!("Pulse Core ({})", state.config.web_url));
+        let status_label = to_wide(&format!("Videodrome ({})", state.config.web_url));
         let _ = AppendMenuW(
             hmenu,
             MF_STRING | MF_GRAYED,
@@ -794,7 +794,7 @@ mod tests {
             sequence: 4,
             download: DownloadSnapshot {
                 id: Uuid::nil(),
-                file_name: "PulseCore-Ubuntu-ARM64.iso".to_string(),
+                file_name: "Videodrome-Ubuntu-ARM64.iso".to_string(),
                 total_bytes: 1024,
                 received_bytes: 1024,
                 verified_bytes: 1024,
@@ -824,7 +824,7 @@ mod tests {
             evaluate_event_frame(&done, &mut was_connected, &mut last_server),
             Some(BalloonNotice {
                 title: "Descarga completada".to_string(),
-                body: "PulseCore-Ubuntu-ARM64.iso".to_string(),
+                body: "Videodrome-Ubuntu-ARM64.iso".to_string(),
                 is_warning: false,
             })
         );

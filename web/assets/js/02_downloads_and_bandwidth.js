@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Filtros y ordenación de descargas, gráficas sparkline, monitor de ancho de banda y tooltips.
+// Videodrome WebUI — Filtros y ordenación de descargas, gráficas sparkline, monitor de ancho de banda y tooltips.
 // Extraído de web/index.html.
 
 // === ESTADO DE FILTROS Y ORDENACIÓN DE DESCARGAS ===
@@ -1471,13 +1471,13 @@ function showSmartTooltip(targetEl, type, id) {
     const primaryPath = lastDiskSpaceInfo?.incoming?.path || lastDiskSpaceInfo?.dataDir?.path || '-';
     html = `
       <div class="stt-header" style="color: #10b981;">🖥️ Servidor Host (${hostName})</div>
-      <div class="stt-desc">Demonio P2P y automatización multimedia PulseCore en ejecución.</div>
+      <div class="stt-desc">Demonio P2P y automatización multimedia Videodrome en ejecución.</div>
       <div class="stt-grid">
         <span class="stt-lbl">Dirección:</span><span class="stt-val">${hostAddr}:${location.port || '4660'}</span>
         <span class="stt-lbl">Sistema / RAM:</span><span class="stt-val">${osName} · ${ramTotal}</span>
         <span class="stt-lbl">Descargas:</span><span class="stt-val">${primaryPath}</span>
         <span class="stt-lbl">Conexión:</span><span class="stt-val" style="color: #22c55e;">WebSocket RPC Activo</span>
-        <span class="stt-lbl">Versión:</span><span class="stt-val">PulseCore ${daemonVer}</span>
+        <span class="stt-lbl">Versión:</span><span class="stt-val">Videodrome ${daemonVer}</span>
       </div>
     `;
   } else if (type === 'header-speed') {

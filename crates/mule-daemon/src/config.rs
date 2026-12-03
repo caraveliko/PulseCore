@@ -60,7 +60,7 @@ pub struct DaemonConfig {
 
 /// URL oficial predeterminada para el manifiesto de actualizaciones.
 pub const DEFAULT_UPDATE_MANIFEST_URL: &str =
-    "https://github.com/caraveliko/PulseCore/releases/latest/download/manifest.json";
+    "https://github.com/caraveliko/Videodrome/releases/latest/download/manifest.json";
 
 /// Canal de actualización predeterminado.
 pub const DEFAULT_UPDATE_CHANNEL: &str = "stable";

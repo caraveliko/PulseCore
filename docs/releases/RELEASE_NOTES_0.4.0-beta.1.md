@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.0-beta.1
+# Notas de la Versión — Videodrome v0.4.0-beta.1
 
 **Fecha de publicación:** 19 de noviembre de 2026  
 **Estado:** Versión beta — arquitectura moderna de negociación de pares 2026 (`PC26`), transporte QUIC P2P autenticado por Ed25519, criptografía post-cuántica híbrida, conectividad NAT/IPv6 y endurecimiento integral de `mule-torrent`.
@@ -7,7 +7,7 @@
 
 ## 1. Síntesis de la Versión
 
-La versión **v0.4.0-beta.1** introduce el salto generacional hacia el estándar **Pulse Core 2026** (documentado en el [ADR 0005](../ed2k/decisions/0005-negociacion-pares-2026.md)): endurecimiento completo sobre la pila clásica retrocompatible con eMule 0.72a / aMule, negociación moderna `PC26` con degradación automática, transporte QUIC multipunto, cascada NAT IPv4/IPv6 y alineación de seguridad y red de `mule-torrent`.
+La versión **v0.4.0-beta.1** introduce el salto generacional hacia el estándar **Videodrome 2026** (documentado en el [ADR 0005](../ed2k/decisions/0005-negociacion-pares-2026.md)): endurecimiento completo sobre la pila clásica retrocompatible con eMule 0.72a / aMule, negociación moderna `PC26` con degradación automática, transporte QUIC multipunto, cascada NAT IPv4/IPv6 y alineación de seguridad y red de `mule-torrent`.
 
 ---
 
@@ -19,7 +19,7 @@ La versión **v0.4.0-beta.1** introduce el salto generacional hacia el estándar
 - **SUI V2, caché de claves verificadas y persistencia AICH (`sui_cache.rs`, `aich_hashes.rs`)**: caché persistente en SQLite de claves RSA-384 verificadas (permitiendo solicitar `state = 1` en reconexiones), soporte completo de firma SUI V2 y almacenamiento persistente de hashsets de partes AICH (`OP_HASHSETANSWER2`).
 - ***Pipelining* adaptativo por BDP, LEDBAT++ pasivo y puntuación anti-Sybil**: ajuste dinámico de ventana (`3..=36` bloques) según ancho de banda y RTT suavizado, estimador LEDBAT++ pasivo en USS (`uss_ledbat.rs`), puntuación con diversidad por subred y *backoff* con *jitter* (`peer_scoring.rs`), más política actualizada de archivos no compresibles (`compression_policy.rs`).
 
-### Capa 2 — Perfil Moderno Pulse Core 2026 (`PC26`) y Conectividad Avanzada
+### Capa 2 — Perfil Moderno Videodrome 2026 (`PC26`) y Conectividad Avanzada
 - **Transporte cifrado oportunista `PC26-AEAD`**: intercambio efímero **X25519** e **híbrido post-cuántico X25519 + ML-KEM-768 (FIPS 203)** con `HKDF-SHA256` y cifrado autenticado `ChaCha20-Poly1305` iniciado por marcador no colisionante `"PC26"`, con repliegue automático a RC4 heredado.
 - **Identidad Ed25519 (SUI v3), Zstd acotado y Merkle BLAKE3/SHA-256**: firma persistente Ed25519 (`pulse_identity.key`) vinculada al `transcript_hash` de la sesión, compresión Zstd acotada y verificación por árbol de Merkle de 32 bytes.
 - **Conectividad NAT, Dual-Stack IPv6, QUIC P2P y Perforación UDP**:

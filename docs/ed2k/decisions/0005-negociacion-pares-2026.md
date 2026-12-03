@@ -1,4 +1,4 @@
-# ADR 0005: Negociación Moderna de Pares 2026 (Pulse Core / `PC26`)
+# ADR 0005: Negociación Moderna de Pares 2026 (Videodrome / `PC26`)
 
 ## Estado
 Aceptado
@@ -26,7 +26,7 @@ Adoptar una arquitectura de modernización en **dos capas estrictamente separada
    - Persistencia de hashsets de partes AICH (`file_aich_part_hashes`).
    - *Pipelining* adaptativo por producto ancho de banda × retardo (BDP) manteniendo los niveles clásicos para pares lentos (`<= 150 KiB/s`), estimador pasivo LEDBAT++ como complemento de USS, puntuación de pares con diversidad de subred y *backoff* diferenciado con *jitter*, y lista ampliada de extensiones incompresibles.
 
-2. **Capa 2 — Perfil moderno Pulse Core 2026 (`PC26`) con degradación automática**:
+2. **Capa 2 — Perfil moderno Videodrome 2026 (`PC26`) con degradación automática**:
    - Negociado únicamente mediante etiquetas TLV estándar en `OP_HELLO` (`"pc26_caps"`, `"pc26_ed25519"`, `"pc26_ipv6"`, `"pc26_quic"`) y mediante un prefijo mágico oportunista no colisionante (`"PC26"`, `0x50 0x43 0x32 0x36`).
    - Transporte cifrado AEAD `ChaCha20-Poly1305` con intercambio efímero **X25519** o **híbrido post-cuántico X25519 + ML-KEM-768 (FIPS 203)** y derivación `HKDF-SHA256`, permitiendo cifrado oportunista sin conocer previamente el `user_hash`.
    - Identidad moderna **Ed25519** (`pulse_identity.key`) para SUI v3 mediante vinculación de canal (*channel binding*) sobre el `transcript_hash` SHA-256 de la sesión.

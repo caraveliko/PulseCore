@@ -9,7 +9,7 @@
 #   systemctl --user enable --now mule-daemon.service
 
 [Unit]
-Description=Pulse Core Daemon (eD2K + Kademlia + BitTorrent)
+Description=Videodrome Daemon (eD2K + Kademlia + BitTorrent)
 After=network-online.target
 Wants=network-online.target
 

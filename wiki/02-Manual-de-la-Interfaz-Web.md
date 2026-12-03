@@ -1,6 +1,6 @@
 # 🖥️ 02. Manual Completo de la Interfaz Web (WebUI)
 
-La interfaz web de **Pulse Core** es servida directamente por el binario `mule-daemon` en el puerto `4660`. Es una aplicación reactiva en tiempo real que se comunica mediante **WebSockets bidireccionales**, lo que significa que el progreso de descarga, las tasas de transferencia y el estado de las fuentes se actualizan al milisegundo sin tener que recargar la página.
+La interfaz web de **Videodrome** es servida directamente por el binario `mule-daemon` en el puerto `4660`. Es una aplicación reactiva en tiempo real que se comunica mediante **WebSockets bidireccionales**, lo que significa que el progreso de descarga, las tasas de transferencia y el estado de las fuentes se actualizan al milisegundo sin tener que recargar la página.
 
 ---
 
@@ -8,7 +8,7 @@ La interfaz web de **Pulse Core** es servida directamente por el binario `mule-d
 
 En la parte superior de la interfaz encontrarás la barra de control fija:
 
-- **Logotipo y Estado Global**: Muestra el icono de Pulse Core y el estado de la conexión en vivo (punto verde = WebSocket conectado; punto rojo = reconectando).
+- **Logotipo y Estado Global**: Muestra el icono de Videodrome y el estado de la conexión en vivo (punto verde = WebSocket conectado; punto rojo = reconectando).
 - **Indicadores de Velocidad en Tiempo Real**:
   - 🔻 **Bajada**: Velocidad global agregada en KiB/s o MiB/s.
   - 🔺 **Subida**: Velocidad de subida compartida hacia otros pares.
@@ -98,7 +98,7 @@ Permite supervisar la salud de la red Kademlia DHT:
 - **Estado**: `Conectado` (verde), `Conectando` (amarillo) o `Desconectado` (rojo).
 - **Estado de Cortafuegos**:
   - `Abierto`: Tu puerto UDP `39737` es accesible desde el exterior. Máxima velocidad de búsqueda.
-  - `Tras cortafuegos (*Firewalled*)`: Tráfico UDP bloqueado. Pulse Core activará automáticamente un cliente compañero (*Buddy*) para permitir transferencias.
+  - `Tras cortafuegos (*Firewalled*)`: Tráfico UDP bloqueado. Videodrome activará automáticamente un cliente compañero (*Buddy*) para permitir transferencias.
 - **Contactos Activos**: Número de nodos conocidos en tus K-buckets (lo óptimo es entre 200 y 800 contactos).
 - **Botón Bootstrap**: Si la red Kad no conecta, puedes introducir la IP y puerto de un nodo activo o cargar un archivo `nodes.dat`.
 
@@ -116,7 +116,7 @@ Muestra los archivos que estás compartiendo en la red:
 
 ## 7. Pestaña de Cine & Series (🎬)
 
-Es el módulo de biblioteca multimedia propio de Pulse Core:
+Es el módulo de biblioteca multimedia propio de Videodrome:
 - **Vista en Cuadrícula de Portadas**: Muestra los pósteres oficiales de películas y series catalogadas en tu disco.
 - **Ficha Técnica**: Al pulsar sobre cualquier título, verás su sinopsis, año, director, pistas de audio, resolución y si cuenta con subtítulo sincronizado `.es.srt`.
 - **Estatus de Enlace Duro**: Muestra si el archivo está enlazado (*Zero-Copy*) con tu carpeta de Plex o Jellyfin.
@@ -133,7 +133,7 @@ Muestra las trazas de depuración de Rust generadas en tiempo real mediante `tra
 
 ## 9. Centro de Notificaciones y Canales *Push* (🔔)
 
-Pulse Core integra un centro de alertas persistente y canales externos bajo demanda:
+Videodrome integra un centro de alertas persistente y canales externos bajo demanda:
 - **Campana en la barra superior (`🔔`)**: muestra el contador de notificaciones no leídas, un desplegable con filtros temáticos (`Todas`, `No leídas`, `Descargas`, `Biblioteca`, `Sistema`), marcado individual o masivo como leídas y activación rápida de **notificaciones del navegador** y **aviso sonoro**.
 - **Pestaña `Opciones → 🔔 Notificaciones`**:
   - Activa o desactiva por evento (`downloadCompleted`, `downloadFailed`, `mediaReady`, `mediaGrabbed`, `updateAvailable`, etc.) y fija un umbral mínimo de espacio libre en disco.

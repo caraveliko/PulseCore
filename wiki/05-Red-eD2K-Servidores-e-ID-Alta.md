@@ -39,14 +39,14 @@ Crea dos reglas dirigidas hacia la IP local de tu ordenador o servidor (ej. `192
 - **Puerto eD2K**: Puerto `39735` ➔ Protocolo **TCP**.
 - **Puerto Kad**: Puerto `39737` ➔ Protocolo **UDP**.
 
-*(Si has cambiado los puertos predeterminados en la pestaña Ajustes de Pulse Core, abre los puertos que hayas configurado).*
+*(Si has cambiado los puertos predeterminados en la pestaña Ajustes de Videodrome, abre los puertos que hayas configurado).*
 
 ### Paso 2: Configurar el Cortafuegos de tu Sistema Operativo
 
 #### En Linux (con `ufw`)
 ```bash
-sudo ufw allow 39735/tcp comment "Pulse Core eD2K TCP"
-sudo ufw allow 39737/udp comment "Pulse Core Kad UDP"
+sudo ufw allow 39735/tcp comment "Videodrome eD2K TCP"
+sudo ufw allow 39737/udp comment "Videodrome Kad UDP"
 sudo ufw reload
 ```
 
@@ -65,6 +65,6 @@ Si has abierto los puertos en el router y en el cortafuegos pero continúas reci
 En las redes eD2K existen servidores falsos o maliciosos (*fake servers*) creados para espiar o enviar resultados spam.
 
 Para mantener una lista de servidores limpia y segura:
-1. En la pestaña **Ajustes** de Pulse Core, mantén activada la opción **«Filtro de IPs maliciosas (`ipfilter.dat`)»**.
+1. En la pestaña **Ajustes** de Videodrome, mantén activada la opción **«Filtro de IPs maliciosas (`ipfilter.dat`)»**.
 2. Utiliza siempre listas comunitarias de confianza mantenidas por grupos históricos de eMule (como *Gruk* o *Peerates*).
-3. Pulse Core incluye protección anti-SSRF integrada que impide que servidores maliciosos intenten redirigir tu tráfico hacia dispositivos de tu red doméstica.
+3. Videodrome incluye protección anti-SSRF integrada que impide que servidores maliciosos intenten redirigir tu tráfico hacia dispositivos de tu red doméstica.

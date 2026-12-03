@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.3.0-beta.2
+# Notas de la Versión — Videodrome v0.3.0-beta.2
 
 **Fecha de publicación:** 17 de noviembre de 2026  
 **Estado:** Versión beta — mejoras de compatibilidad multiplataforma, seguridad CodeQL y sincronización WebUI.
@@ -7,7 +7,7 @@
 
 ## 1. Síntesis de la Versión
 
-La versión **v0.3.0-beta.2** consolida la arquitectura del servidor unificado **Pulse Core** (anteriormente eMule-Rust), incorporando correcciones críticas de compatibilidad para entornos Windows, actualizaciones de seguridad auditadas mediante análisis estático CodeQL y optimizaciones en la interfaz web embebida.
+La versión **v0.3.0-beta.2** consolida la arquitectura del servidor unificado **Videodrome** (anteriormente eMule-Rust), incorporando correcciones críticas de compatibilidad para entornos Windows, actualizaciones de seguridad auditadas mediante análisis estático CodeQL y optimizaciones en la interfaz web embebida.
 
 ---
 
@@ -25,7 +25,7 @@ La versión **v0.3.0-beta.2** consolida la arquitectura del servidor unificado *
 ### Interfaz Web (WebUI) y Asistente
 - **Aviso legal obligatorio**: incorporación de pantalla de conformidad inicial y términos de uso en el primer arranque de la interfaz web.
 - **Generación dinámica de contraseñas de prueba**: sustitución de contraseñas fijas por identificadores dinámicos UUID en la suite de pruebas de autenticación WebUI.
-- **Sincronización de autoría y contribución**: actualización de la información de autores y contribuyentes del proyecto Pulse Core.
+- **Sincronización de autoría y contribución**: actualización de la información de autores y contribuyentes del proyecto Videodrome.
 
 ---
 

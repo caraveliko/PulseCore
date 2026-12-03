@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
-//! Creación y restauración de copias de seguridad portables (`.zip`) de Pulse Core.
+//! Creación y restauración de copias de seguridad portables (`.zip`) de Videodrome.
 //! Empaqueta la identidad criptográfica (`cryptkey.dat`, `userhash.dat`), nodos Kad
 //! (`nodes.dat`), lista de servidores (`server.met`) y el manifiesto de ajustes,
 //! créditos de pares, amigos, categorías, indexadores y biblioteca multimedia.
@@ -478,7 +478,7 @@ pub async fn handle_settings_export_backup(state: &AppState) -> Result<Value, Js
 
     let now = time::OffsetDateTime::now_utc();
     let file_name = format!(
-        "pulse-core-backup-{:04}-{:02}-{:02}.zip",
+        "videodrome-backup-{:04}-{:02}-{:02}.zip",
         now.year(),
         now.month() as u8,
         now.day()
@@ -528,7 +528,7 @@ pub async fn handle_settings_restore_backup(
     let cryptkey_name = mule_crypto::cryptkey::CRYPTKEY_FILENAME;
     if !files.contains_key(BACKUP_MANIFEST_FILENAME) && !files.contains_key(cryptkey_name) {
         return Err(JsonRpcError::business(
-            "El archivo .zip no contiene una copia de seguridad válida de Pulse Core",
+            "El archivo .zip no contiene una copia de seguridad válida de Videodrome",
         ));
     }
 

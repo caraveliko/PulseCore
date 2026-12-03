@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    Prueba de humo automatizada post-empaquetado para la distribución autónoma de Pulse Core.
+    Prueba de humo automatizada post-empaquetado para la distribución autónoma de Videodrome.
 .DESCRIPTION
     Ejecución en un directorio temporal estéril fuera del repositorio Git:
     1. Copia o extrae la distribución ensamblada en una ubicación temporal aislada.
@@ -44,23 +44,23 @@ $ExpectedFlavor = $Flavor
 
 if ([string]::IsNullOrWhiteSpace($BundleDir)) {
     if ($Flavor -eq "qa-loopback") {
-        $BundleDir = "dist\PulseCore-Qa-Loopback-Windows"
+        $BundleDir = "dist\Videodrome-Qa-Loopback-Windows"
     } else {
-        $BundleDir = "dist\PulseCore-Server-Windows"
+        $BundleDir = "dist\Videodrome-Server-Windows"
     }
 }
 
 $SourceBundle = Join-Path $Root $BundleDir
 if ([string]::IsNullOrWhiteSpace($ZipPath)) {
     if ($ExpectedFlavor -eq "qa-loopback") {
-        $ZipPath = Join-Path $Root "dist\PulseCore-Qa-Loopback-Windows-x64.zip"
+        $ZipPath = Join-Path $Root "dist\Videodrome-Qa-Loopback-Windows-x64.zip"
     } else {
-        $ZipPath = Join-Path $Root "dist\PulseCore-Server-Windows-x64.zip"
+        $ZipPath = Join-Path $Root "dist\Videodrome-Server-Windows-x64.zip"
     }
 }
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Pulse Core — Prueba de humo post-empaquetado    " -ForegroundColor Cyan
+Write-Host "  Videodrome — Prueba de humo post-empaquetado    " -ForegroundColor Cyan
 Write-Host "  Variante: $ExpectedFlavor                       " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
@@ -68,9 +68,9 @@ Write-Host "==================================================" -ForegroundColor
 # 1. Crear entorno temporal aislado fuera del repositorio
 # -----------------------------------------------------------------------------
 $TestId = [guid]::NewGuid().ToString("N").Substring(0, 8)
-$IsolatedTempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "PulseCore-SmokeTest-$ExpectedFlavor-$TestId"
-$BundleCopyDir = Join-Path $IsolatedTempRoot "bundle\PulseCore-Windows"
-$WorkDir = Join-Path $IsolatedTempRoot "workdir\PulseCore"
+$IsolatedTempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "Videodrome-SmokeTest-$ExpectedFlavor-$TestId"
+$BundleCopyDir = Join-Path $IsolatedTempRoot "bundle\Videodrome-Windows"
+$WorkDir = Join-Path $IsolatedTempRoot "workdir\Videodrome"
 
 Write-Host "`n[1/6] Creando sandbox de prueba aislado en:" -ForegroundColor Yellow
 Write-Host "  $IsolatedTempRoot" -ForegroundColor Gray
@@ -139,7 +139,7 @@ try {
 
     $VersionJson = Get-Content $VersionFile -Raw | ConvertFrom-Json
     if ($VersionJson.schemaVersion -ne 1) { throw "schemaVersion inesperado: $($VersionJson.schemaVersion)" }
-    if ($VersionJson.product -notin @("PulseCore", "eMuleRust")) { throw "Nombre de producto inesperado: $($VersionJson.product)" }
+    if ($VersionJson.product -notin @("Videodrome", "eMuleRust")) { throw "Nombre de producto inesperado: $($VersionJson.product)" }
     if ($VersionJson.protocolVersion -ne 1) { throw "protocolVersion inesperado: $($VersionJson.protocolVersion)" }
     if ($VersionJson.gitCommit.Length -ne 40) { throw "gitCommit debe ser un hash SHA completo de 40 caracteres: $($VersionJson.gitCommit)" }
     if (!$VersionJson.toolchains.rustc) { throw "Falta toolchains.rustc en version.json" }

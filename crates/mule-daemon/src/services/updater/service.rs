@@ -412,7 +412,7 @@ impl UpdaterService {
             manifest_url = %url,
             channel = %active_channel,
             current_version = %current_ver,
-            "Comprobando actualizaciones de Pulse Core"
+            "Comprobando actualizaciones de Videodrome"
         );
 
         let mut response = match fetch_validated_response(

@@ -309,7 +309,7 @@ pub async fn handle_servers_search(
     {
         if !mule_network_policy::content_policy::is_allowed_video_extension(ext) {
             return Err(JsonRpcError::invalid_params(&format!(
-                "Extensión '.{}' no permitida en búsqueda: Pulse Core solo permite archivos de vídeo",
+                "Extensión '.{}' no permitida en búsqueda: Videodrome solo permite archivos de vídeo",
                 ext.trim_start_matches('.')
             )));
         }

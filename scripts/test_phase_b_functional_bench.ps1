@@ -238,7 +238,7 @@ Write-Host "==================================================" -ForegroundColor
 Write-Host "  Fase B - Banco funcional RPC (loopback)         " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
-$zip = Get-ChildItem (Join-Path $Root "dist") -Filter "PulseCore-Qa-Loopback-Windows-x64.zip" |
+$zip = Get-ChildItem (Join-Path $Root "dist") -Filter "Videodrome-Qa-Loopback-Windows-x64.zip" |
        Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (!$zip) { throw "No se encontró el ZIP QA loopback en dist/; ejecuta primero build_windows_server.ps1 -Flavor qa-loopback" }
 

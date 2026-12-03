@@ -163,13 +163,13 @@ pub fn build_discord_payload(record: &NotificationRecord) -> serde_json::Value {
     let sev = parse_severity(&record.severity);
     let title = format!("{} {}", sev.icon(), record.title);
     json!({
-        "username": "Pulse Core",
+        "username": "Videodrome",
         "embeds": [{
             "title": title,
             "description": record.body,
             "color": discord_color_for_severity(sev),
             "footer": {
-                "text": format!("Pulse Core · {}", record.category),
+                "text": format!("Videodrome · {}", record.category),
             }
         }]
     })
@@ -198,7 +198,7 @@ pub async fn send_discord(
 /// Construye la carga JSON estándar para el canal Webhook genérico.
 pub fn build_webhook_payload(record: &NotificationRecord) -> serde_json::Value {
     json!({
-        "source": "pulse-core",
+        "source": "videodrome",
         "version": crate::rpc::methods::DAEMON_VERSION,
         "notification": record,
     })
@@ -224,7 +224,7 @@ pub async fn send_webhook(
     let mut headers = Vec::new();
     let secret = sanitize_http_header_value(&cfg.secret);
     if !secret.is_empty() {
-        headers.push(("X-PulseCore-Token".to_string(), secret));
+        headers.push(("X-Videodrome-Token".to_string(), secret));
     }
 
     post_with_retries(url, &headers, &body, "application/json", network_policy).await
@@ -281,7 +281,7 @@ mod tests {
     fn test_generic_webhook_payload_contains_notification() {
         let rec = sample_record("info");
         let payload = build_webhook_payload(&rec);
-        assert_eq!(payload["source"], "pulse-core");
+        assert_eq!(payload["source"], "videodrome");
         assert_eq!(payload["notification"]["id"], 42);
         assert_eq!(payload["notification"]["kind"], "downloadCompleted");
     }

@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.0-beta.5
+# Notas de la Versión — Videodrome v0.4.0-beta.5
 
 **Fecha de publicación:** 21 de noviembre de 2026  
 **Estado:** Versión beta — **Rediseño integral de Opciones y barra de estado inferior**, **navegación P2P unificada**, **cinta continua de partes en Descargas**, **responsividad elástica** y **entrega inmediata de estilos/scripts sin caché heredada**.
@@ -7,7 +7,7 @@
 
 ## 1. Síntesis de la Versión
 
-La versión **v0.4.0-beta.5** consolida la evolución visual y funcional de la WebUI embebida de Pulse Core. Reorganiza por completo el panel de **Opciones** para hacerlo intuitivo tanto en instalaciones locales/USB como en servidores NAS, renueva la barra inferior con telemetría limpia, simplifica la cabecera principal a 5 pestañas unificando *Servidores eD2k* y *Red Kademlia DHT* bajo **Red P2P**, e incorpora mejoras de densidad, cinta de partes en descargas y escalones responsivos para ventanas estrechas.
+La versión **v0.4.0-beta.5** consolida la evolución visual y funcional de la WebUI embebida de Videodrome. Reorganiza por completo el panel de **Opciones** para hacerlo intuitivo tanto en instalaciones locales/USB como en servidores NAS, renueva la barra inferior con telemetría limpia, simplifica la cabecera principal a 5 pestañas unificando *Servidores eD2k* y *Red Kademlia DHT* bajo **Red P2P**, e incorpora mejoras de densidad, cinta de partes en descargas y escalones responsivos para ventanas estrechas.
 
 ---
 

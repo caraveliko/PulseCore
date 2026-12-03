@@ -1,6 +1,6 @@
 # 🤖 11. Automatización con IA y Servidor MCP
 
-**Pulse Core** es el primer motor P2P del mundo diseñado nativamente para la era de la Inteligencia Artificial. A través de su ejecutable dedicado **`mule-mcp`**, implementa el estándar abierto **Model Context Protocol (MCP)**, permitiendo a asistentes de IA como **Antigravity**, **Claude Code**, **Gemini CLI** o **Cursor** controlar el daemon de forma autónoma y segura mediante lenguaje natural.
+**Videodrome** es el primer motor P2P del mundo diseñado nativamente para la era de la Inteligencia Artificial. A través de su ejecutable dedicado **`mule-mcp`**, implementa el estándar abierto **Model Context Protocol (MCP)**, permitiendo a asistentes de IA como **Antigravity**, **Claude Code**, **Gemini CLI** o **Cursor** controlar el daemon de forma autónoma y segura mediante lenguaje natural.
 
 ---
 
@@ -29,7 +29,7 @@ Añade el servidor en tu archivo de configuración de Claude:
 {
   "mcpServers": {
     "pulse-core": {
-      "command": "/ruta/absoluta/a/PulseCore/target/release/mule-mcp",
+      "command": "/ruta/absoluta/a/Videodrome/target/release/mule-mcp",
       "args": ["--daemon-url", "ws://127.0.0.1:4660/rpc"]
     }
   }
@@ -65,7 +65,7 @@ Algunas de las capacidades que la IA puede ejecutar:
 
 ## 4. Ejemplos de Uso en Lenguaje Natural
 
-Una vez conectado, puedes interactuar con tu servidor Pulse Core de formas increíbles:
+Una vez conectado, puedes interactuar con tu servidor Videodrome de formas increíbles:
 
 - 💬 *«¿Cuál es el estado de mis descargas hoy?»*  
   👉 La IA listará las transferencias activas, el tiempo restante estimado y la velocidad global.

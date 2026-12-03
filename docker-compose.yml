@@ -1,10 +1,10 @@
 services:
-  pulsecore:
+  videodrome:
     # Para usar la imagen publicada en GHCR en lugar de compilar en local,
     # comenta "build: ." y descomenta la línea "image:" siguiente:
-    # image: ghcr.io/caraveliko/pulsecore:latest
+    # image: ghcr.io/caraveliko/videodrome:latest
     build: .
-    container_name: pulsecore
+    container_name: videodrome
     restart: unless-stopped
 
     ports:

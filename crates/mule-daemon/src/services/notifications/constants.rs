@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
-//! Constantes y límites operativos del sistema de notificaciones de Pulse Core.
+//! Constantes y límites operativos del sistema de notificaciones de Videodrome.
 
 /// Clave de ajuste persistida en SQLite para la configuración de notificaciones.
 pub const SETTING_NOTIFICATIONS_CONFIG: &str = "notifications_config_v1";

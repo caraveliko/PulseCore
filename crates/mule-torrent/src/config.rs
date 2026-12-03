@@ -11,7 +11,7 @@ use thiserror::Error;
 /// Límite predeterminado de pares simultáneos por descarga torrent.
 pub const DEFAULT_TORRENT_PEER_LIMIT: usize = 32;
 /// Cadena identificadora de cliente anunciada en cabeceras HTTP y extensiones BitTorrent.
-pub const DEFAULT_TORRENT_CLIENT_NAME: &str = "PulseCore/2026";
+pub const DEFAULT_TORRENT_CLIENT_NAME: &str = "Videodrome/2026";
 
 /// Errores tipados del motor BitTorrent integrado.
 #[derive(Debug, Error)]

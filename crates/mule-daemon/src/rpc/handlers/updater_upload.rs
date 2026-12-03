@@ -121,9 +121,9 @@ pub(crate) async fn handle_upload_update(
             }
             let message = if auto_restart {
                 if applied.managed_by_systemd {
-                    "Binario validado e instalado correctamente. systemd está reiniciando Pulse Core."
+                    "Binario validado e instalado correctamente. systemd está reiniciando Videodrome."
                 } else {
-                    "Binario validado e instalado correctamente. Pulse Core se está reiniciando."
+                    "Binario validado e instalado correctamente. Videodrome se está reiniciando."
                 }
             } else {
                 "Binario validado e instalado en disco. Se aplicará en el próximo reinicio."

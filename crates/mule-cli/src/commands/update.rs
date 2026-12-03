@@ -27,7 +27,7 @@ const HEALTH_INITIAL_DELAY: Duration = Duration::from_millis(1200);
 /// Intervalo de sondeo entre intentos a `/health` tras reiniciar el demonio.
 const HEALTH_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
-/// Número máximo de intentos al esperar que Pulse Core vuelva a responder en `/health`.
+/// Número máximo de intentos al esperar que Videodrome vuelva a responder en `/health`.
 const HEALTH_MAX_ATTEMPTS: usize = 30;
 
 /// Acciones disponibles bajo `mule-cli update`.
@@ -253,9 +253,9 @@ async fn upload_local_binary(
     Ok(parsed)
 }
 
-/// Sondea `GET /health` hasta confirmar que Pulse Core vuelve a estar en línea tras el reinicio.
+/// Sondea `GET /health` hasta confirmar que Videodrome vuelve a estar en línea tras el reinicio.
 async fn wait_for_health(base_url: &str) -> Result<(), Box<dyn std::error::Error>> {
-    println!("Esperando reinicio de Pulse Core...");
+    println!("Esperando reinicio de Videodrome...");
     tokio::time::sleep(HEALTH_INITIAL_DELAY).await;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(2))
@@ -272,7 +272,7 @@ async fn wait_for_health(base_url: &str) -> Result<(), Box<dyn std::error::Error
                     .get("daemonVersion")
                     .and_then(|v| v.as_str())
                     .unwrap_or("desconocida");
-                println!("Pulse Core en línea de nuevo (v{ver}).");
+                println!("Videodrome en línea de nuevo (v{ver}).");
                 return Ok(());
             }
         }

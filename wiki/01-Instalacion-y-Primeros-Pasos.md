@@ -1,6 +1,6 @@
 # 🔰 01. Instalación y Primeros Pasos
 
-Esta guía te guiará paso a paso desde la obtención del código fuente hasta la puesta en marcha de **Pulse Core** y tu primer acceso al panel de control web.
+Esta guía te guiará paso a paso desde la obtención del código fuente hasta la puesta en marcha de **Videodrome** y tu primer acceso al panel de control web.
 
 ---
 
@@ -25,13 +25,13 @@ Antes de comenzar, asegúrate de contar con:
 
 ---
 
-## 2. Clonar y Compilar Pulse Core
+## 2. Clonar y Compilar Videodrome
 
 ### Paso 1: Obtener el código fuente
 Abre una terminal o consola y clona el repositorio oficial de GitHub:
 ```bash
-git clone https://github.com/caraveliko/PulseCore.git
-cd PulseCore
+git clone https://github.com/caraveliko/Videodrome.git
+cd Videodrome
 ```
 
 ### Paso 2: Compilación nativa con Cargo
@@ -57,7 +57,7 @@ Ejecuta el daemon directamente en la terminal:
 
 Verás una salida de inicio similar a esta:
 ```text
-INFO mule_daemon: Iniciando Pulse Core v0.3.0 (Motor P2P eD2K + Kad + Torrent)
+INFO mule_daemon: Iniciando Videodrome v0.3.0 (Motor P2P eD2K + Kad + Torrent)
 INFO mule_daemon::inbound_listener: Escuchando WebUI y WebSocket RPC en 127.0.0.1:4660
 INFO mule_daemon::kad: Tabla de enrutamiento Kad inicializada
 INFO mule_daemon::services::organizer: Servicio de catalogación multimedia activo
@@ -78,7 +78,7 @@ Con el daemon en marcha, abre tu navegador web preferido (Chrome, Firefox, Edge,
 
 > 🌐 **`http://127.0.0.1:4660`**
 
-*(Si has instalado Pulse Core en un servidor doméstico o NAS, sustituye `127.0.0.1` por la dirección IP local de tu servidor en la red doméstica, por ejemplo `http://192.168.1.100:4660`).*
+*(Si has instalado Videodrome en un servidor doméstico o NAS, sustituye `127.0.0.1` por la dirección IP local de tu servidor en la red doméstica, por ejemplo `http://192.168.1.100:4660`).*
 
 ---
 
@@ -90,4 +90,4 @@ Al acceder por primera vez, te recomendamos revisar estos tres ajustes en la pes
 2. **Carpeta de Descargas (*Incoming*)**: Define la ruta de disco donde quieres que se depositen tus archivos completados (ej. `/media/disco/descargas` o `D:\Descargas`).
 3. **Carpeta Temporal (*Temp*)**: Ubicación donde se almacenarán las partes a medias mientras descargan. Te recomendamos que esté en un disco con suficiente espacio libre.
 
-¡Listo! Ya tienes Pulse Core preparado para funcionar. Pasa al siguiente manual para aprender a dominar cada pantalla de la interfaz web.
+¡Listo! Ya tienes Videodrome preparado para funcionar. Pasa al siguiente manual para aprender a dominar cada pantalla de la interfaz web.

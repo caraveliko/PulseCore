@@ -68,25 +68,25 @@ El servidor de versiones expone un archivo JSON estático firmado:
   "minSupportedVersion": "0.2.0",
   "releaseDate": "2026-11-20T12:00:00Z",
   "channel": "stable",
-  "changelogUrl": "https://github.com/caraveliko/PulseCore/releases/tag/v0.3.1",
+  "changelogUrl": "https://github.com/caraveliko/Videodrome/releases/tag/v0.3.1",
   "summary": "Corrección de concurrencia en Kad y mejoras en el reproductor web.",
   "targets": {
     "x86_64-pc-windows-msvc": {
-      "url": "https://github.com/caraveliko/PulseCore/releases/download/v0.3.1/mule-daemon-windows-x64.zip",
+      "url": "https://github.com/caraveliko/Videodrome/releases/download/v0.3.1/mule-daemon-windows-x64.zip",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "size": 15728640,
       "signature": "3b6a27bc...",
       "binaryRelativePath": "mule-daemon.exe"
     },
     "x86_64-unknown-linux-gnu": {
-      "url": "https://github.com/caraveliko/PulseCore/releases/download/v0.3.1/mule-daemon-linux-x86_64.tar.gz",
+      "url": "https://github.com/caraveliko/Videodrome/releases/download/v0.3.1/mule-daemon-linux-x86_64.tar.gz",
       "sha256": "f4c8996fb92427ae41e4649b934ca495991b7852b855e3b0c44298fc1c149a",
       "size": 14680064,
       "signature": "8a1c9e...",
       "binaryRelativePath": "mule-daemon"
     },
     "aarch64-unknown-linux-gnu": {
-      "url": "https://github.com/caraveliko/PulseCore/releases/download/v0.3.1/mule-daemon-linux-aarch64.tar.gz",
+      "url": "https://github.com/caraveliko/Videodrome/releases/download/v0.3.1/mule-daemon-linux-aarch64.tar.gz",
       "sha256": "9afbf4c8996fb92427ae41e4649b934ca495991b7852b855e3b0c44298fc1c",
       "size": 13631488,
       "signature": "12df4a...",

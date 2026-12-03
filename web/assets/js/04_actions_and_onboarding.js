@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Acciones globales, barra de herramientas, notificaciones toast, menú contextual, aviso legal y detección LowID.
+// Videodrome WebUI — Acciones globales, barra de herramientas, notificaciones toast, menú contextual, aviso legal y detección LowID.
 // Extraído de web/index.html.
 
 // === ACCIONES GLOBALES Y BOTONES ===
@@ -56,7 +56,7 @@ if (btnActionResume) {
     if (selectedIds.size > 0) {
       const count = selectedIds.size;
       for (const id of selectedIds) {
-        try { await client.call('downloads.resume', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.resume', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       addLog('info', `Reanudadas ${count} descargas seleccionadas.`);
       selectedIds.clear();
@@ -71,7 +71,7 @@ if (btnActionResume) {
       btnActionResume.disabled = true;
       for (const item of paused) {
         const id = (item.snapshot || item).id || item.id;
-        try { await client.call('downloads.resume', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.resume', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       btnActionResume.disabled = false;
       refreshDownloads();
@@ -85,7 +85,7 @@ if (btnActionPause) {
     if (selectedIds.size > 0) {
       const count = selectedIds.size;
       for (const id of selectedIds) {
-        try { await client.call('downloads.pause', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.pause', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       addLog('info', `Pausadas ${count} descargas seleccionadas.`);
       selectedIds.clear();
@@ -100,7 +100,7 @@ if (btnActionPause) {
       btnActionPause.disabled = true;
       for (const item of active) {
         const id = (item.snapshot || item).id || item.id;
-        try { await client.call('downloads.pause', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.pause', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       btnActionPause.disabled = false;
       refreshDownloads();
@@ -114,7 +114,7 @@ if (btnActionRestart) {
     if (selectedIds.size > 0) {
       const count = selectedIds.size;
       for (const id of selectedIds) {
-        try { await client.call('downloads.restart', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.restart', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       addLog('info', `Reiniciadas ${count} descargas seleccionadas.`);
       selectedIds.clear();
@@ -126,7 +126,7 @@ if (btnActionRestart) {
       btnActionRestart.disabled = true;
       for (const item of list) {
         const id = (item.snapshot || item).id || item.id;
-        try { await client.call('downloads.restart', { id }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+        try { await client.call('downloads.restart', { id }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
       }
       btnActionRestart.disabled = false;
       refreshDownloads();
@@ -146,7 +146,7 @@ if (btnActionDelete) {
     });
     if (!delFiles) return;
     for (const id of selectedIds) {
-      try { await client.call('downloads.remove', { id, deleteFiles: false }); } catch (e) { console.warn('[PulseCore] error en acción en lote:', e); }
+      try { await client.call('downloads.remove', { id, deleteFiles: false }); } catch (e) { console.warn('[Videodrome] error en acción en lote:', e); }
     }
     addLog('info', `Quitadas ${count} descargas de la lista.`);
     selectedIds.clear();
@@ -964,7 +964,7 @@ async function handleLegalDisclaimerResponse(agreed) {
           <span style="font-size: 3rem; display: block; margin-bottom: 16px;">🛑</span>
           <h3 style="margin-bottom: 12px; font-size: 1.25rem; color: #ef4444;">Programa detenido</h3>
           <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin-bottom: 20px;">
-            Ha indicado disconformidad con el aviso legal y condiciones de uso. El servidor Pulse Core se ha apagado ordenadamente.
+            Ha indicado disconformidad con el aviso legal y condiciones de uso. El servidor Videodrome se ha apagado ordenadamente.
           </p>
           <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 10px; border-radius: 6px; font-size: 0.8rem; color: #fca5a5; margin-bottom: 20px;">
             Ya puede cerrar con seguridad esta pestaña del navegador.
@@ -981,7 +981,7 @@ async function handleLegalDisclaimerResponse(agreed) {
     }
 
     if (client && typeof client.disconnect === 'function') {
-      try { client.disconnect(); } catch (err) { console.debug('[PulseCore] desconexión cliente:', err); }
+      try { client.disconnect(); } catch (err) { console.debug('[Videodrome] desconexión cliente:', err); }
     }
   }
 }

@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="docs/assets/mascot/miguel.png" alt="Miguel — Mascota oficial de Pulse Core" width="230"/>
+<img src="docs/assets/mascot/miguel.png" alt="Miguel — Mascota oficial de Videodrome" width="230"/>
 
-# Pulse Core
+# Videodrome
 
 **La reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con cifrado `PC26`, filmoteca inteligente en español e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
-[![Última versión](https://img.shields.io/github/v/release/caraveliko/PulseCore?label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/PulseCore/releases/latest)
+[![Última versión](https://img.shields.io/github/v/release/caraveliko/Videodrome?label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/Videodrome/releases/latest)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](#descarga)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](docs/docker.md)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-1.80%2B-orange.svg)](Cargo.toml)
@@ -16,9 +16,9 @@
 
 <br/>
 
-[![Descargar para Windows (64 bits)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20para%20Windows%20(x64)-Paquete%20.ZIP%20listo%20para%20usar-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/caraveliko/PulseCore/releases/latest/download/PulseCore-Server-Windows-x64.zip)
+[![Descargar para Windows (64 bits)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20para%20Windows%20(x64)-Paquete%20.ZIP%20listo%20para%20usar-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/caraveliko/Videodrome/releases/latest/download/Videodrome-Server-Windows-x64.zip)
 &nbsp;
-[![Todas las descargas](https://img.shields.io/badge/Otras%20descargas-EXE%20%7C%20Linux%20%7C%20ARM64-2ea44f?style=for-the-badge)](https://github.com/caraveliko/PulseCore/releases/latest)
+[![Todas las descargas](https://img.shields.io/badge/Otras%20descargas-EXE%20%7C%20Linux%20%7C%20ARM64-2ea44f?style=for-the-badge)](https://github.com/caraveliko/Videodrome/releases/latest)
 
 <br/>
 
@@ -28,7 +28,7 @@
 
 ---
 
-**Pulse Core** traslada la herencia de eMule a la era moderna: un único binario ligero y asíncrono (`mule-daemon`) construido en **Rust** con **Tokio** y **Axum** que unifica **eD2K**, **Kademlia DHT** y enlaces **`magnet:`** en un solo motor sin bloqueos, con apenas **~45 MB de RAM** en reposo. Funciona igual de bien en un PC con **Windows 10/11** (con icono en la bandeja del sistema) que en modo servidor 24/7 en **Linux, NAS o Raspberry Pi**.
+**Videodrome** traslada la herencia de eMule a la era moderna: un único binario ligero y asíncrono (`mule-daemon`) construido en **Rust** con **Tokio** y **Axum** que unifica **eD2K**, **Kademlia DHT** y enlaces **`magnet:`** en un solo motor sin bloqueos, con apenas **~45 MB de RAM** en reposo. Funciona igual de bien en un PC con **Windows 10/11** (con icono en la bandeja del sistema) que en modo servidor 24/7 en **Linux, NAS o Raspberry Pi**.
 
 <table>
   <tr>
@@ -63,11 +63,11 @@
 > **Listo en segundos:** Arranca el programa y abre **`http://127.0.0.1:4660`** en tu navegador para gestionar descargas, gráficas de tráfico en vivo, filmoteca y notificaciones sin instalar servidores externos.
 
 > [!NOTE]
-> **Neutralidad tecnológica:** Pulse Core es un motor de transporte descentralizado; **no incluye, no aloja ni indexa** archivos multimedia, enlaces ni listas de servidores de terceros. El uso final es responsabilidad exclusiva del usuario.
+> **Neutralidad tecnológica:** Videodrome es un motor de transporte descentralizado; **no incluye, no aloja ni indexa** archivos multimedia, enlaces ni listas de servidores de terceros. El uso final es responsabilidad exclusiva del usuario.
 
-### 🔄 De eMule clásico (2002) a Pulse Core
+### 🔄 De eMule clásico (2002) a Videodrome
 
-| Aspecto | eMule clásico (2002) | Pulse Core |
+| Aspecto | eMule clásico (2002) | Videodrome |
 | :--- | :--- | :--- |
 | **Motor** | C++ / MFC 32 bits, propenso a bloqueos de interfaz | **Rust asíncrono 64 bits** (`Tokio` + `Axum`, ~45 MB RAM) |
 | **Interfaz** | Ventana local acoplada a Windows | **Panel Web moderno en tiempo real** + bandeja de Windows |
@@ -83,7 +83,7 @@
 Controla toda tu actividad desde cualquier navegador o móvil en **`http://127.0.0.1:4660`**, sin dependencias externas:
 
 <div align="center">
-  <img src="docs/screenshots/filmoteca-cartelera.png" alt="Filmoteca y cartelera multimedia de Pulse Core" width="92%"/>
+  <img src="docs/screenshots/filmoteca-cartelera.png" alt="Filmoteca y cartelera multimedia de Videodrome" width="92%"/>
   <p><em><strong>Filmoteca integrada:</strong> cartelera multimedia con seguimiento en vivo de descargas eD2K/Torrent, perfiles de calidad y filtros instantáneos.</em></p>
 </div>
 
@@ -126,11 +126,11 @@ Controla toda tu actividad desde cualquier navegador o móvil en **`http://127.0
 ---
 
 <a id="caracteristicas"></a>
-## ⚡ Qué hace diferente a Pulse Core
+## ⚡ Qué hace diferente a Videodrome
 
 ### 1. Redes eD2K/Kad y `magnet:` en un solo motor (`PC26`)
 - **Compatibilidad clásica + moderna**: descarga y comparte con clientes eMule (`0.72a` / `aMule`) y admite enlaces `magnet:?` en enjambres Torrent (pausando al completar, sin *seeding*).
-- **Cifrado y rendimiento de nueva generación**: incorpora el perfil **[Pulse Core 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)** con cifrado autenticado y transporte **QUIC**.
+- **Cifrado y rendimiento de nueva generación**: incorpora el perfil **[Videodrome 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)** con cifrado autenticado y transporte **QUIC**.
 - **Conectividad sin complicaciones**: apertura automática de puertos (`UPnP IGD → PCP → NAT-PMP`), soporte IPv6 y defensa **LowID Buddy** en Kad DHT.
 
 <details>
@@ -155,7 +155,7 @@ Diseñado desde cero para el ecosistema hispano de eMule y P2P:
 - **Cruce bilingüe y numeración española**: relaciona automáticamente títulos originales con su título en España (*Die Hard* ↔ *Jungla de cristal*) y entiende formatos como `1x01`, `Temp. 1`, `Cap. 101` o `S01E01`.
 - **Reparación de caracteres (`fix_mojibake`)**: corrige al vuelo eñes (`ñ`), tildes y signos (`¿`, `¡`) rotos entre clientes antiguos `ISO-8859-1` y `UTF-8`.
 
-| Escenario real en redes P2P | Herramienta anglosajona (`*Arr` estándar) | Motor `es-ES` de Pulse Core |
+| Escenario real en redes P2P | Herramienta anglosajona (`*Arr` estándar) | Motor `es-ES` de Videodrome |
 | :--- | :--- | :--- |
 | `La.Jungla.de.Cristal.(1988).[1080p.Castellano.AC3].mkv` | ❌ No lo asocia con *Die Hard (1988)* | ✅ Cruza título `EN ↔ ES-ES` y prioriza `Castellano` |
 | Episodio eD2K `Serie - 2x05 - Capitulo [ESP].mkv` | ❌ Suele exigir formato estricto `S02E05` | ✅ Reconoce `2x05`, `Cap. 205`, `T2` y `S02E05` |
@@ -163,7 +163,7 @@ Diseñado desde cero para el ecosistema hispano de eMule y P2P:
 | Caracteres rotos `El.SeÃ±or.de.los.Anillos.mkv` o `.srt` ANSI | ⚠️ Nombres o subtítulos con símbolos rotos | ✅ Reparación `fix_mojibake` y normalización `UTF-8` |
 
 ### 4. Política estricta «Solo Vídeo» (`ADR 0006`)
-Pulse Core aplica de forma fija en compilación la **[Política de Contenido «Solo Vídeo»](docs/ed2k/decisions/0006-politica-contenido-solo-video.md)**: bloquea ejecutables, archivos comprimidos o dobles extensiones (`pelicula.exe.mkv`) tanto por nombre como inspeccionando en memoria la cabecera real del contenedor de vídeo al verificar la parte 0.
+Videodrome aplica de forma fija en compilación la **[Política de Contenido «Solo Vídeo»](docs/ed2k/decisions/0006-politica-contenido-solo-video.md)**: bloquea ejecutables, archivos comprimidos o dobles extensiones (`pelicula.exe.mkv`) tanto por nombre como inspeccionando en memoria la cabecera real del contenedor de vídeo al verificar la parte 0.
 
 ### 5. Notificaciones, autoactualización y seguridad sin concesiones
 - **Notificaciones multicanal**: historial filtrable y alertas *Push* para **Telegram, Discord, Gotify, ntfy, Pushover y Webhook**, con horarios silenciosos.
@@ -179,18 +179,18 @@ Pulse Core aplica de forma fija en compilación la **[Política de Contenido «S
 <a id="descarga"></a>
 ### <img src="docs/assets/icons/windows.svg" width="20" height="20" align="absmiddle" alt="Windows"/> Descarga directa para Windows (Listo para usar)
 
-Si solo quieres usar **Pulse Core** en tu ordenador, **no necesitas saber usar GitHub ni compilar código**. Descarga directamente la versión lista para funcionar:
+Si solo quieres usar **Videodrome** en tu ordenador, **no necesitas saber usar GitHub ni compilar código**. Descarga directamente la versión lista para funcionar:
 
 | Opción | Descarga directa | Qué incluye |
 | :--- | :--- | :--- |
-| **Paquete completo Windows (Recomendado)** | [⬇️ **PulseCore-Server-Windows-x64.zip**](https://github.com/caraveliko/PulseCore/releases/latest/download/PulseCore-Server-Windows-x64.zip) | Carpeta portable con `mule-daemon.exe`, scripts de arranque y verificación. |
-| **Solo el ejecutable** | [⬇️ **mule-daemon.exe**](https://github.com/caraveliko/PulseCore/releases/latest/download/mule-daemon.exe) | Binario único para Windows 10 / 11 (64 bits). |
-| **Linux / Raspberry Pi y otras versiones** | [📦 **Ver todas las descargas (Releases)**](https://github.com/caraveliko/PulseCore/releases/latest) | Paquetes `.tar.gz` para Linux `x64` / `arm64` y notas de versión. |
+| **Paquete completo Windows (Recomendado)** | [⬇️ **Videodrome-Server-Windows-x64.zip**](https://github.com/caraveliko/Videodrome/releases/latest/download/Videodrome-Server-Windows-x64.zip) | Carpeta portable con `mule-daemon.exe`, scripts de arranque y verificación. |
+| **Solo el ejecutable** | [⬇️ **mule-daemon.exe**](https://github.com/caraveliko/Videodrome/releases/latest/download/mule-daemon.exe) | Binario único para Windows 10 / 11 (64 bits). |
+| **Linux / Raspberry Pi y otras versiones** | [📦 **Ver todas las descargas (Releases)**](https://github.com/caraveliko/Videodrome/releases/latest) | Paquetes `.tar.gz` para Linux `x64` / `arm64` y notas de versión. |
 
 #### ¿Cómo arrancarlo en Windows en 3 pasos?
-1. **Descarga y descomprime** `PulseCore-Server-Windows-x64.zip` en una carpeta de tu PC (por ejemplo, `C:\PulseCore`).
+1. **Descarga y descomprime** `Videodrome-Server-Windows-x64.zip` en una carpeta de tu PC (por ejemplo, `C:\Videodrome`).
 2. **Haz doble clic** en el archivo de inicio o en `mule-daemon.exe`.
-3. **¡Listo!** Verás el icono de Pulse Core en la bandeja del sistema (junto al reloj) y podrás abrir tu panel de control desde cualquier navegador en **`http://127.0.0.1:4660`**.
+3. **¡Listo!** Verás el icono de Videodrome en la bandeja del sistema (junto al reloj) y podrás abrir tu panel de control desde cualquier navegador en **`http://127.0.0.1:4660`**.
 
 > [!IMPORTANT]
 > **Aviso de Windows SmartScreen:** Al ser software libre sin firma digital comercial, Windows puede mostrar el mensaje *«Windows protegió su PC»* la primera vez que lo abras. Pulsa en **Más información** → **Ejecutar de todas formas**.
@@ -200,15 +200,15 @@ Si solo quieres usar **Pulse Core** en tu ordenador, **no necesitas saber usar G
 <a id="docker"></a>
 ### <img src="docs/assets/icons/docker.svg" width="20" height="20" align="absmiddle" alt="Docker"/> Despliegue con Docker (NAS, servidores y Raspberry Pi)
 
-Pulse Core incluye soporte oficial multi-arquitectura (`linux/amd64` y `linux/arm64`) basado en `debian:bookworm-slim` con `HEALTHCHECK` en `/health` y soporte `PUID`/`PGID`:
+Videodrome incluye soporte oficial multi-arquitectura (`linux/amd64` y `linux/arm64`) basado en `debian:bookworm-slim` con `HEALTHCHECK` en `/health` y soporte `PUID`/`PGID`:
 
 ```bash
-git clone https://github.com/caraveliko/PulseCore.git
-cd PulseCore
+git clone https://github.com/caraveliko/Videodrome.git
+cd Videodrome
 docker compose up -d --build
 ```
 
-También puedes usar la imagen precompilada de GitHub Container Registry (`ghcr.io/caraveliko/pulsecore:latest`) descomentando `image:` en [`docker-compose.yml`](docker-compose.yml). Consulta [`docs/docker.md`](docs/docker.md) para volúmenes *hardlink* (`/config` y `/data`), modo `host` (UPnP) o VPN con Gluetun.
+También puedes usar la imagen precompilada de GitHub Container Registry (`ghcr.io/caraveliko/videodrome:latest`) descomentando `image:` en [`docker-compose.yml`](docker-compose.yml). Consulta [`docs/docker.md`](docs/docker.md) para volúmenes *hardlink* (`/config` y `/data`), modo `host` (UPnP) o VPN con Gluetun.
 
 ---
 
@@ -223,8 +223,8 @@ También puedes usar la imagen precompilada de GitHub Container Registry (`ghcr.
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/caraveliko/PulseCore.git
-cd PulseCore
+git clone https://github.com/caraveliko/Videodrome.git
+cd Videodrome
 
 # 2. Compilar el daemon principal en modo Release
 cargo build --release -p mule-daemon
@@ -335,7 +335,7 @@ flowchart LR
 <details>
 <summary>ℹ️ Nota de ingeniería (SDD / TDD asistido por IA)</summary>
 
-Pulse Core es un proyecto concebido, diseñado, dirigido y validado en entornos reales por su autor mediante **SDD** (*Spec-Driven Development*) y **TDD** (*Test-Driven Development*), usando agentes de IA bajo reglas estrictas ([`AGENTS.md`](AGENTS.md)) y registros de decisiones de arquitectura ([`docs/ed2k/decisions/`](docs/ed2k/decisions/)).
+Videodrome es un proyecto concebido, diseñado, dirigido y validado en entornos reales por su autor mediante **SDD** (*Spec-Driven Development*) y **TDD** (*Test-Driven Development*), usando agentes de IA bajo reglas estrictas ([`AGENTS.md`](AGENTS.md)) y registros de decisiones de arquitectura ([`docs/ed2k/decisions/`](docs/ed2k/decisions/)).
 
 </details>
 
@@ -352,7 +352,7 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 
 ## ⚖️ Exención de Responsabilidad Legal
 
-1. **Finalidad técnica y de preservación**: **Pulse Core** es un proyecto de software libre con fines didácticos, de investigación y de preservación tecnológica de protocolos P2P históricos.
+1. **Finalidad técnica y de preservación**: **Videodrome** es un proyecto de software libre con fines didácticos, de investigación y de preservación tecnológica de protocolos P2P históricos.
 2. **Ausencia de índices de descarga**: El proyecto no aloja, no indexa ni distribuye archivos multimedia, enlaces `ed2k://`, enlaces `magnet:?`, rastreadores ni listas de servidores de terceros. La integración con servicios públicos de metadatos (como TMDB) se limita exclusivamente a información descriptiva para catalogar la biblioteca local del usuario.
 3. **Responsabilidad exclusiva del usuario**: Corresponde al usuario asegurarse de que su utilización del software se ajusta a las leyes y regulaciones vigentes en su territorio.
 4. **Garantía**: Conforme a la licencia GPL-2.0-or-later, este software se suministra «TAL CUAL», sin ninguna garantía explícita ni implícita.
@@ -360,7 +360,7 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 ---
 
 <div align="center">
-  <img src="docs/assets/mascot/miguel-cinema.png" alt="Miguel — Filmoteca Pulse Core" width="84" align="absmiddle"/>
+  <img src="docs/assets/mascot/miguel-cinema.png" alt="Miguel — Filmoteca Videodrome" width="84" align="absmiddle"/>
   &nbsp;
   <strong>Filmoteca, Plex/Jellyfin y Política «Solo Vídeo»</strong>
   &nbsp;—&nbsp;
@@ -370,5 +370,5 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 <br/>
 
 <div align="center">
-  <sub>Si <strong>Pulse Core</strong> te resulta útil, considera darle una ⭐ en GitHub para apoyar el proyecto.</sub>
+  <sub>Si <strong>Videodrome</strong> te resulta útil, considera darle una ⭐ en GitHub para apoyar el proyecto.</sub>
 </div>

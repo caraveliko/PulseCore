@@ -1,5 +1,5 @@
 #!/bin/sh
-# Punto de entrada del contenedor Docker para Pulse Core (mule-daemon).
+# Punto de entrada del contenedor Docker para Videodrome (mule-daemon).
 set -eu
 
 PUID="${PUID:-1000}"

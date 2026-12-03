@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    Script unificado de verificación para Pulse Core / eMuleRust (servidor Rust + WebUI).
+    Script unificado de verificación para Videodrome / eMuleRust (servidor Rust + WebUI).
 .DESCRIPTION
     Delega en `scripts/smart_test.py` según el modo seleccionado:
     - full  (predeterminado): clippy completo, guardia de duplicados B1, validación JS y todas las pruebas.
@@ -25,7 +25,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Verificación de Pulse Core / eMuleRust ($Mode)  " -ForegroundColor Cyan
+Write-Host "  Verificación de Videodrome / eMuleRust ($Mode)  " -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 $PythonCmd = Get-Command python -ErrorAction SilentlyContinue

@@ -66,7 +66,7 @@ jobs:
       - name: Subir artefactos (${{ matrix.arch }})
         uses: actions/upload-artifact@v7
         with:
-          name: pulsecore-linux-${{ matrix.arch }}
+          name: videodrome-linux-${{ matrix.arch }}
           path: dist/bin/${{ matrix.arch }}/
           retention-days: 1
 
@@ -80,13 +80,13 @@ jobs:
       - name: Descargar binarios amd64
         uses: actions/download-artifact@v8
         with:
-          name: pulsecore-linux-amd64
+          name: videodrome-linux-amd64
           path: dist/bin/amd64
 
       - name: Descargar binarios arm64
         uses: actions/download-artifact@v8
         with:
-          name: pulsecore-linux-arm64
+          name: videodrome-linux-arm64
           path: dist/bin/arm64
 
       - name: Hacer binarios ejecutables
@@ -106,7 +106,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/pulsecore
+          images: ghcr.io/${{ github.repository_owner }}/videodrome
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

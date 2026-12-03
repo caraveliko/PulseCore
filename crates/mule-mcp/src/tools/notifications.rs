@@ -15,7 +15,7 @@ pub fn list_tools() -> Vec<ToolDefinition> {
     vec![
         ToolDefinition {
             name: "emule_list_notifications".to_string(),
-            description: "Lista el historial de notificaciones de Pulse Core junto con el contador de alertas sin leer.".to_string(),
+            description: "Lista el historial de notificaciones de Videodrome junto con el contador de alertas sin leer.".to_string(),
             input_schema: obj_schema(
                 json!({
                     "limit": prop("integer", "Número máximo de notificaciones a devolver (por defecto: 40)"),

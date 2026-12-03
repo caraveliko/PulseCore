@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.3.0-beta.3
+# Notas de la Versión — Videodrome v0.3.0-beta.3
 
 **Fecha de publicación:** 17 de noviembre de 2026  
 **Estado:** Versión beta — sistema de auto-actualización atómica integrada con verificación criptográfica Ed25519 e interfaz WebUI.
@@ -7,7 +7,7 @@
 
 ## 1. Síntesis de la Versión
 
-La versión **v0.3.0-beta.3** introduce el sistema de actualización automática nativo y seguro de **Pulse Core**. Esta funcionalidad permite al demonio comprobar, descargar y aplicar nuevas versiones en caliente sin interrumpir descargas ni corromper transacciones SQLite en Windows, Linux x86_64 y Raspberry Pi ARM64.
+La versión **v0.3.0-beta.3** introduce el sistema de actualización automática nativo y seguro de **Videodrome**. Esta funcionalidad permite al demonio comprobar, descargar y aplicar nuevas versiones en caliente sin interrumpir descargas ni corromper transacciones SQLite en Windows, Linux x86_64 y Raspberry Pi ARM64.
 
 ---
 

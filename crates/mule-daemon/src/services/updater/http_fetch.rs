@@ -49,7 +49,7 @@ pub async fn fetch_validated_response(
         let mut builder = reqwest::Client::builder()
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
-            .user_agent(format!("PulseCore/{}", crate::rpc::methods::DAEMON_VERSION));
+            .user_agent(format!("Videodrome/{}", crate::rpc::methods::DAEMON_VERSION));
 
         if target.literal_ip.is_none() {
             if let Some(ip) = pinned_ips(&target, &resolved).into_iter().next() {

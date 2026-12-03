@@ -1,4 +1,4 @@
-# Instrucciones para Copilot — eMuleRust (Pulse Core)
+# Instrucciones para Copilot — eMuleRust (Videodrome)
 
 La fuente única de verdad para el mapa del repositorio, comandos de validación, constantes, antiduplicación y convenciones está en [`AGENTS.md`](../AGENTS.md).
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pulse Core — Núcleo del Reproductor de Vídeo (Estado, Streaming y Media Session)
+   Videodrome — Núcleo del Reproductor de Vídeo (Estado, Streaming y Media Session)
    Regla de idioma: todos los comentarios están redactados en español de España.
    ========================================================================== */
 
@@ -197,9 +197,9 @@
     if (!('mediaSession' in navigator)) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title || 'PulseCore',
+        title: title || 'Videodrome',
         artist: subtitle || 'Reproducción local',
-        album: 'PulseCore Filmoteca',
+        album: 'Videodrome Filmoteca',
       });
       navigator.mediaSession.setActionHandler('play', () => window.__pcPlayerUi?.togglePlayPause());
       navigator.mediaSession.setActionHandler('pause', () => window.__pcPlayerUi?.togglePlayPause());
@@ -210,7 +210,7 @@
         seekToSeconds(getCurrentPlaybackTime() + 10);
       });
     } catch (err) {
-      console.debug('[PulseCore MediaSession]', err);
+      console.debug('[Videodrome MediaSession]', err);
     }
   }
 
@@ -242,7 +242,7 @@
     video.src = `/api/media/stream/${encodeURIComponent(state.source)}/${encodeURIComponent(state.id)}${query}`;
     video.load();
     video.play().catch((err) => {
-      console.debug('[PulseCore Player] auto-play diferido:', err);
+      console.debug('[Videodrome Player] auto-play diferido:', err);
     });
   }
 
@@ -466,7 +466,7 @@
 
       loadVideoStream({ transcode: useTranscode, startSeconds: useTranscode ? startSec : 0 });
     } catch (err) {
-      console.error('[PulseCore Player] error al abrir vídeo:', err);
+      console.error('[Videodrome Player] error al abrir vídeo:', err);
       window.__pcPlayerUi?.setSpinnerVisible(false);
       if (typeof showToast === 'function') {
         showToast('❌ No se pudo reproducir el vídeo: ' + (err.message || err));

@@ -1,6 +1,6 @@
-# Despliegue de Pulse Core con Docker
+# Despliegue de Videodrome con Docker
 
-Pulse Core (`mule-daemon`) incluye la WebUI embebida, SQLite integrado y `tikv-jemallocator` configurado para mantener bajo el consumo de RAM. La imagen oficial se basa en `debian:bookworm-slim` (`glibc`) e incluye `mule-daemon` y `mule-cli`.
+Videodrome (`mule-daemon`) incluye la WebUI embebida, SQLite integrado y `tikv-jemallocator` configurado para mantener bajo el consumo de RAM. La imagen oficial se basa en `debian:bookworm-slim` (`glibc`) e incluye `mule-daemon` y `mule-cli`.
 
 ## Inicio rápido
 
@@ -12,7 +12,7 @@ La interfaz web quedará disponible en `http://127.0.0.1:4660` (o en la IP de tu
 
 ## Estructura de volúmenes (*hardlinks*)
 
-El organizador multimedia de Pulse Core utiliza enlaces duros (`hard_link`) para mover o clasificar películas y series sin duplicar espacio en disco ni generar escrituras extra. Para que funcionen en Docker, las descargas y la biblioteca deben residir **dentro del mismo volumen**:
+El organizador multimedia de Videodrome utiliza enlaces duros (`hard_link`) para mover o clasificar películas y series sin duplicar espacio en disco ni generar escrituras extra. Para que funcionen en Docker, las descargas y la biblioteca deben residir **dentro del mismo volumen**:
 
 - `/config` → base de datos `mule.db`, registros (`logs/`), `auth.token` y ajustes.
 - `/data` → volumen único con `/data/downloads`, `/data/media/Movies` y `/data/media/Series`.

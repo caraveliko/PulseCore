@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Cliente JSON-RPC/WebSocket (MuleClient), registros en vivo, modo tortuga y telemetría de almacenamiento.
+// Videodrome WebUI — Cliente JSON-RPC/WebSocket (MuleClient), registros en vivo, modo tortuga y telemetría de almacenamiento.
 // Extraído de web/index.html.
 
 class MuleClient {
@@ -87,7 +87,7 @@ class MuleClient {
           localStorage.removeItem('mule_token');
           this.token = '';
           this.awaitingPassword = true;
-          try { this.ws.close(); } catch (err) { console.debug('[PulseCore] cierre WS:', err); }
+          try { this.ws.close(); } catch (err) { console.debug('[Videodrome] cierre WS:', err); }
           if (typeof openWebuiLoginModal === 'function') {
             openWebuiLoginModal();
           }
@@ -535,7 +535,7 @@ async function refreshStorage() {
         if (sbNasRailWrap) sbNasRailWrap.style.display = 'none';
       }
     }
-  } catch (e) { console.warn('[PulseCore] error en telemetría:', e); }
+  } catch (e) { console.warn('[Videodrome] error en telemetría:', e); }
 
   // Actualizar telemetría profunda del NAS en segundo plano
   refreshNasTelemetry();

@@ -1,4 +1,4 @@
-// Pulse Core WebUI — Buscador global Spotlight (Ctrl+K) y catálogo interactivo de herramientas MCP.
+// Videodrome WebUI — Buscador global Spotlight (Ctrl+K) y catálogo interactivo de herramientas MCP.
 // Extraído de web/index.html.
 
 // === BUSCADOR GLOBAL UNIFICADO SPOTLIGHT / COMMAND PALETTE (CTRL+K) ===
@@ -822,7 +822,7 @@ async function exportFullBackup() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = res.fileName || 'pulse-core-backup.zip';
+    a.download = res.fileName || 'videodrome-backup.zip';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

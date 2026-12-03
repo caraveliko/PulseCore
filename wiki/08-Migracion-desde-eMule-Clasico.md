@@ -2,7 +2,7 @@
 
 Si eres un usuario veterano de **eMule 0.50a**, **eMule 0.72a** o mods comunitarios (MorphXT, Xtreme, ScarAngel), probablemente tengas descargas incompletas de varios gigabytes que no quieres perder.
 
-**Pulse Core** incluye compatibilidad binaria nativa con el formato de metadatos de eMule (`.part.met`) y permite importar tus transferencias a medias para continuarlas sin perder ni un solo byte ya descargado.
+**Videodrome** incluye compatibilidad binaria nativa con el formato de metadatos de eMule (`.part.met`) y permite importar tus transferencias a medias para continuarlas sin perder ni un solo byte ya descargado.
 
 ---
 
@@ -21,19 +21,19 @@ Para cada descarga en curso encontrarás tres archivos:
 
 ---
 
-## 2. Paso a Paso: Importar Descargas a Pulse Core
+## 2. Paso a Paso: Importar Descargas a Videodrome
 
 Sigue estos sencillos pasos para migrar tus descargas:
 
 ### Paso 1: Cerrar el eMule clásico
 Asegúrate de cerrar completamente tu cliente eMule antiguo para que libere los bloqueos de lectura/escritura sobre los archivos `.part`.
 
-### Paso 2: Copiar los archivos a la carpeta Temp de Pulse Core
-Copia los pares de archivos (`xxx.part` y `xxx.part.met`) a la carpeta temporal de Pulse Core:
+### Paso 2: Copiar los archivos a la carpeta Temp de Videodrome
+Copia los pares de archivos (`xxx.part` y `xxx.part.met`) a la carpeta temporal de Videodrome:
 - En Linux: `~/.local/share/eMuleRust/temp/`
 - En Windows: `%LOCALAPPDATA%\eMuleRust\temp\` (o tu carpeta personalizada si usas modo portable).
 
-### Paso 3: Arrancar Pulse Core o Usar la Función de Importación
+### Paso 3: Arrancar Videodrome o Usar la Función de Importación
 - Al arrancar `mule-daemon`, el servicio escaneará automáticamente la carpeta temporal.
 - Leerá el formato `.part.met` clásico, verificará los hashes de las partes ya completadas mediante el algoritmo ICH/AICH y añadirá la descarga a la lista de transferencias activas.
 - Verás que la barra de progreso refleja exactamente el mismo porcentaje y las mismas franjas negras/azules que tenías en eMule.
@@ -43,7 +43,7 @@ Copia los pares de archivos (`xxx.part` y `xxx.part.met`) a la carpeta temporal 
 
 ## 3. Verificación Previa con `mule-cli` (Opcional)
 
-Si quieres inspeccionar el estado de un archivo `.part.met` antes de importarlo para asegurarte de que no está dañado, puedes utilizar la herramienta de consola de Pulse Core:
+Si quieres inspeccionar el estado de un archivo `.part.met` antes de importarlo para asegurarte de que no está dañado, puedes utilizar la herramienta de consola de Videodrome:
 
 ```bash
 ./target/release/mule-cli inspect-part /ruta/a/001.part.met

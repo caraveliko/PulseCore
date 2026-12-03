@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.0-beta.4
+# Notas de la Versión — Videodrome v0.4.0-beta.4
 
 **Fecha de publicación:** 21 de noviembre de 2026  
 **Estado:** Versión beta — **Corrección crítica de memoria y visor de registros (`system.logs`)**, **ajuste efectivo de `jemalloc`**, **reducción de ruido en logs P2P** y **renovación visual de la WebUI con soporte PWA**.

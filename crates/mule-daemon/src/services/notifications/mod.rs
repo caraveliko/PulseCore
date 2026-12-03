@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
-//! Subsistema modular de notificaciones de Pulse Core (WebUI, historial SQLite y canales push).
+//! Subsistema modular de notificaciones de Videodrome (WebUI, historial SQLite y canales push).
 
 pub mod channels;
 pub mod constants;

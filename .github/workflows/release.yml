@@ -33,13 +33,13 @@ jobs:
           fi
           if [ -f "$notes_file" ]; then
             gh release create "$tag" \
-              --title "Pulse Core $tag" \
+              --title "Videodrome $tag" \
               --notes-file "$notes_file" \
               --verify-tag \
               "${extra_flags[@]}"
           else
             gh release create "$tag" \
-              --title "Pulse Core $tag" \
+              --title "Videodrome $tag" \
               --generate-notes \
               --verify-tag \
               "${extra_flags[@]}"
@@ -106,12 +106,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          $zip = Get-ChildItem dist\PulseCore-Server-Windows-x64.zip | Select-Object -First 1
+          $zip = Get-ChildItem dist\Videodrome-Server-Windows-x64.zip | Select-Object -First 1
           if (!$zip) { throw "No se encontró el archivo ZIP de distribución en dist/" }
           $assets = @($zip.FullName, "$($zip.FullName).sha256")
           $rawExe = "target\release\mule-daemon.exe"
           if (Test-Path $rawExe) { $assets += $rawExe }
-          $sbom = Get-ChildItem dist\PulseCore-Server-Windows\sbom\*.json -ErrorAction SilentlyContinue
+          $sbom = Get-ChildItem dist\Videodrome-Server-Windows\sbom\*.json -ErrorAction SilentlyContinue
           foreach ($s in $sbom) { $assets += $s.FullName }
           gh release upload $tag $assets --clobber
 
@@ -119,9 +119,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: pulsecore-windows-x64-${{ inputs.label }}
+          name: videodrome-windows-x64-${{ inputs.label }}
           path: |
-            dist/PulseCore-Server-Windows-x64.zip
+            dist/Videodrome-Server-Windows-x64.zip
             target/release/mule-daemon.exe
 
   linux:
@@ -146,7 +146,7 @@ jobs:
       - name: Empaquetar distribución Linux
         run: |
           tag="${GITHUB_REF_NAME:-${{ inputs.label }}}"
-          bundle="PulseCore-${tag}-linux-x64"
+          bundle="Videodrome-${tag}-linux-x64"
           mkdir -p "dist/$bundle"
           cp target/release/mule-daemon target/release/mule-cli target/release/mule-assistant scripts/mule-daemon.service "dist/$bundle/"
           cp target/release/mule-daemon "dist/mule-daemon-linux-x86_64"
@@ -158,8 +158,8 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           gh release upload "$tag" \
-            "dist/PulseCore-${tag}-linux-x64.tar.gz" \
-            "dist/PulseCore-${tag}-linux-x64.tar.gz.sha256" \
+            "dist/Videodrome-${tag}-linux-x64.tar.gz" \
+            "dist/Videodrome-${tag}-linux-x64.tar.gz.sha256" \
             "dist/mule-daemon-linux-x86_64" \
             --clobber
         env:
@@ -169,9 +169,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: pulsecore-linux-x64-${{ inputs.label }}
+          name: videodrome-linux-x64-${{ inputs.label }}
           path: |
-            dist/PulseCore-*.tar.gz
+            dist/Videodrome-*.tar.gz
             dist/mule-daemon-linux-x86_64
 
   linux-arm64:
@@ -208,7 +208,7 @@ jobs:
       - name: Empaquetar distribución Raspberry Pi (ARM64)
         run: |
           tag="${GITHUB_REF_NAME:-${{ inputs.label }}}"
-          bundle="PulseCore-${tag}-linux-arm64"
+          bundle="Videodrome-${tag}-linux-arm64"
           mkdir -p "dist/$bundle"
           cp target/aarch64-unknown-linux-gnu/release/mule-daemon target/aarch64-unknown-linux-gnu/release/mule-cli target/aarch64-unknown-linux-gnu/release/mule-assistant scripts/mule-daemon.service "dist/$bundle/"
           cp target/aarch64-unknown-linux-gnu/release/mule-daemon "dist/mule-daemon-linux-aarch64"
@@ -220,8 +220,8 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           gh release upload "$tag" \
-            "dist/PulseCore-${tag}-linux-arm64.tar.gz" \
-            "dist/PulseCore-${tag}-linux-arm64.tar.gz.sha256" \
+            "dist/Videodrome-${tag}-linux-arm64.tar.gz" \
+            "dist/Videodrome-${tag}-linux-arm64.tar.gz.sha256" \
             "dist/mule-daemon-linux-aarch64" \
             --clobber
         env:
@@ -231,9 +231,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: pulsecore-linux-arm64-${{ inputs.label }}
+          name: videodrome-linux-arm64-${{ inputs.label }}
           path: |
-            dist/PulseCore-*.tar.gz
+            dist/Videodrome-*.tar.gz
             dist/mule-daemon-linux-aarch64
 
   generate-update-manifest:
@@ -278,7 +278,7 @@ jobs:
             --version "$version" \
             --private-key "$SIGNING_KEY" \
             --assets-dir assets \
-            --base-url "https://github.com/caraveliko/PulseCore/releases/download/$tag/" \
+            --base-url "https://github.com/caraveliko/Videodrome/releases/download/$tag/" \
             --output manifest.json
 
           gh release upload "$tag" manifest.json --clobber

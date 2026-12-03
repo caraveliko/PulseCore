@@ -37,5 +37,5 @@
 ---
 
 ### 🔗 Enlaces Rápidos
-* [Repositorio GitHub](https://github.com/caraveliko/PulseCore)
+* [Repositorio GitHub](https://github.com/caraveliko/Videodrome)
 * [WebUI Local (4660)](http://127.0.0.1:4660)

@@ -294,7 +294,7 @@ async fn test_check_update_respects_kill_switch_and_locallab_loopback() {
     state
         .updater
         .set_manifest_url(
-            "https://github.com/caraveliko/PulseCore/releases/latest/download/manifest.json"
+            "https://github.com/caraveliko/Videodrome/releases/latest/download/manifest.json"
                 .to_string(),
         )
         .await;

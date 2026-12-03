@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Laurent Geynet "Loulach"
 
-//! Política de contenido «Solo Vídeo» para Pulse Core.
+//! Política de contenido «Solo Vídeo» para Videodrome.
 //!
 //! Fuente única de verdad para la admisión por nombre/extensión, validación de
 //! cabeceras binarias en bruto (sin procesos externos) y selección de archivos

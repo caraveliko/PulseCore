@@ -7,7 +7,7 @@ Aceptado
 2026-11-19
 
 ## Contexto
-**Pulse Core** (`eMule-Rust`) está diseñado específicamente para gestionar, descargar, indexar y organizar contenido multimedia audiovisual (películas y series). Permitir la descarga, compartición o indexación indiscriminada de ejecutables (`.exe`, `.msi`, `.sh`, `.ps1`, `.apk`), archivos comprimidos, imágenes de disco (`.iso`, `.img`), documentos o archivos con doble extensión engañosa (`pelicula.exe.mkv`) introduce dos riesgos innecesarios:
+**Videodrome** (`eMule-Rust`) está diseñado específicamente para gestionar, descargar, indexar y organizar contenido multimedia audiovisual (películas y series). Permitir la descarga, compartición o indexación indiscriminada de ejecutables (`.exe`, `.msi`, `.sh`, `.ps1`, `.apk`), archivos comprimidos, imágenes de disco (`.iso`, `.img`), documentos o archivos con doble extensión engañosa (`pelicula.exe.mkv`) introduce dos riesgos innecesarios:
 
 1. **Desviación del propósito de la aplicación**: uso del nodo para distribuir software arbitrario o archivos no multimedia.
 2. **Superficie de riesgo e inseguridad**: riesgo de envenenamiento o malware camuflado con extensión de vídeo o dentro de torrents multifichero acompañados de binarios ejecutables o texto basura.

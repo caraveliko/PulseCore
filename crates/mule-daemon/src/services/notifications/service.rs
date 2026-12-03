@@ -198,7 +198,7 @@ impl NotificationService {
                 severity: NotificationSeverity::Info.as_str().to_string(),
                 category: NotificationCategory::System.as_str().to_string(),
                 title: "Prueba de notificaciones".to_string(),
-                body: "El centro de notificaciones de Pulse Core funciona correctamente."
+                body: "El centro de notificaciones de Videodrome funciona correctamente."
                     .to_string(),
                 metadata_json: None,
                 is_read: false,
@@ -232,7 +232,7 @@ impl NotificationService {
             kind: NotificationKind::Test.as_str().to_string(),
             severity: NotificationSeverity::Success.as_str().to_string(),
             category: NotificationCategory::System.as_str().to_string(),
-            title: "Prueba de Pulse Core".to_string(),
+            title: "Prueba de Videodrome".to_string(),
             body:
                 "Este es un aviso de verificación enviado desde la configuración de notificaciones."
                     .to_string(),

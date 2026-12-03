@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.5
+# Notas de la Versión — Videodrome v0.4.5
 
 **Fecha de publicación:** 21 de noviembre de 2026  
 **Estado:** Versión `0.4.5` — **Fusión de Filmoteca y Descargas**, **compatibilidad Media Center completa (Jellyfin, Emby, Plex, Kodi e Infuse) + Modo Simple**, **deduplicación entre carpetas con vista previa** y **temas lisos en la WebUI**.

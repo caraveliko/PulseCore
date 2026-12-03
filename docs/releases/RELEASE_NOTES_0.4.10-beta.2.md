@@ -1,4 +1,4 @@
-# Notas de la Versión — Pulse Core v0.4.10-beta.2
+# Notas de la Versión — Videodrome v0.4.10-beta.2
 
 **Fecha de publicación:** 2 de diciembre de 2026  
 **Estado:** Versión beta — **Rediseño minimalista responsive y vista móvil sin cortes**, **Auto-Grab en Live Pill con drawer**, **autoidentificación de series en descargas manuales**, **simplificación de `mule-torrent` (sin motor híbrido)** y **modularización interna de servicios**.

@@ -1,6 +1,6 @@
-# Pulse Core v0.5.0
+# Videodrome v0.5.0
 
-Salto a versión menor **`v0.5.0`** motivado por la incorporación del **reproductor de vídeo cinematográfico nativo** integrado en Pulse Core, manteniendo el principio de cero códecs propietarios empaquetados y mínimo consumo de recursos.
+Salto a versión menor **`v0.5.0`** motivado por la incorporación del **reproductor de vídeo cinematográfico nativo** integrado en Videodrome, manteniendo el principio de cero códecs propietarios empaquetados y mínimo consumo de recursos.
 
 ## Novedades principales
 

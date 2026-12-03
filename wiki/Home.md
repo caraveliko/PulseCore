@@ -1,7 +1,7 @@
-# 📚 Wiki Oficial de Pulse Core — Manual de Usuario y Referencia Técnica
+# 📚 Wiki Oficial de Videodrome — Manual de Usuario y Referencia Técnica
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/caraveliko/PulseCore/master/docs/assets/pulse-core-logo.svg" alt="Pulse Core logo" width="220"/>
+  <img src="https://raw.githubusercontent.com/caraveliko/Videodrome/master/docs/assets/pulse-core-logo.svg" alt="Videodrome logo" width="220"/>
   <br/>
   <strong>Manual Integral de Usuario, Administración de Servidores y Referencia Protocolaria</strong>
 </div>
@@ -10,7 +10,7 @@
 
 > [![Aviso Importante](https://img.shields.io/badge/WIKI-MANUAL%20OFICIAL-8a2be2.svg)](Home)
 >
-> Bienvenido a la **Wiki Oficial de Pulse Core**. Esta base de conocimiento contiene la documentación exhaustiva para aprender a utilizar el programa, interpretar sus pantallas, desplegarlo en servidores domésticos (*headless* / NAS) y exprimir al máximo sus capacidades de descarga híbrida (**eD2K**, **Kad DHT** y **Torrent**) y catalogación multimedia.
+> Bienvenido a la **Wiki Oficial de Videodrome**. Esta base de conocimiento contiene la documentación exhaustiva para aprender a utilizar el programa, interpretar sus pantallas, desplegarlo en servidores domésticos (*headless* / NAS) y exprimir al máximo sus capacidades de descarga híbrida (**eD2K**, **Kad DHT** y **Torrent**) y catalogación multimedia.
 >
 > Toda la documentación está redactada en **español de España**.
 
@@ -36,7 +36,7 @@ Explora los contenidos organizados según tu necesidad:
 - **[07. Motor Torrent y Enjambres Híbridos](07-Motor-Torrent-y-Enjambres)**: Gestión de enlaces `magnet:?`, metadatos `.torrent`, orquestación de ancho de banda y ensamblado de piezas multiprotocolo.
 
 ### 💾 Migración y Servidores
-- **[08. Migración desde el eMule Clásico](08-Migracion-desde-eMule-Clasico)**: Guía paso a paso para importar tus descargas a medias (`.part` y `.part.met`) desde eMule 0.50a / 0.72a a Pulse Core sin perder datos.
+- **[08. Migración desde el eMule Clásico](08-Migracion-desde-eMule-Clasico)**: Guía paso a paso para importar tus descargas a medias (`.part` y `.part.met`) desde eMule 0.50a / 0.72a a Videodrome sin perder datos.
 - **[09. Despliegue en NAS y Servidores Domésticos (*Headless*)](09-Despliegue-en-NAS-y-Servidores)**: Ejecución 24/7 sin monitor con `systemd`, persistencia de usuario con `loginctl enable-linger`, guía para Raspberry Pi, TrueNAS y Unraid.
 
 ### 🤖 Herramientas Avanzadas e Inteligencia Artificial
