@@ -203,7 +203,7 @@ El proyecto está organizado en un workspace de Cargo modular de 12 crates, dond
 ## 🚀 Inicio Rápido
 
 <a id="descarga"></a>
-### <img src="docs/assets/icons/windows.svg" width="20" height="20" align="absmiddle" alt="Windows"/> Descarga directa para Windows (Sin compilar)
+### <img src="docs/assets/icons/windows.svg" width="20" height="20" align="absmiddle" alt="Windows"/> Descarga directa para Windows (Listo para usar)
 
 Si solo quieres usar **Pulse Core** en tu ordenador, **no necesitas saber usar GitHub ni compilar código**. Descarga directamente la versión lista para funcionar:
 
