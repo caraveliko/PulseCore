@@ -360,11 +360,11 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 ---
 
 <div align="center">
-  <img src="docs/assets/mascot/miguel-cinema.png" alt="Miguel — Filmoteca Videodrome" width="84" align="absmiddle"/>
+  <img src="docs/assets/mascot/miguel-network.png" alt="Miguel — Mascota oficial de Videodrome" width="76" align="absmiddle"/>
   &nbsp;
-  <strong>Filmoteca, Plex/Jellyfin y Política «Solo Vídeo»</strong>
+  <strong>Miguel</strong>, mascota oficial de Videodrome
   &nbsp;—&nbsp;
-  <a href="docs/assets/mascot/README.md">Ver paquete oficial de la mascota</a>
+  <a href="docs/assets/mascot/README.md">Ver paquete de <em>assets</em> de Miguel</a>
 </div>
 
 <br/>
