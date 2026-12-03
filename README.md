@@ -7,8 +7,8 @@
 **Reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con protocolo PC26, automatización multimedia nativa, centro de notificaciones e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
-[![Versión: v0.5.0](https://img.shields.io/badge/Versi%C3%B3n-v0.5.0-success.svg)](docs/CHANGELOG.md)
-[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](README.md)
+[![Última versión](https://img.shields.io/github/v/release/caraveliko/PulseCore?label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/PulseCore/releases/latest)
+[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](#descarga)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](docs/docker.md)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-1.80%2B-orange.svg)](Cargo.toml)
 [![Wiki](https://img.shields.io/badge/Documentaci%C3%B3n-Wiki-blueviolet.svg)](wiki/Home.md)
@@ -16,7 +16,13 @@
 
 <br/>
 
-[📖 Wiki Oficial](wiki/Home.md) • [Características](#caracteristicas) • [Interfaz Web](#interfaz-web) • [Puertos y Red](#puertos-y-red) • [Arquitectura](#arquitectura) • [Docker](#docker) • [Inicio Rápido](#inicio-rapido) • [Reportar un error](#reportar-un-error)
+[![Descargar para Windows (64 bits)](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Descargar%20para%20Windows%20(x64)-Paquete%20.ZIP%20listo%20para%20usar-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/caraveliko/PulseCore/releases/latest/download/PulseCore-Server-Windows-x64.zip)
+&nbsp;
+[![Todas las descargas](https://img.shields.io/badge/Otras%20descargas-EXE%20%7C%20Linux%20%7C%20ARM64-2ea44f?style=for-the-badge)](https://github.com/caraveliko/PulseCore/releases/latest)
+
+<br/>
+
+[⬇️ Descargar](#descarga) • [📖 Wiki Oficial](wiki/Home.md) • [Características](#caracteristicas) • [Interfaz Web](#interfaz-web) • [Puertos y Red](#puertos-y-red) • [Arquitectura](#arquitectura) • [Docker](#docker) • [Inicio Rápido](#inicio-rapido) • [Reportar un error](#reportar-un-error)
 
 </div>
 
@@ -196,6 +202,26 @@ El proyecto está organizado en un workspace de Cargo modular de 12 crates, dond
 <a id="inicio-rapido"></a>
 ## 🚀 Inicio Rápido
 
+<a id="descarga"></a>
+### <img src="docs/assets/icons/windows.svg" width="20" height="20" align="absmiddle" alt="Windows"/> Descarga directa para Windows (Sin compilar)
+
+Si solo quieres usar **Pulse Core** en tu ordenador, **no necesitas saber usar GitHub ni compilar código**. Descarga directamente la versión lista para funcionar:
+
+| Opción | Descarga directa | Qué incluye |
+| :--- | :--- | :--- |
+| **Paquete completo Windows (Recomendado)** | [⬇️ **PulseCore-Server-Windows-x64.zip**](https://github.com/caraveliko/PulseCore/releases/latest/download/PulseCore-Server-Windows-x64.zip) | Carpeta portable con `mule-daemon.exe`, scripts de arranque y verificación. |
+| **Solo el ejecutable** | [⬇️ **mule-daemon.exe**](https://github.com/caraveliko/PulseCore/releases/latest/download/mule-daemon.exe) | Binario único para Windows 10 / 11 (64 bits). |
+| **Linux / Raspberry Pi y otras versiones** | [📦 **Ver todas las descargas (Releases)**](https://github.com/caraveliko/PulseCore/releases/latest) | Paquetes `.tar.gz` para Linux `x64` / `arm64` y notas de versión. |
+
+#### ¿Cómo arrancarlo en Windows en 3 pasos?
+1. **Descarga y descomprime** `PulseCore-Server-Windows-x64.zip` en una carpeta de tu PC (por ejemplo, `C:\PulseCore`).
+2. **Haz doble clic** en el archivo de inicio o en `mule-daemon.exe`.
+   > **Nota sobre Windows SmartScreen:** Al ser software libre sin firma digital comercial, Windows puede mostrar el aviso *«Windows protegió su PC»*. Pulsa en **Más información** → **Ejecutar de todas formas**.
+3. **¡Listo!** Verás el icono de Pulse Core en la bandeja del sistema (junto al reloj) y podrás abrir tu panel de control desde cualquier navegador en:
+   > 🌐 **`http://127.0.0.1:4660`**
+
+---
+
 <a id="docker"></a>
 ### <img src="docs/assets/icons/docker.svg" width="20" height="20" align="absmiddle" alt="Docker"/> Despliegue con Docker (NAS, servidores y Raspberry Pi)
 
@@ -214,6 +240,9 @@ También puedes usar directamente la imagen multi-arquitectura publicada en GitH
 - **Guía completa**: consulta [`docs/docker.md`](docs/docker.md) para configurar `PUID`/`PGID`, modo `network_mode: host` (UPnP), enrutamiento VPN con Gluetun y uso de `mule-cli` dentro del contenedor.
 
 ---
+
+<details>
+<summary><strong>🛠️ Para desarrolladores: compilar desde el código fuente y empaquetar</strong></summary>
 
 ### Requisitos previos (compilación nativa)
 - **Rust** (`stable`, 1.80 o superior con `cargo`).
@@ -277,6 +306,8 @@ Si deseas empaquetar una versión completa comprimida en `.zip` con scripts `.ba
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_server.ps1
 ```
+
+</details>
 
 ---
 
