@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="nbBg" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#2a1538"/>
+      <stop offset="65%" stop-color="#141829"/>
+      <stop offset="100%" stop-color="#0b1120"/>
+    </radialGradient>
+    <linearGradient id="nbRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f72585"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+    <linearGradient id="nbVisor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4"/>
+      <stop offset="50%" stop-color="#7209b7"/>
+      <stop offset="100%" stop-color="#f72585"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#nbBg)" stroke="url(#nbRing)" stroke-width="4"/>
+  <!-- Estilizada silueta ochentera de Nicki Brand con gafas visor -->
+  <path d="M32 104 C34 84, 48 76, 64 76 C80 76, 94 84, 96 104" fill="#18181b" stroke="#94a3b8" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M52 77 L64 89 L76 77" fill="none" stroke="#f72585" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 50 C40 30, 50 22, 64 22 C78 22, 88 30, 88 50 C88 64, 78 74, 64 74 C50 74, 40 64, 40 50 Z" fill="#f1c29b" stroke="#0f172a" stroke-width="2"/>
+  <!-- Melena rock ochentera -->
+  <path d="M35 58 C30 38, 42 16, 64 16 C86 16, 98 38, 93 58 C91 42, 82 28, 64 28 C46 28, 37 42, 35 58 Z" fill="#111827" stroke="#0f172a" stroke-width="2"/>
+  <!-- Gafas visor cyberpunk -->
+  <rect x="42" y="42" width="44" height="14" rx="5" fill="url(#nbVisor)" stroke="#0f172a" stroke-width="2.2"/>
+  <path d="M48 45 L56 53 M62 45 L70 53" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+  <!-- Sonrisa -->
+  <path d="M56 63 Q64 68 72 63" fill="none" stroke="#be123c" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,9 +1,21 @@
-// Videodrome WebUI — Guía local interactiva y subpaneles de configuración del servidor.
+// Videodrome WebUI — Nicki Brand (guía local interactiva) y subpaneles de configuración del servidor.
 // Extraído de web/index.html.
 
-// === GUÍA LOCAL INTERACTIVA (DRAWER SIN CONEXIÓN A MODELOS IA) ===
+// === GUÍA LOCAL INTERACTIVA NICKI BRAND (DRAWER SIN CONEXIÓN A MODELOS IA) ===
 let assistantTurnActive = false;
 let currentAssistantMsgEl = null;
+
+/**
+ * Navega directamente desde Nicki Brand a cualquier vista o pestaña de la WebUI.
+ */
+window.nickiGoTo = function(target) {
+  if (target === 'media-library' || target === 'media-queue' || target === 'media-calendar') {
+    if (typeof window.navigateShell === 'function') window.navigateShell(target);
+    return;
+  }
+  const btn = document.querySelector(`.nav-btn[data-tab="${target}"]`);
+  if (btn) btn.click();
+};
 
 window.toggleAssistantDrawer = function() {
   const drawer = document.getElementById('assistant-drawer');
@@ -23,14 +35,16 @@ window.clearAssistantChat = function() {
   if (container) {
     container.innerHTML = `
       <div class="ast-msg assistant">
-        <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn" class="ast-avatar-img"></div>
+        <div class="ast-msg-avatar"><img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand" class="ast-avatar-img" style="border-radius: 50%;"></div>
         <div class="ast-msg-body">
-          Guía reiniciada. Selecciona un tema rápido o escribe tu consulta:
+          ¡Soy <b>Nicki Brand</b>! Elige un tema rápido o pregúntame sobre cualquier función de Videodrome:
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">Tutorial Abrir Puertos</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80;">Añadir Enlaces</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:kad')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc;">Kademlia DHT</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">Servidor MCP (IA)</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:filmoteca')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185;">🎬 Filmoteca</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:player')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8;">▶️ Reproductor</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">🌐 Abrir Puertos</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80;">📥 Descargar</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:subtitulos')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc;">💬 Subtítulos</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">🤖 MCP (IA)</button>
           </div>
         </div>
       </div>
@@ -68,7 +82,7 @@ function ensureAssistantMessageBubble() {
   const msgDiv = document.createElement('div');
   msgDiv.className = 'ast-msg assistant';
   msgDiv.innerHTML = `
-    <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn" class="ast-avatar-img"></div>
+    <div class="ast-msg-avatar"><img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand" class="ast-avatar-img" style="border-radius: 50%;"></div>
     <div class="ast-msg-body"></div>
   `;
   container.appendChild(msgDiv);
@@ -151,9 +165,9 @@ async function handleAutonomousAssistantTurn(query) {
     const body = ensureAssistantMessageBubble();
     if (body) {
       body.innerHTML = `
-        <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">📥 Cómo Añadir Descargas en eMuleRust</div>
+        <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">📥 Cómo Añadir Descargas en Videodrome</div>
         <div>
-          eMuleRust admite enlaces duales <b>eD2k</b> y <b>BitTorrent</b> en el mismo enjambre:
+          Videodrome admite enlaces <b>eD2k</b> y <b>magnet:?</b> (BitTorrent) en un mismo motor:
         </div>
         <ul style="margin: 6px 0 8px 16px; padding: 0;">
           <li><b>Botón "+ Añadir":</b> Pulsa el botón superior en la vista de descargas y pega enlaces con formato <code>ed2k://|file|...</code> o <code>magnet:?xt=...</code>.</li>
@@ -286,6 +300,193 @@ async function handleAutonomousAssistantTurn(query) {
     return;
   }
 
+  // 8. Filmoteca, Modos de Uso (Simple vs Plex/Jellyfin/Kodi) y Calendario
+  if (q.includes('filmoteca') || q.includes('plex') || q.includes('jellyfin') || q.includes('kodi') || q.includes('emby') || q.includes('organiza') || q.includes('calendario') || q.includes('cartelera') || q === 'tutorial:filmoteca') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #fb7185; margin-bottom: 6px;">🎬 Filmoteca, Plex/Jellyfin y Modos de Uso</div>
+        <div>
+          Videodrome adapta su flujo según cómo consumas tu cine y series:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Modo Descarga Directa (Simple):</b> descarga archivos tal cual en tu carpeta de entrada, sin renombrar ni crear biblioteca.</li>
+          <li><b>Modo Media Center (Plex / Jellyfin / Kodi):</b> organiza automáticamente por películas y temporadas usando <i>hardlinks</i> (enlaces duros sin duplicar espacio), descarga carátulas/sinopsis en español y avisa al servidor para que escanee al instante.</li>
+          <li><b>Tarjetas 3D y Mejora de Calidad:</b> pasa el cursor por una carátula para ver su sinopsis y pulsa en <i>Ficha</i> o <i>Fuentes</i>. Si aparece una versión con mejor calidad, puede actualizarse sola.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('media-library')" style="font-size: 0.74rem;">🎬 Ir a Filmoteca</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('media-calendar')" style="font-size: 0.74rem;">📅 Calendario</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Modos en Opciones</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 9. Reproductor de vídeo integrado y FFmpeg
+  if (q.includes('reproductor') || (q.includes('video') && !q.includes('solo')) || q.includes('ffmpeg') || q.includes('player') || q.includes('reproducir') || q.includes('transcod') || q === 'tutorial:player') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">▶️ Reproductor de Vídeo Integrado</div>
+        <div>
+          Puedes ver tus películas y episodios directamente desde el navegador sin salir de Videodrome:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Reproducción directa instantánea:</b> archivos <code>.mp4</code>, <code>.webm</code>, <code>.m4v</code> y <code>.mov</code> con salto de minuto al instante (cabeceras HTTP <code>Range</code>).</li>
+          <li><b>Soporte MKV / AVI / HEVC con FFmpeg:</b> si tienes <code>ffmpeg</code> instalado en el equipo, remuxea y transcodifica al vuelo con cambio de pista de audio y aceleración hardware (NVENC, VAAPI, QSV, V4L2M2M).</li>
+          <li><b>Atajos útiles:</b> <code>Espacio</code> (pausa), <code>← / →</code> (saltar), <code>F</code> (pantalla completa), y guardado automático del minuto exacto donde lo dejaste.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('media-library')" style="font-size: 0.74rem;">🎬 Abrir Filmoteca</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Ajustes de FFmpeg</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 10. Subtítulos automáticos (.es.srt)
+  if (q.includes('subtitul') || q.includes('subtítul') || q.includes('srt') || q.includes('opensubtitles') || q.includes('desfase') || q === 'tutorial:subtitulos') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #c084fc; margin-bottom: 6px;">💬 Subtítulos Automáticos y Sincronización</div>
+        <div>
+          Videodrome integra búsqueda y descarga automática de subtítulos en español (<code>.es.srt</code>):
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Huella exacta de 64 bits:</b> calcula el hash único del archivo de vídeo para bajar el subtítulo que coincide al milisegundo con tu versión.</li>
+          <li><b>Normalización UTF-8:</b> repara eñes y tildes rotas (<code>fix_mojibake</code>) automáticamente.</li>
+          <li><b>Desfase en vivo:</b> en el reproductor integrado puedes ajustar <code>±0.5 s</code> en tiempo real sin recargar el vídeo.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Configurar OpenSubtitles</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 11. Motor lingüístico es-ES (Castellano vs Latino)
+  if (q.includes('idioma') || q.includes('castellano') || q.includes('latino') || q.includes('es-es') || q.includes('español') || q.includes('titulo') || q === 'tutorial:espanol') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #f59e0b; margin-bottom: 6px;">🇪🇸 Algoritmo Estricto para Español de España (es-ES)</div>
+        <div>
+          A diferencia de otras herramientas pensadas para inglés, Videodrome filtra pensando en el ecosistema hispano:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Castellano vs. Latino:</b> detecta etiquetas reales (<code>Castellano</code>, <code>ESP</code>, <code>ES-ES</code>, <code>Dual</code>) y descarta doblajes latinos cuando usas perfiles <code>es-ES</code>.</li>
+          <li><b>Cruce bilingüe EN ↔ ES-ES:</b> relaciona automáticamente títulos originales con su título en España y entiende formatos clásicos como <code>1x05</code>, <code>Temp. 2</code> o <code>Cap. 101</code>.</li>
+          <li><b>Reparación de nombres:</b> corrige caracteres rotos procedentes de clientes eMule antiguos.</li>
+        </ul>
+      `;
+    }
+    return;
+  }
+
+  // 12. Política Solo Vídeo, Guardián NAS/NFS y Almacenamiento
+  if (q.includes('solo video') || q.includes('solo vídeo') || q.includes('nas') || q.includes('nfs') || q.includes('disco') || q.includes('seguridad') || q.includes('exe') || q === 'tutorial:solovideo') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">🛡️ Política «Solo Vídeo» y Guardián NAS/NFS</div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Solo Vídeo fijo en compilación:</b> bloquea ejecutables, comprimidos y dobles extensiones engañosas (<code>pelicula.exe.mkv</code>) tanto por nombre como inspeccionando en memoria la cabecera binaria real de la parte 0.</li>
+          <li><b>Guardián NAS / NFS:</b> antes de mover archivos a un montaje de red, comprueba que el NAS siga montado y accesible para no llenar por accidente el disco local o la tarjeta SD de una Raspberry Pi.</li>
+          <li><b>Anti-SSRF y Kill Switch:</b> aísla tu red local frente a peticiones maliciosas.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="toggleTelemetrySheet(undefined, 'storage')" style="font-size: 0.74rem;">💾 Ver Estado de Discos / NAS</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Ver Carpetas</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 13. Compartidos y Control de Subida (USS)
+  if (q.includes('compartid') || q.includes('subida') || q.includes('uss') || q.includes('ratio') || q === 'tutorial:uss') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">📤 Compartidos y Control de Subida (USS)</div>
+        <div>
+          En eD2K compartir te da créditos y prioridad en las colas de otros usuarios, sin ahogar tu conexión:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>USS (Upload Speed Sense):</b> ajusta automáticamente la velocidad de subida midiendo la latencia de tu red para no afectar a videollamadas ni juegos.</li>
+          <li><b>Prioridades por archivo:</b> puedes dar prioridad alta o lanzamiento a tus archivos compartidos desde la pestaña <i>Compartidos</i>.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-shares')" style="font-size: 0.74rem;">📤 Ir a Compartidos</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 14. Notificaciones Push
+  if (q.includes('notif') || q.includes('telegram') || q.includes('discord') || q.includes('ntfy') || q.includes('push') || q.includes('alerta') || q === 'tutorial:notificaciones') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px;">🔔 Centro de Notificaciones y Alertas Push</div>
+        <div>
+          Recibe avisos al instante cuando termina una descarga, aparece un episodio o hay una actualización:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Canales compatibles:</b> Telegram, Discord, Gotify, ntfy, Pushover y Webhook genérico (protegidos contra SSRF).</li>
+          <li><b>Horarios silenciosos:</b> configura franjas nocturnas para no recibir avisos mientras duermes.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">🔔 Configurar Canales en Opciones</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 15. Actualizaciones, Rollback y Copias de Seguridad
+  if (q.includes('actualiz') || q.includes('update') || q.includes('rollback') || q.includes('backup') || q.includes('copia') || q.includes('zip') || q === 'tutorial:updates') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">🚀 Actualizaciones (Rollback O(1)) y Copias de Seguridad</div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Centro de Actualizaciones:</b> comprueba versiones oficiales o sube un binario local validado, con respaldo automático <code>.old</code> para revertir en 1 clic si algo falla.</li>
+          <li><b>Copias portables (.zip):</b> exporta e importa toda tu configuración y biblioteca desde <i>Opciones</i>.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="openUpdateModal()" style="font-size: 0.74rem;">🚀 Centro de Actualizaciones</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">💾 Copias en Opciones</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 16. Buscador global (Ctrl+K)
+  if (q.includes('buscar') || q.includes('buscador') || q.includes('ctrl') || q.includes('spotlight') || q === 'tutorial:buscar') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">🔍 Buscador Unificado y Atajo Rápido</div>
+        <div>
+          Pulsa <kbd style="background:#1e293b; padding:1px 5px; border-radius:3px;">Ctrl + K</kbd> en cualquier pantalla para abrir la paleta rápida de Videodrome: busca en tu Filmoteca, salta a cualquier ajuste o lanza búsquedas en eD2K/Kad.
+        </div>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="if(typeof openSpotlight==='function')openSpotlight()" style="font-size: 0.74rem;">🔍 Abrir Buscador (Ctrl+K)</button>
+          <button class="btn btn-sm" onclick="if(typeof openAddModal==='function')openAddModal()" style="font-size: 0.74rem;">➕ Añadir Enlace</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
   // 7. Automatización con IA mediante servidor MCP
   if (q.includes('mcp') || q.includes('ia') || q.includes('claude') || q.includes('antigravity') || q.includes('gemini') || q.includes('modelo') || q.includes('llm') || q.includes('ollama') || q === 'tutorial:mcp') {
     const host = window.location.hostname || '127.0.0.1';
@@ -295,7 +496,7 @@ async function handleAutonomousAssistantTurn(query) {
       body.innerHTML = `
         <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px;">🤖 Automatización con IA mediante MCP</div>
         <div>
-          Este panel es una <b>guía local</b> sin conexión a modelos de lenguaje. Para controlar Videodrome con Inteligencia Artificial de forma segura se utiliza el servidor <b>Model Context Protocol</b> (<code>mule-mcp</code>).
+          Yo soy <b>Nicki Brand</b>, tu guía local sin conexión a modelos de lenguaje. Si quieres controlar Videodrome con IA en lenguaje natural, puedes usar el servidor <b>Model Context Protocol</b> (<code>mule-mcp</code>).
         </div>
         <div style="background: rgba(0,0,0,0.3); border-radius: 6px; padding: 8px; margin: 8px 0; border: 1px solid rgba(255,255,255,0.08);">
           <div style="font-weight: 600; color: #38bdf8; margin-bottom: 4px;">Detalles de conexión MCP:</div>
@@ -304,29 +505,32 @@ async function handleAutonomousAssistantTurn(query) {
           • <b>Clientes compatibles:</b> Antigravity, Claude Code, Gemini CLI, Cursor
         </div>
         <div style="font-size: 0.75rem; color: var(--text-muted);">
-          Consulta la documentación en <code>wiki/11-Automatizacion-con-IA-y-MCP.md</code> para ver ejemplos de configuración y el catálogo de herramientas.
+          Consulta <code>wiki/11-Automatizacion-con-IA-y-MCP.md</code> para ver ejemplos y perfiles de seguridad (<code>read</code>, <code>safe</code>, <code>full</code>).
         </div>
       `;
     }
     return;
   }
 
-  // Respuesta genérica de ayuda local
+  // Respuesta genérica de ayuda local (Nicki Brand — índice completo)
   const body = ensureAssistantMessageBubble();
   if (body) {
     body.innerHTML = `
       <div>
-        Esta es la <b>guía local interactiva</b> de Videodrome. Elige uno de los temas disponibles para consultar instrucciones o ejecutar diagnósticos locales:
+        Soy <b>Nicki Brand</b>, tu guía interactiva de <b>Videodrome</b>. Elige cualquier área para ver cómo funciona y acceder con un clic:
       </div>
       <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 5px;">
-        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="text-align: left; font-size: 0.75rem;">🌐 <b>Abrir puertos en el router:</b> Guía paso a paso y UPnP</button>
-        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="text-align: left; font-size: 0.75rem;">📥 <b>Cómo descargar:</b> Enlaces eD2k, magnets y torrents</button>
-        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:kad')" style="text-align: left; font-size: 0.75rem;">🚀 <b>Kademlia DHT:</b> Cómo funciona la red sin servidores</button>
-        <button class="btn btn-sm" onclick="sendQuickPrompt('estado general')" style="text-align: left; font-size: 0.75rem;">📊 <b>Diagnóstico:</b> Salud de transferencias y redes</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:filmoteca')" style="text-align: left; font-size: 0.75rem;">🎬 <b>Filmoteca y Plex/Jellyfin:</b> Cartelera 3D, modos y temporadas</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:player')" style="text-align: left; font-size: 0.75rem;">▶️ <b>Reproductor integrado:</b> Streaming directo, FFmpeg y atajos</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:subtitulos')" style="text-align: left; font-size: 0.75rem;">💬 <b>Subtítulos automáticos:</b> Huella 64-bit y ajuste en vivo</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="text-align: left; font-size: 0.75rem;">📥 <b>Cómo descargar:</b> Enlaces eD2k, magnets y buscador</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="text-align: left; font-size: 0.75rem;">🌐 <b>Puertos y HighID:</b> Guía del router y UPnP automático</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:espanol')" style="text-align: left; font-size: 0.75rem;">🇪🇸 <b>Idioma es-ES:</b> Filtro estricto para Castellano de España</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:solovideo')" style="text-align: left; font-size: 0.75rem;">🛡️ <b>Solo Vídeo y Guardián NAS:</b> Protección de descargas y discos</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:notificaciones')" style="text-align: left; font-size: 0.75rem;">🔔 <b>Notificaciones Push:</b> Telegram, Discord, Gotify y ntfy</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:updates')" style="text-align: left; font-size: 0.75rem;">🚀 <b>Actualizaciones y Backup:</b> Rollback O(1) y copias .zip</button>
+        <button class="btn btn-sm" onclick="sendQuickPrompt('estado general')" style="text-align: left; font-size: 0.75rem;">📊 <b>Diagnóstico en vivo:</b> Estado de redes y transferencias</button>
         <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="text-align: left; font-size: 0.75rem;">🤖 <b>IA y MCP:</b> Conectar asistentes mediante <code>mule-mcp</code></button>
-      </div>
-      <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 8px;">
-        <i>Para funciones de IA con lenguaje natural y herramientas, conecta tu cliente favorito al servidor <code>mule-mcp</code>.</i>
       </div>
     `;
   }

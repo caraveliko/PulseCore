@@ -4094,16 +4094,16 @@
     </div>
   </div>
 
-  <!-- PANEL / DRAWER GUÍA LOCAL -->
+  <!-- PANEL / DRAWER GUÍA LOCAL (NICKI BRAND) -->
   <div id="assistant-drawer" class="assistant-drawer" style="display: none;">
     <div class="assistant-header">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn — Guía local" style="width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;">
+        <img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand — Guía interactiva" style="width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;">
         <div>
-          <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">Guía Videodrome</div>
+          <div style="font-weight: 600; font-size: 0.9rem; color: #fff;">Nicki Brand</div>
           <div style="font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px;">
             <span id="ast-status-dot" style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #34d399;"></span>
-            <span id="ast-status-text">Guía local integrada</span>
+            <span id="ast-status-text">Guía interactiva de Videodrome</span>
           </div>
         </div>
       </div>
@@ -4118,26 +4118,33 @@
     <!-- Sugerencias rápidas -->
     <div class="assistant-quick-prompts" id="ast-quick-prompts">
       <button class="ast-chip" onclick="sendQuickPrompt('¿Cuál es el estado general del nodo y las transferencias?')">Estado general</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('¿Por qué tengo LowID o firewall y cómo solucionarlo?')">Guía LowID / Router</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('¿Cómo añado enlaces eD2k o torrents en la app?')">Cómo descargar</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('Busca fuentes para descargas paradas o lentas')">Reanimar descargas</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('Verifica si hay descargas completadas listas para limpiar')">Limpieza</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:filmoteca')">Filmoteca y Plex</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:player')">Reproductor y FFmpeg</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:subtitulos')">Subtítulos</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:router')">Puertos / HighID</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:links')">Cómo descargar</button>
       <button class="ast-chip" onclick="sendQuickPrompt('tutorial:kad')">Kademlia DHT</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:espanol')">Idioma es-ES</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:solovideo')">Solo Vídeo y NAS</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:notificaciones')">Notificaciones</button>
+      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:updates')">Updates y Backup</button>
       <button class="ast-chip" onclick="sendQuickPrompt('tutorial:mcp')">IA y MCP</button>
     </div>
 
     <!-- Contenedor de mensajes -->
     <div class="assistant-messages" id="ast-messages">
       <div class="ast-msg assistant">
-        <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn" class="ast-avatar-img"></div>
+        <div class="ast-msg-avatar"><img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand" class="ast-avatar-img" style="border-radius: 50%;"></div>
         <div class="ast-msg-body">
-          ¡Hola! Soy la <b>guía local interactiva</b> de <b>Videodrome</b>. Funciono 100 % en local sin conectarme a ningún modelo de IA.<br><br>
-          Puedo explicarte cómo funciona cada sección, guiarte para abrir puertos, lanzar diagnósticos sobre tus descargas y mostrarte cómo usar las funciones de IA mediante el servidor <b>MCP</b> (<code>mule-mcp</code>).
+          ¡Hola! Soy <b>Nicki Brand</b>, tu guía interactiva en <b>Videodrome</b>. Funciono 100 % en local y conozco cada rincón del programa.<br><br>
+          Puedo explicarte cómo usar la Filmoteca, el reproductor de vídeo, los subtítulos, abrir puertos, diagnosticar tus descargas o llevarte con un clic a cualquier ajuste:
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">Tutorial Abrir Puertos</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80;">Añadir Enlaces</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:kad')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc;">Kademlia DHT</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">Servidor MCP (IA)</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:filmoteca')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185;">🎬 Filmoteca</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:player')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8;">▶️ Reproductor</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">🌐 Abrir Puertos</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80;">📥 Descargar</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:subtitulos')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc;">💬 Subtítulos</button>
+            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">🤖 MCP (IA)</button>
           </div>
         </div>
       </div>
@@ -4145,7 +4152,7 @@
 
     <!-- Barra de entrada de texto -->
     <div class="assistant-input-bar">
-      <textarea id="ast-input" rows="1" placeholder="Escribe un tema de ayuda (puertos, kad, descargas, estado, mcp)..." onkeydown="handleAssistantKeyDown(event)"></textarea>
+      <textarea id="ast-input" rows="1" placeholder="Pregunta a Nicki Brand (filmoteca, reproductor, subtítulos, puertos, nas, backup...)" onkeydown="handleAssistantKeyDown(event)"></textarea>
       <button class="btn btn-primary btn-sm" id="ast-send-btn" onclick="sendAssistantMessage()" style="padding: 6px 12px; font-weight: 600;">
         <span>Enviar</span>
       </button>
