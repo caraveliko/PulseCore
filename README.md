@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/pulse-core-logo.svg" alt="Pulse Core logo" width="190"/>
-&nbsp;&nbsp;&nbsp;&nbsp;
-<img src="docs/assets/mascot/pulse-mascot.png" alt="Mascota oficial de Pulse Core" width="200"/>
+<img src="docs/assets/mascot/miguel.png" alt="Miguel — Mascota oficial de Pulse Core" width="230"/>
 
 # Pulse Core
 
@@ -362,7 +360,7 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 ---
 
 <div align="center">
-  <img src="docs/assets/mascot/pulse-mascot-cinema.png" alt="Mascota Pulse Core Cine" width="84" align="absmiddle"/>
+  <img src="docs/assets/mascot/miguel-cinema.png" alt="Miguel — Filmoteca Pulse Core" width="84" align="absmiddle"/>
   &nbsp;
   <strong>Filmoteca, Plex/Jellyfin y Política «Solo Vídeo»</strong>
   &nbsp;—&nbsp;
