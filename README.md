@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/mascot/miguel.png" alt="Miguel — Mascota oficial de Videodrome" width="230"/>
+<img src="docs/assets/mascot/max-renn.png" alt="Max Renn — Mascota oficial de Videodrome" width="230"/>
 
 # Videodrome
 
@@ -360,11 +360,11 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 ---
 
 <div align="center">
-  <img src="docs/assets/mascot/miguel-network.png" alt="Miguel — Mascota oficial de Videodrome" width="76" align="absmiddle"/>
+  <img src="docs/assets/mascot/max-renn-network.png" alt="Max Renn — Mascota oficial de Videodrome" width="76" align="absmiddle"/>
   &nbsp;
-  <strong>Miguel</strong>, mascota oficial de Videodrome
+  <strong>Max Renn</strong>, mascota oficial de Videodrome
   &nbsp;—&nbsp;
-  <a href="docs/assets/mascot/README.md">Ver paquete de <em>assets</em> de Miguel</a>
+  <a href="docs/assets/mascot/README.md">Ver paquete de <em>assets</em> de Max Renn</a>
 </div>
 
 <br/>

@@ -23,7 +23,7 @@ window.clearAssistantChat = function() {
   if (container) {
     container.innerHTML = `
       <div class="ast-msg assistant">
-        <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Miguel" class="ast-avatar-img"></div>
+        <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn" class="ast-avatar-img"></div>
         <div class="ast-msg-body">
           Guía reiniciada. Selecciona un tema rápido o escribe tu consulta:
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
@@ -68,7 +68,7 @@ function ensureAssistantMessageBubble() {
   const msgDiv = document.createElement('div');
   msgDiv.className = 'ast-msg assistant';
   msgDiv.innerHTML = `
-    <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Miguel" class="ast-avatar-img"></div>
+    <div class="ast-msg-avatar"><img src="/assets/pulse-core-mark.png?v=3" alt="Max Renn" class="ast-avatar-img"></div>
     <div class="ast-msg-body"></div>
   `;
   container.appendChild(msgDiv);

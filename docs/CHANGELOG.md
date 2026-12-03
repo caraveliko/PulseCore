@@ -7,7 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 - **Identidad visual y *rebranding* completo a Videodrome**:
   - Renombrado integral de la marca visible, URLs de actualización, artefactos de *release* (`Videodrome-Server-Windows-x64.zip`), Docker (`ghcr.io/caraveliko/videodrome`), bandeja de Windows y documentación de `Pulse Core` a **Videodrome** (preservando `PC26`, `~/.mule` y las constantes criptográficas internas para compatibilidad total).
-  - Incorporación de **Miguel**, mascota oficial de Videodrome, con paquete completo de *assets* (`docs/assets/mascot/`), medallón circular en la WebUI (barra lateral, modales, favicon y avatar del asistente local), estados vacíos temáticos e icono multi-resolución para Windows (`app_icon.ico`).
+  - Incorporación de **Max Renn**, mascota oficial de Videodrome, con paquete completo de *assets* (`docs/assets/mascot/`), medallón circular en la WebUI (barra lateral, modales, favicon y avatar del asistente local), estados vacíos temáticos e icono multi-resolución para Windows (`app_icon.ico`).
   - Renovación visual del `README.md` con descarga directa en 1 clic para Windows, comparativa, diagrama Mermaid y guía rápida para usuarios no familiarizados con GitHub.
 
 ## [0.5.0] - 2026-12-03
