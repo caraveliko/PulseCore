@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/pulse-core-logo.svg" alt="Pulse Core logo" width="260"/>
+<img src="docs/assets/pulse-core-logo.svg" alt="Pulse Core logo" width="200"/>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/assets/mascot/pulse-mascot.jpg" alt="Mascota oficial de Pulse Core" width="200"/>
 
 # Pulse Core
 
@@ -358,6 +360,16 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 4. **Garantía**: Conforme a la licencia GPL-2.0-or-later, este software se suministra «TAL CUAL», sin ninguna garantía explícita ni implícita.
 
 ---
+
+<div align="center">
+  <img src="docs/assets/mascot/pulse-mascot-cinema.jpg" alt="Mascota Pulse Core Cine" width="72" align="absmiddle"/>
+  &nbsp;
+  <strong>Filmoteca, Plex/Jellyfin y Política «Solo Vídeo»</strong>
+  &nbsp;—&nbsp;
+  <a href="docs/assets/mascot/README.md">Ver paquete oficial de la mascota</a>
+</div>
+
+<br/>
 
 <div align="center">
   <sub>Si <strong>Pulse Core</strong> te resulta útil, considera darle una ⭐ en GitHub para apoyar el proyecto.</sub>
