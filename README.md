@@ -4,7 +4,7 @@
 
 # Pulse Core
 
-**Reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con protocolo PC26, automatización multimedia nativa, centro de notificaciones e interfaz web integrada.**
+**La reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con cifrado `PC26`, filmoteca inteligente en español e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
 [![Última versión](https://img.shields.io/github/v/release/caraveliko/PulseCore?label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/PulseCore/releases/latest)
@@ -22,42 +22,65 @@
 
 <br/>
 
-[⬇️ Descargar](#descarga) • [📖 Wiki Oficial](wiki/Home.md) • [Características](#caracteristicas) • [Interfaz Web](#interfaz-web) • [Puertos y Red](#puertos-y-red) • [Arquitectura](#arquitectura) • [Docker](#docker) • [Inicio Rápido](#inicio-rapido) • [Reportar un error](#reportar-un-error)
+[⬇️ Descargar](#descarga) • [🖥️ Interfaz Web](#interfaz-web) • [⚡ Características](#caracteristicas) • [🚀 Inicio Rápido](#inicio-rapido) • [🌐 Puertos](#puertos-y-red) • [🏗️ Arquitectura](#arquitectura) • [📖 Wiki Oficial](wiki/Home.md) • [🛠️ Soporte](#reportar-un-error)
 
 </div>
 
 ---
 
-> [![Aviso Importante](https://img.shields.io/badge/AVISO-IMPORTANTE-8a2be2.svg)](README.md)
->
-> **Ingeniería dirigida por humano, asistida por IA:** Pulse Core es un proyecto concebido, diseñado, dirigido y validado en entornos reales por su autor, desarrollado mediante **SDD** (*Spec-Driven Development*) y **TDD** (*Test-Driven Development*) a partir de sus propias especificaciones, utilizando agentes de IA como herramienta de programación asistida bajo reglas estrictas ([`AGENTS.md`](AGENTS.md)) y registros de decisiones de arquitectura ([`docs/ed2k/decisions/`](docs/ed2k/decisions/)). Ningún cambio entra sin pasar revisión, pruebas reales en hardware y validación automatizada (`smart_test.py` + `clippy -D warnings`).
+**Pulse Core** traslada la herencia de eMule a la era moderna: un único binario ligero y asíncrono (`mule-daemon`) construido en **Rust** con **Tokio** y **Axum** que unifica **eD2K**, **Kademlia DHT** y enlaces **`magnet:`** en un solo motor sin bloqueos, con apenas **~45 MB de RAM** en reposo. Funciona igual de bien en un PC con **Windows 10/11** (con icono en la bandeja del sistema) que en modo servidor 24/7 en **Linux, NAS o Raspberry Pi**.
 
-El cliente original de eMule nació en 2002 sobre C++ y MFC para Windows de 32 bits, sufriendo los bloqueos de interfaz y las fugas de memoria típicas de la época. **Pulse Core** traslada toda esa herencia a la era moderna: un único binario ligero y asíncrono (`mule-daemon`) basado en **Tokio** y **Axum** que unifica los protocolos **eD2K**, la red DHT **Kademlia de 128 bits** y enjambres **Torrent** en un mismo bucle de eventos sin bloqueo.
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top">
+      <br/>
+      <strong>⚡ Ultra ligero</strong><br/>
+      <sub>~45 MB de RAM en reposo. Sin Java, sin Node.js ni bloqueos de interfaz.</sub>
+      <br/><br/>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <br/>
+      <strong>🇪🇸 Motor <code>es-ES</code> nativo</strong><br/>
+      <sub>Distingue Castellano de Latino, cruza títulos y corrige acentos/eñes rotos.</sub>
+      <br/><br/>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <br/>
+      <strong>🛡️ Seguridad y Solo Vídeo</strong><br/>
+      <sub>Cifrado <code>PC26</code>, aislamiento anti-SSRF y bloqueo automático de no-vídeo.</sub>
+      <br/><br/>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <br/>
+      <strong>🌐 WebUI + Bandeja</strong><br/>
+      <sub>Panel reactivo en <code>http://127.0.0.1:4660</code> listo al instante.</sub>
+      <br/><br/>
+    </td>
+  </tr>
+</table>
 
-Está especialmente diseñado para **servidores domésticos, microservidores, NAS (Synology, QNAP, TrueNAS, Unraid) y Raspberry Pi**: opera de manera 100 % *headless* (sin necesidad de monitor ni interfaz gráfica instalada en el sistema) con un consumo mínimo de apenas ~45 MB de RAM en reposo, administrable de forma remota y segura a través de su panel web embebido. En equipos de sobremesa con Windows 10/11, se integra de forma transparente en la bandeja del sistema.
+> [!TIP]
+> **Listo en segundos:** Arranca el programa y abre **`http://127.0.0.1:4660`** en tu navegador para gestionar descargas, gráficas de tráfico en vivo, filmoteca y notificaciones sin instalar servidores externos.
 
-> [![Advertencia](https://img.shields.io/badge/ADVERTENCIA-DESARROLLO%20ACTIVO-orange.svg)](README.md)
->
-> **Estado actual del proyecto (`v0.4.10`):** El núcleo operativo y la infraestructura de servidor están completos y probados: identificación eD2K (MD4 + AICH + SUI V2/V3), perfil de transporte moderno `PC26` (`X25519 + ML-KEM-768`, `ChaCha20-Poly1305` y `QUIC`), endurecimiento de Kad DHT para WAN (defensa anti-Sybil y cliente *LowID Buddy*), política fija «Solo Vídeo», motor heurístico y lingüístico nativo para **español de España (`es-ES`)** con traducción automática de sinopsis y episodios, soporte `magnet:` simplificado sin *seeding* (tras retirar el antiguo motor híbrido), centro de notificaciones multicanal, autoactualizador con *rollback* `O(1)`, guardián de montajes NFS/NAS, interfaz web responsiva y táctil con iconos SVG unificados, pipeline de finalización en 4 etapas y telemetría de ancho de banda en tiempo real.
->
-> **Entornos validados:** Probado con éxito en estaciones de trabajo AMD Ryzen / Intel Core bajo Windows 10/11 x64, Linux x86_64 (Arch, Debian, Ubuntu) y procesadores ARM64 (Raspberry Pi 4 y 5 bajo Raspberry Pi OS, con consumos inferiores a ~45 MB de RAM en reposo).
+> [!NOTE]
+> **Neutralidad tecnológica:** Pulse Core es un motor de transporte descentralizado; **no incluye, no aloja ni indexa** archivos multimedia, enlaces ni listas de servidores de terceros. El uso final es responsabilidad exclusiva del usuario.
 
-> [![Consejo](https://img.shields.io/badge/CONSEJO-ACCESO%20R%C3%81PIDO-brightgreen.svg)](README.md)
->
-> **Panel Web instantáneo sin dependencias:** No necesitas Node.js ni servidores HTTP externos para controlar Pulse Core de forma nativa (y si prefieres contenedores, también cuentas con soporte oficial para Docker). Inicia el daemon y abre de inmediato en tu navegador **`http://127.0.0.1:4660`** para supervisar transferencias y gráficas de tráfico mediante WebSockets, añadir enlaces `ed2k://` o `magnet:?` al vuelo, recibir alertas y gestionar el catálogo multimedia sin latencia.
->
-> Para colaborar o inspeccionar las decisiones de diseño, consulta [`docs/INDEX.md`](docs/INDEX.md) y [`AGENTS.md`](AGENTS.md). Recuerda que cualquier aportación debe superar la validación inteligente (`python3 scripts/smart_test.py --mode smart`), la suite completa (`cargo test --workspace --all-features --lib --tests`) y `clippy` sin advertencias.
+### 🔄 De eMule clásico (2002) a Pulse Core
 
-> [![Nota](https://img.shields.io/badge/NOTA-EXENCI%C3%93N%20LEGAL-blue.svg)](README.md)
->
-> **Neutralidad tecnológica absoluta:** Pulse Core **no incluye, no aloja, no indexa ni proporciona acceso a ningún archivo, película, serie o material con derechos de autor**. No suministra listas de servidores de terceros ni rastreadores preconfigurados. Es un motor de transporte de datos agnóstico y descentralizado; el uso y la legalidad del material descargado son responsabilidad exclusiva del usuario final.
+| Aspecto | eMule clásico (2002) | Pulse Core |
+| :--- | :--- | :--- |
+| **Motor** | C++ / MFC 32 bits, propenso a bloqueos de interfaz | **Rust asíncrono 64 bits** (`Tokio` + `Axum`, ~45 MB RAM) |
+| **Interfaz** | Ventana local acoplada a Windows | **Panel Web moderno en tiempo real** + bandeja de Windows |
+| **Redes** | eD2K + Kad clásico | **eD2K + Kad endurecido + `magnet:` + transporte cifrado `PC26`** |
+| **Biblioteca** | Lista plana de descargas | **Filmoteca 3D**, organización Plex/Jellyfin y subtítulos `.es.srt` |
+| **Despliegue** | PC de escritorio Windows | **Windows 10/11**, **Linux**, **Docker** y **Raspberry Pi (`aarch64`)** |
 
 ---
 
 <a id="interfaz-web"></a>
 ## 🖥️ Interfaz Web integrada
 
-El servicio incorpora un panel de control web reactivo y moderno servido directamente en el puerto `4660`, sin dependencias externas:
+Controla toda tu actividad desde cualquier navegador o móvil en **`http://127.0.0.1:4660`**, sin dependencias externas:
 
 <div align="center">
   <img src="docs/screenshots/filmoteca-cartelera.png" alt="Filmoteca y cartelera multimedia de Pulse Core" width="92%"/>
@@ -95,39 +118,42 @@ El servicio incorpora un panel de control web reactivo y moderno servido directa
   </tr>
 </table>
 
-Además de la gestión de descargas, búsquedas, servidores eD2K, red Kad y biblioteca Cine & Series, la WebUI integra:
-- **Cartelera con tarjetas 3D Flip estilo Trakt.tv**: al situar el cursor sobre una carátula realiza un zoom previo suave y se voltea en 3D mostrando la sinopsis en español, puntuación, géneros y botones directos (`Ficha`, `Fuentes`, `Carpeta`, `Eliminar`), además de soporte de **descarga selectiva por temporadas** en series.
-- **Pipeline visual de finalización en 4 etapas**: en la cola de descargas muestra en vivo si un archivo al 100 % está en `1. Verificar` (hashes MD4/eD2K), `2. Reconstruir` (contenedor `.part`), `3. Copiar` (porcentaje real hacia destino/NAS) o `4. Organizar` (Filmoteca y Compartidos).
-- **Opciones dinámicas por Modo de Uso y escáner inteligente de red**: adapta la configuración a tu perfil (**Descarga Directa**, **Kodi / Local**, **Servidor Plex / Jellyfin** o **Servidor 24/7 / NAS + Arr**) e incluye un escáner de hardware y latencia con 4 perfiles de velocidad a medida.
-- **Monitor interactivo de ancho de banda y tráfico P2P**: gráfica SVG de hasta 10 minutos con ventanas configurables, picos, medias y desglose por protocolo (`eD2K/Kad` y `Torrent`).
-- **Centro de notificaciones en tiempo real**: campana animada con contador de no leídos, *toasts* no intrusivos, filtros por severidad y configuración directa de canales externos.
-- **Estado de montajes NFS/NAS y autoactualización configurable**: diagnóstico del almacenamiento de red, modo de actualización manual o desatendida (cada 6 h con verificación Ed25519) y modal *Drag & Drop* con *rollback* `O(1)`.
+- **Cartelera con tarjetas 3D Flip**: pasa el cursor sobre una carátula para ver su sinopsis en español, puntuación, géneros, botones directos (`Ficha`, `Fuentes`, `Carpeta`, `Eliminar`) y descarga selectiva por temporadas en series.
+- **Pipeline visual en 4 etapas**: observa en vivo cuando una descarga al 100 % pasa por `1. Verificar` → `2. Reconstruir` → `3. Copiar` → `4. Organizar`.
+- **Perfiles por modo de uso y escáner de red**: adapta los ajustes a **Descarga Directa**, **Kodi / Local**, **Plex / Jellyfin** o **Servidor 24/7 / NAS**, con prueba automática de hardware y latencia.
+- **Telemetría SVG y alertas en vivo**: gráficas de tráfico de hasta 10 minutos por protocolo y campana de notificaciones sin recargar la página.
 
 ---
 
 <a id="caracteristicas"></a>
 ## ⚡ Qué hace diferente a Pulse Core
 
-### 1. Redes eD2K/Kad y descarga `magnet:` en un solo motor asíncrono (`PC26`)
-Unifica en un único binario dos flujos P2P independientes: descarga y compartición completa con clientes clásicos de eMule (`0.72a` / `aMule`, con almacenamiento disperso validado mediante sumas MD4 y árboles AICH), y descarga de enlaces **`magnet:?`** en enjambres **Torrent** (`uTP` BEP 29, Dual-Stack IPv6 y `fastresume`, rechazando archivos `.torrent` y pausando al completar sin *seeding*). Sobre la pila eD2K clásica retrocompatible incorpora además el perfil moderno **[Pulse Core 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)**:
-- **Transporte cifrado `PC26-AEAD` y post-cuántico**: intercambio efímero `X25519` e híbrido `X25519 + ML-KEM-768` (FIPS 203) con `ChaCha20-Poly1305`, identidad `Ed25519` (SUI v3), compresión `Zstd` acotada, verificación Merkle `BLAKE3/SHA-256`, transporte **QUIC** (RFC 9000), *pipelining* adaptativo por BDP y estimador `LEDBAT++` pasivo.
-- **Conectividad NAT y Dual-Stack**: cascada automática de apertura de puertos (`UPnP IGD → PCP → NAT-PMP`), *pinholes* IPv6, conexión saliente con Happy Eyeballs v2 (RFC 8305) y perforación simultánea UDP (`PCHP`).
-- **Kad DHT endurecido para WAN**: cliente completo **LowID Buddy** (`0x51`, enlace TCP con ofuscación RC4 opcional, latidos y callbacks), límites globales anti-Sybil por IP y subred `/24`, revalidación periódica LRU y publicación de palabras clave por lotes.
+### 1. Redes eD2K/Kad y `magnet:` en un solo motor (`PC26`)
+- **Compatibilidad clásica + moderna**: descarga y comparte con clientes eMule (`0.72a` / `aMule`) y admite enlaces `magnet:?` en enjambres Torrent (pausando al completar, sin *seeding*).
+- **Cifrado y rendimiento de nueva generación**: incorpora el perfil **[Pulse Core 2026 (`PC26`)](docs/ed2k/decisions/0005-negociacion-pares-2026.md)** con cifrado autenticado y transporte **QUIC**.
+- **Conectividad sin complicaciones**: apertura automática de puertos (`UPnP IGD → PCP → NAT-PMP`), soporte IPv6 y defensa **LowID Buddy** en Kad DHT.
 
-### 2. Organización multimedia propia y protección de montajes NAS / NFS
-Pulse Core incorpora su propio motor de gestión de medios sin depender de programas de terceros ni servicios externos:
-- **Modo Simple vs. Modo Media Center (Plex, Jellyfin/Emby y Kodi/Infuse)**: elige entre descarga directa sin renombrado ni reorganización (**Modo Simple**) u organización automática mediante enlaces duros (`hard_link`) sin duplicar espacio, con nomenclatura nativa para **Jellyfin / Emby** (`[tmdbid-...]`), **Plex** (`{tmdb-...}`) y **Kodi / Infuse**, generación opcional de metadatos (`movie.nfo`, `tvshow.nfo`, `poster.jpg`, `fanart.jpg`) y notificación automática de escaneo al servidor multimedia.
-- **Actualización y mejora progresiva de calidades**: supervisa activamente el catálogo de medios local. Cuando detecta una versión con mayor resolución, mejor códec o calidad superior para una película o serie ya descargada, la captura automáticamente, la descarga y actualiza la biblioteca sustituyendo el enlace de forma transparente.
-- **Guardián de montajes NFS / NAS (`nfs_mount`)**: inspecciona `/proc/mounts`, `/etc/fstab` y la disponibilidad TCP en el puerto `2049` antes de crear directorios o transferir archivos, evitando saturar accidentalmente la tarjeta SD o el disco local si el NAS se encuentra desmontado.
-- **Sincronización de subtítulos y puntuación inteligente**: cliente REST integrado con OpenSubtitles (VLSub) que calcula el hash exacto de 64 bits (`primeros 64 KB + últimos 64 KB + tamaño`) para descargar y normalizar a UTF-8 el subtítulo `.es.srt` sincronizado al milisegundo, junto con algoritmos propios de filtrado y descarte de falsos positivos.
+<details>
+<summary>🔍 Ver detalles técnicos de red y protocolo PC26</summary>
 
-### 3. Motor Lingüístico y Heurístico Nativo para Español de España (`es-ES`)
-A diferencia de las herramientas de automatización pensadas únicamente para el ecosistema anglosajón, Pulse Core integra en `mule-daemon::services::scorer` y `media_metadata` un motor diseñado específicamente para las redes P2P y el catálogo audiovisual en **español de España**:
-- **Distinción estricta `Castellano (es-ES)` vs. `Latino` vs. `VOSE`**: identifica etiquetas reales de nuestras redes (`Castellano`, `Castellano 5.1`, `ESP`, `ES-ES`, `Dual`, `[Spa]`) y penaliza o descarta doblajes `Latino` cuando el perfil activo es `1080p-es` / `2160p-es`.
-- **Cruce bilingüe de títulos (`EN ↔ ES-ES`) y numeración española**: relaciona automáticamente el título original con la traducción oficial en España (p. ej. *Die Hard* ↔ *Jungla de cristal*, *Talk to Me* ↔ *Háblame*) y reconoce tanto la nomenclatura clásica española en eMule (`1x01`, `Temp. 1`, `Cap. 101`, `T1`) como el estándar internacional (`S01E01`).
-- **Heurística de confianza de la escena P2P española**: prioriza lanzamientos verificados de grupos y *uploaders* reconocidos del entorno hispano (`Bryan_122`, `eth@n`, `yamil`, `Caloriana`, `HDO`, `Geot`, `krom`, `Wolfmax4K`, `NocturniaP2P`, `ExploradoresP2P`, `Hispashare`, etc.) descartando falsos positivos.
-- **Metadatos, géneros y sinopsis 100 % en `es-ES`**: prioriza traducciones oficiales `es-ES` y clasificación por edades de España (`ES`), traduce automáticamente los géneros y aplica traducción de respaldo cuando un proveedor externo (como TVDB/Skyhook) solo devuelve sinopsis en inglés.
-- **Reparación automática de caracteres (`fix_mojibake`) y subtítulos `.es.srt`**: corrige al vuelo eñes (`ñ`), tildes y signos (`¿`, `¡`) mal codificados entre clientes clásicos `ISO-8859-1 / Windows-1252` y `UTF-8`, tanto en nombres de archivo eD2K como en los subtítulos descargados por huella de 64 bits.
+- **Criptografía**: intercambio efímero `X25519` e híbrido post-cuántico `X25519 + ML-KEM-768` (FIPS 203), `ChaCha20-Poly1305`, identidad `Ed25519` (SUI v3), compresión `Zstd` acotada, verificación Merkle `BLAKE3/SHA-256`, *pipelining* adaptativo por BDP y control `LEDBAT++` pasivo.
+- **Dual-Stack y NAT**: *pinholes* IPv6, Happy Eyeballs v2 (RFC 8305) y perforación simultánea UDP (`PCHP`).
+- **Kad DHT endurecido**: cliente **LowID Buddy** (`0x51`, enlace TCP con ofuscación RC4 opcional, latidos y callbacks), límites anti-Sybil por IP y subred `/24`, revalidación LRU y publicación por lotes.
+- **Torrent acotado**: `uTP` (BEP 29), Dual-Stack IPv6, *fastresume* y rechazo estricto de archivos `.torrent`.
+
+</details>
+
+### 2. Filmoteca propia, Plex/Jellyfin y guardián NAS
+- **Modo Simple o Media Center**: descarga directa sin tocar nombres, u organización automática con enlaces duros (`hard_link`) sin duplicar espacio para **Plex**, **Jellyfin / Emby** y **Kodi / Infuse**.
+- **Mejora progresiva de calidades**: si aparece una versión de mayor resolución o mejor códec de un título de tu catálogo, la actualiza de forma transparente.
+- **Guardián de montajes NFS / NAS**: comprueba `/proc/mounts`, `/etc/fstab` y el puerto `2049` antes de mover archivos para no llenar por error el disco local o la tarjeta SD si el NAS se desconecta.
+- **Subtítulos sincronizados al milisegundo**: integración nativa con OpenSubtitles (VLSub) por huella de 64 bits y normalización automática a UTF-8 (`.es.srt`).
+
+### 3. Motor Lingüístico Nativo para Español de España (`es-ES`)
+Diseñado desde cero para el ecosistema hispano de eMule y P2P:
+- **Castellano real**: distingue `Castellano (es-ES)` de `Latino (es-LA)` y `VOSE`, descartando falsos positivos.
+- **Cruce bilingüe y numeración española**: relaciona automáticamente títulos originales con su título en España (*Die Hard* ↔ *Jungla de cristal*) y entiende formatos como `1x01`, `Temp. 1`, `Cap. 101` o `S01E01`.
+- **Reparación de caracteres (`fix_mojibake`)**: corrige al vuelo eñes (`ñ`), tildes y signos (`¿`, `¡`) rotos entre clientes antiguos `ISO-8859-1` y `UTF-8`.
 
 | Escenario real en redes P2P | Herramienta anglosajona (`*Arr` estándar) | Motor `es-ES` de Pulse Core |
 | :--- | :--- | :--- |
@@ -136,66 +162,14 @@ A diferencia de las herramientas de automatización pensadas únicamente para el
 | Lanzamiento `[Latino]` al buscar en Castellano | ⚠️ Lo descarga como `Spanish` genérico | ✅ Distingue `es-ES` (Castellano) de `es-LA` (Latino) |
 | Caracteres rotos `El.SeÃ±or.de.los.Anillos.mkv` o `.srt` ANSI | ⚠️ Nombres o subtítulos con símbolos rotos | ✅ Reparación `fix_mojibake` y normalización `UTF-8` |
 
-### 4. Política estricta «Solo Vídeo» e inspección en vuelo (`ADR 0006`)
-Pulse Core aplica de forma fija en compilación la **[Política de Contenido «Solo Vídeo»](docs/ed2k/decisions/0006-politica-contenido-solo-video.md)** centralizada en `mule_network_policy::content_policy`, sin opciones para desactivarla y con cuatro puertas defensivas:
-- **Admisión y búsquedas**: bloqueo nominal de ejecutables, archivos comprimidos, imágenes de disco o dobles extensiones engañosas (`pelicula.exe.mkv`) en búsquedas eD2K/Kad/Torznab y al añadir enlaces.
-- **Inspección binaria temprana en vuelo**: al completarse y verificarse por MD4 la parte 0, valida en memoria la cabecera real del contenedor de vídeo antes de consolidar la descarga.
-- **Prefinalización, compartidos y `magnet:`**: exige cabeceras válidas al importar `.part.met`, compartir carpetas o admitir enlaces `magnet:` multifichero (seleccionando exclusivamente pistas de vídeo y sus subtítulos acompañantes).
+### 4. Política estricta «Solo Vídeo» (`ADR 0006`)
+Pulse Core aplica de forma fija en compilación la **[Política de Contenido «Solo Vídeo»](docs/ed2k/decisions/0006-politica-contenido-solo-video.md)**: bloquea ejecutables, archivos comprimidos o dobles extensiones (`pelicula.exe.mkv`) tanto por nombre como inspeccionando en memoria la cabecera real del contenedor de vídeo al verificar la parte 0.
 
-### 5. Centro de notificaciones y alertas *Push* multicanal
-Mantiene un registro histórico filtrable en SQLite con entregas en tiempo real hacia la WebUI (`event.notificationCreated`) y soporte nativo para canales externos protegidos contra SSRF (**Telegram, Discord, Gotify, ntfy, Pushover y Webhook genérico**), incluyendo horarios silenciosos configurables y redacción segura de credenciales.
-
-### 6. Actualización en caliente con *Rollback* `O(1)`
-Diseñado para mantenerse al día en servidores domésticos sin fricción:
-- **Autoactualización y subida local autenticada**: comprobación oficial bajo `NetworkPolicyManager` y endpoint autenticado (`POST /api/system/upload-update`) con validación estricta de cabeceras `ELF64` (`x86_64` / `aarch64`) o `PE`.
-- **Respaldo instantáneo `.old` e integración `systemd`**: guarda la versión previa mediante enlace duro en Unix para revertir con un clic desde la WebUI, `mule-cli update rollback` o `scripts/update_linux.sh`, liberando el bloqueo de directorio al reiniciar bajo `systemd`.
-
-### 7. Control por Inteligencia Artificial (Servidor MCP + Asistente LLM local)
-- **Servidor MCP (`mule-mcp`) con 98 herramientas**: expone todo el control del daemon mediante *Model Context Protocol* para asistentes como Antigravity, Claude Code o Gemini CLI, con clasificación por nivel de riesgo (`Read`, `Mutate`, `Destructive`) y filtrado estricto mediante perfiles `--tool-profile` (`read`, `safe`, `full`).
-- **Orquestador LLM local (`mule-assistant`)**: permite interactuar en lenguaje natural contra modelos locales en loopback (Ollama o `llama.cpp` vía `/api/chat`), solicitando confirmación explícita ante acciones destructivas.
-
-### 8. Seguridad de red sin concesiones
-- **Aislamiento Loopback y Anti-SSRF**: ningún paquete malicioso ni redirección HTTP puede forzar al daemon a escanear tu red local o comunicarse con servicios internos protegidos.
-- **Filtrado dinámico de IPs (`ipfilter.dat`) unificado**: descarte inmediato de rangos sospechosos compartido de forma atómica entre eD2K/Kad y el motor Torrent.
-- **Cuotas pre-handshake e interruptor de corte atómico (*kill switch*)**: limitación simultánea por subred (`/24` en IPv4 y `/48` en IPv6) con tiempos de espera estrictos y cierre fulminante de todo el tráfico ante cualquier anomalía.
-
----
-
-<a id="puertos-y-red"></a>
-## 🌐 Configuración de red y puertos
-
-Para despliegues domésticos, servidores dedicados o contenedores NAS, estos son los puertos estándar utilizados por el motor:
-
-| Puerto por defecto | Protocolo | Servicio | Función |
-| :---: | :---: | :--- | :--- |
-| **`4660`** | TCP | WebUI & JSON-RPC | Panel de control web en navegador y APIs de control local. |
-| **`39735`** | TCP | Transferencias eD2K | Conexión con clientes eDonkey/eMule para descarga y subida. |
-| **`39737`** | UDP | Kademlia (Kad DHT) | Búsqueda descentralizada de fuentes y enrutamiento global. |
-| **`6881`** | TCP / UDP | Transferencias Torrent | Tráfico del enjambre Torrent y negociación de piezas. |
-
-*(Todos los puertos son configurables en caliente o mediante variables de entorno).*
-
----
-
-<a id="arquitectura"></a>
-## 🏗️ Arquitectura del Workspace
-
-El proyecto está organizado en un workspace de Cargo modular de 12 crates, donde cada componente tiene una única responsabilidad bien definida:
-
-| Crate | Rol principal |
-| :--- | :--- |
-| **`crates/mule-daemon`** | Servidor principal Tokio/Axum, WebUI embebida, APIs RPC/WebSocket, servicios P2P/multimedia/notificaciones, actualizador y bandeja de Windows (`src/tray.rs`). |
-| **`crates/mule-protocol`** | Códecs de cable acotados eD2K/Kad y capa `PC26` (Zstd, etiquetas TLV, marcadores de ofuscación) basados en eMule 0.72a. |
-| **`crates/mule-core`** | Dominio de negocio, gestor de descargas con *staging* en RAM, persistencia SQLite WAL, tabla Kademlia y motor de almacenamiento disperso. |
-| **`crates/mule-torrent`** | Motor BitTorrent acotado exclusivamente a enlaces `magnet:` sin *seeding* (`librqbit`), política «Solo Vídeo», *fastresume* y filtrado IP unificado. |
-| **`crates/mule-crypto`** | Primitivas criptográficas: MD4, AICH, RSA-384, `Ed25519`, `X25519`, `ML-KEM-768`, `ChaCha20-Poly1305` y árboles Merkle `BLAKE3/SHA-256`. |
-| **`crates/mule-network-policy`** | Canalización anti-SSRF, aislamiento loopback por defecto, presupuestos de red, *kill switch* y fuente única de la política «Solo Vídeo». |
-| **`crates/mule-filter`** | Filtrado de rangos IP maliciosos (`ipfilter.dat`), limitación de caudal y seudonimización. |
-| **`crates/mule-format`** | Decodificación y serialización acotada de formatos clásicos (`.met`, `.dat`, enlaces eD2K). |
-| **`crates/mule-mcp`** | Servidor MCP con 98 herramientas gobernadas por perfiles (`read`, `safe`, `full`) para asistentes y agentes de IA. |
-| **`crates/mule-assistant`** | Orquestador LLM local en loopback (Ollama/`llama.cpp`, REPL y servidor WebSocket) sobre las herramientas MCP. |
-| **`crates/mule-cli`** | CLI de control (`inspect-link`, `hash`, `make-link`, `inspect-part-met`, `inspect-known-met`, `import-amule` y `update`). |
-| **`crates/mule-test-support`** | Utilidades y *fixtures* compartidos exclusivamente en pruebas de integración entre crates (100 % sin conexión). |
+### 5. Notificaciones, autoactualización y seguridad sin concesiones
+- **Notificaciones multicanal**: historial filtrable y alertas *Push* para **Telegram, Discord, Gotify, ntfy, Pushover y Webhook**, con horarios silenciosos.
+- **Actualización segura con *rollback* `O(1)`**: comprobación oficial y subida local autenticada con respaldo `.old` para revertir en un clic si algo falla.
+- **Control por IA (`mule-mcp` + `mule-assistant`)**: servidor MCP con **98 herramientas** por perfiles de riesgo (`read`, `safe`, `full`) y asistente local compatible con Ollama / `llama.cpp`.
+- **Blindaje de red**: aislamiento *loopback* anti-SSRF, filtrado dinámico `ipfilter.dat`, cuotas por subred (`/24` y `/48`) e interruptor de corte atómico (*kill switch*).
 
 ---
 
@@ -216,28 +190,25 @@ Si solo quieres usar **Pulse Core** en tu ordenador, **no necesitas saber usar G
 #### ¿Cómo arrancarlo en Windows en 3 pasos?
 1. **Descarga y descomprime** `PulseCore-Server-Windows-x64.zip` en una carpeta de tu PC (por ejemplo, `C:\PulseCore`).
 2. **Haz doble clic** en el archivo de inicio o en `mule-daemon.exe`.
-   > **Nota sobre Windows SmartScreen:** Al ser software libre sin firma digital comercial, Windows puede mostrar el aviso *«Windows protegió su PC»*. Pulsa en **Más información** → **Ejecutar de todas formas**.
-3. **¡Listo!** Verás el icono de Pulse Core en la bandeja del sistema (junto al reloj) y podrás abrir tu panel de control desde cualquier navegador en:
-   > 🌐 **`http://127.0.0.1:4660`**
+3. **¡Listo!** Verás el icono de Pulse Core en la bandeja del sistema (junto al reloj) y podrás abrir tu panel de control desde cualquier navegador en **`http://127.0.0.1:4660`**.
+
+> [!IMPORTANT]
+> **Aviso de Windows SmartScreen:** Al ser software libre sin firma digital comercial, Windows puede mostrar el mensaje *«Windows protegió su PC»* la primera vez que lo abras. Pulsa en **Más información** → **Ejecutar de todas formas**.
 
 ---
 
 <a id="docker"></a>
 ### <img src="docs/assets/icons/docker.svg" width="20" height="20" align="absmiddle" alt="Docker"/> Despliegue con Docker (NAS, servidores y Raspberry Pi)
 
-Pulse Core incluye soporte oficial para Docker (`linux/amd64` y `linux/arm64`) basado en `debian:bookworm-slim` con `tikv-jemallocator`, `HEALTHCHECK` integrado en `/health`, apagado ordenado por `SIGTERM` y ejecución no-root configurable mediante `PUID`/`PGID`.
+Pulse Core incluye soporte oficial multi-arquitectura (`linux/amd64` y `linux/arm64`) basado en `debian:bookworm-slim` con `HEALTHCHECK` en `/health` y soporte `PUID`/`PGID`:
 
 ```bash
-# Clonar el repositorio y levantar el contenedor (compilación local multi-etapa)
 git clone https://github.com/caraveliko/PulseCore.git
 cd PulseCore
 docker compose up -d --build
 ```
 
-También puedes usar directamente la imagen multi-arquitectura publicada en GitHub Container Registry (`ghcr.io/caraveliko/pulsecore:latest`) descomentando `image:` en [`docker-compose.yml`](docker-compose.yml).
-
-- **Volúmenes pensados para *hardlinks***: monta `/config` para persistencia (`mule.db`, `logs/`, `auth.token`) y un único volumen `/data` (`/data/downloads` y `/data/media/{Movies,Series}`) para que el organizador cree enlaces duros instantáneos sin duplicar espacio.
-- **Guía completa**: consulta [`docs/docker.md`](docs/docker.md) para configurar `PUID`/`PGID`, modo `network_mode: host` (UPnP), enrutamiento VPN con Gluetun y uso de `mule-cli` dentro del contenedor.
+También puedes usar la imagen precompilada de GitHub Container Registry (`ghcr.io/caraveliko/pulsecore:latest`) descomentando `image:` en [`docker-compose.yml`](docker-compose.yml). Consulta [`docs/docker.md`](docs/docker.md) para volúmenes *hardlink* (`/config` y `/data`), modo `host` (UPnP) o VPN con Gluetun.
 
 ---
 
@@ -248,11 +219,7 @@ También puedes usar directamente la imagen multi-arquitectura publicada en GitH
 - **Rust** (`stable`, 1.80 o superior con `cargo`).
 - Compilador C/C++ del sistema (MSVC en Windows, GCC o Clang en Linux).
 
----
-
 ### Compilación nativa con Cargo (Universal)
-
-Puedes compilar el servicio en cualquier sistema operativo directamente con el gestor de paquetes y compilador de Rust:
 
 ```bash
 # 1. Clonar el repositorio
@@ -266,7 +233,7 @@ cargo build --release -p mule-daemon
 cargo build --release --bin mule-daemon --bin mule-cli --bin mule-mcp --bin mule-assistant
 ```
 
-Una vez finalizada la compilación, ejecuta el binario generado:
+Ejecutar el binario generado:
 
 - <img src="docs/assets/icons/linux.svg" width="17" height="17" align="absmiddle" alt="Linux"/> **En Linux / Raspberry Pi (`x86_64` / `aarch64`):**
   ```bash
@@ -277,14 +244,7 @@ Una vez finalizada la compilación, ejecuta el binario generado:
   .\target\release\mule-daemon.exe
   ```
 
-Una vez iniciado el servicio, accede a la interfaz desde cualquier navegador:
-> 🌐 **`http://127.0.0.1:4660`**
-
----
-
 ### <img src="docs/assets/icons/linux.svg" width="20" height="20" align="absmiddle" alt="Linux"/> Actualización y despliegue en Linux / Raspberry Pi (`systemd`)
-
-Para compilar, instalar o actualizar el servicio en un host Linux local o de forma cruzada hacia una Raspberry Pi (`aarch64`) con respaldo `.old`:
 
 ```bash
 # Compilar y actualizar el demonio local en 127.0.0.1
@@ -298,11 +258,8 @@ Para compilar, instalar o actualizar el servicio en un host Linux local o de for
 ./target/release/mule-cli update rollback
 ```
 
----
-
 ### <img src="docs/assets/icons/windows.svg" width="18" height="18" align="absmiddle" alt="Windows"/> Empaquetado para distribución en Windows (Opcional)
 
-Si deseas empaquetar una versión completa comprimida en `.zip` con scripts `.bat` de arranque automático y manifiestos SBOM:
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_server.ps1
 ```
@@ -311,29 +268,83 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_
 
 ---
 
+<a id="puertos-y-red"></a>
+## 🌐 Configuración de red y puertos
+
+| Puerto por defecto | Protocolo | Servicio | Función |
+| :---: | :---: | :--- | :--- |
+| **`4660`** | TCP | WebUI & JSON-RPC | Panel de control web en navegador y APIs de control local. |
+| **`39735`** | TCP | Transferencias eD2K | Conexión con clientes eDonkey/eMule para descarga y subida. |
+| **`39737`** | UDP | Kademlia (Kad DHT) | Búsqueda descentralizada de fuentes y enrutamiento global. |
+| **`6881`** | TCP / UDP | Transferencias Torrent | Tráfico del enjambre Torrent y negociación de piezas. |
+
+*(Todos los puertos son configurables en caliente o mediante variables de entorno).*
+
+---
+
+<a id="arquitectura"></a>
+## 🏗️ Arquitectura del Workspace
+
+El proyecto está estructurado en **12 crates modulares** en Rust con separación estricta entre red, protocolo, seguridad y dominio:
+
+```mermaid
+flowchart LR
+    U["WebUI (:4660) / Tray / CLI"] --> D["mule-daemon (Tokio + Axum)"]
+    AI["Agentes IA (mule-mcp / mule-assistant)"] --> D
+    P2P["Redes eD2K / Kad / Magnet"] --> POL["mule-network-policy (Anti-SSRF + Solo Vídeo)"]
+    POL --> D
+    D --> CORE["mule-core (SQLite + Disperso + Filmoteca)"]
+    D --> TOR["mule-torrent (Magnet sin seeding)"]
+    D --> PROTO["mule-protocol / mule-crypto (PC26 + MD4/AICH)"]
+    CORE --> OUT["Plex / Jellyfin / Kodi + Notificaciones"]
+```
+
+<details>
+<summary><strong>📦 Ver inventario completo de los 12 crates</strong></summary>
+
+| Crate | Rol principal |
+| :--- | :--- |
+| **`crates/mule-daemon`** | Servidor principal Tokio/Axum, WebUI embebida, APIs RPC/WebSocket, servicios P2P/multimedia/notificaciones, actualizador y bandeja de Windows (`src/tray.rs`). |
+| **`crates/mule-protocol`** | Códecs de cable acotados eD2K/Kad y capa `PC26` (Zstd, etiquetas TLV, marcadores de ofuscación) basados en eMule 0.72a. |
+| **`crates/mule-core`** | Dominio de negocio, gestor de descargas con *staging* en RAM, persistencia SQLite WAL, tabla Kademlia y motor de almacenamiento disperso. |
+| **`crates/mule-torrent`** | Motor BitTorrent acotado exclusivamente a enlaces `magnet:` sin *seeding* (`librqbit`), política «Solo Vídeo», *fastresume* y filtrado IP unificado. |
+| **`crates/mule-crypto`** | Primitivas criptográficas: MD4, AICH, RSA-384, `Ed25519`, `X25519`, `ML-KEM-768`, `ChaCha20-Poly1305` y árboles Merkle `BLAKE3/SHA-256`. |
+| **`crates/mule-network-policy`** | Canalización anti-SSRF, aislamiento loopback por defecto, presupuestos de red, *kill switch* y fuente única de la política «Solo Vídeo». |
+| **`crates/mule-filter`** | Filtrado de rangos IP maliciosos (`ipfilter.dat`), limitación de caudal y seudonimización. |
+| **`crates/mule-format`** | Decodificación y serialización acotada de formatos clásicos (`.met`, `.dat`, enlaces eD2K). |
+| **`crates/mule-mcp`** | Servidor MCP con 98 herramientas gobernadas por perfiles (`read`, `safe`, `full`) para asistentes y agentes de IA. |
+| **`crates/mule-assistant`** | Orquestador LLM local en loopback (Ollama/`llama.cpp`, REPL y servidor WebSocket) sobre las herramientas MCP. |
+| **`crates/mule-cli`** | CLI de control (`inspect-link`, `hash`, `make-link`, `inspect-part-met`, `inspect-known-met`, `import-amule` y `update`). |
+| **`crates/mule-test-support`** | Utilidades y *fixtures* compartidos exclusivamente en pruebas de integración entre crates (100 % sin conexión). |
+
+</details>
+
+---
+
 <a id="reportar-un-error"></a>
-## 🛠️ Antes de reportar un error
+## 🛠️ Antes de reportar un error y colaboración
 
-Para resolver cualquier problema con la mayor rapidez posible, comprueba lo siguiente antes de abrir una incidencia (*issue*):
-
-1. **Reproducción en la rama principal**: Asegúrate de que el fallo persista en la última versión de la rama `master`.
-2. **Captura de registros detallados**: Arranca el daemon activando los registros de depuración de Tokio y `tracing`:
+1. **Reproducción en la rama principal**: asegúrate de que el fallo persiste en la última versión publicada o en `master`.
+2. **Registros de depuración**: arranca el daemon activando `tracing`:
    ```bash
    RUST_LOG=mule_daemon=debug,mule_protocol=debug,mule_core=debug ./target/release/mule-daemon
    ```
-3. **Detalles del entorno**: Especifica tu sistema operativo (p. ej. *Windows 11 23H2*, *Arch Linux* o *Raspberry Pi OS*), arquitectura de procesador (`x86_64` o `aarch64`), y el subsistema afectado (eD2K, Kad, Torrent, WebUI, Notificaciones o Catalogación multimedia).
-4. **Pruebas sin conexión**: Comprueba el estado de las pruebas afectadas o la suite del protocolo en bucle cerrado:
-   ```bash
-   python3 scripts/smart_test.py --mode smart
-   cargo test -p mule-protocol --all-features
-   ```
+3. **Detalles del entorno**: indica tu sistema operativo (*Windows 11*, *Arch Linux*, *Raspberry Pi OS*), arquitectura (`x86_64` o `aarch64`) y subsistema afectado.
+4. **Pruebas sin conexión (desarrolladores)**: consulta [`docs/INDEX.md`](docs/INDEX.md) y [`AGENTS.md`](AGENTS.md); toda aportación debe superar `python3 scripts/smart_test.py --mode smart`, `cargo test --workspace --all-features --lib --tests` y `clippy -D warnings`.
+
+<details>
+<summary>ℹ️ Nota de ingeniería (SDD / TDD asistido por IA)</summary>
+
+Pulse Core es un proyecto concebido, diseñado, dirigido y validado en entornos reales por su autor mediante **SDD** (*Spec-Driven Development*) y **TDD** (*Test-Driven Development*), usando agentes de IA bajo reglas estrictas ([`AGENTS.md`](AGENTS.md)) y registros de decisiones de arquitectura ([`docs/ed2k/decisions/`](docs/ed2k/decisions/)).
+
+</details>
 
 ---
 
 ## 📄 Licencia y Atribución
 
 Este proyecto se distribuye bajo la licencia **GPL-2.0-or-later**.
-Consulta los archivos [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE) para información sobre autoría original, licencias de terceros y referencias protocolarias.
+Consulta [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE) para información sobre autoría original, licencias de terceros y referencias protocolarias.
 
 Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.themoviedb.org/), pero no está respaldado ni certificado por TMDB.
 
@@ -342,6 +353,12 @@ Este proyecto utiliza metadatos públicos procedentes de [TMDB](https://www.them
 ## ⚖️ Exención de Responsabilidad Legal
 
 1. **Finalidad técnica y de preservación**: **Pulse Core** es un proyecto de software libre con fines didácticos, de investigación y de preservación tecnológica de protocolos P2P históricos.
-2. **Ausencia de índices de descarga**: El proyecto no aloja, no indexa ni distribuye archivos multimedia, enlaces `ed2k://`, enlaces `magnet:?`, rastreadores ni listas de servidores de terceros. La integración con servicios públicos de metadatos (como TMDB) se limita exclusivamente a información descriptiva (títulos, años, sinopsis y carátulas) para catalogar y organizar la biblioteca local del usuario.
-3. **Responsabilidad exclusiva del usuario**: Corresponde al usuario asegurarse de que su utilización del software se ajusta a las leyes y regulaciones vigentes en su territorio en materia de telecomunicaciones y propiedad intelectual.
-4. **Garantía**: Conforme a los términos de la licencia GPL-2.0-or-later, este software se suministra «TAL CUAL», sin ninguna garantía explícita ni implícita de rendimiento o adecuación a un fin particular.
+2. **Ausencia de índices de descarga**: El proyecto no aloja, no indexa ni distribuye archivos multimedia, enlaces `ed2k://`, enlaces `magnet:?`, rastreadores ni listas de servidores de terceros. La integración con servicios públicos de metadatos (como TMDB) se limita exclusivamente a información descriptiva para catalogar la biblioteca local del usuario.
+3. **Responsabilidad exclusiva del usuario**: Corresponde al usuario asegurarse de que su utilización del software se ajusta a las leyes y regulaciones vigentes en su territorio.
+4. **Garantía**: Conforme a la licencia GPL-2.0-or-later, este software se suministra «TAL CUAL», sin ninguna garantía explícita ni implícita.
+
+---
+
+<div align="center">
+  <sub>Si <strong>Pulse Core</strong> te resulta útil, considera darle una ⭐ en GitHub para apoyar el proyecto.</sub>
+</div>
