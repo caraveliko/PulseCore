@@ -1157,7 +1157,7 @@ function renderDownloadsTable() {
   if (filtered.length === 0) {
     lastRenderedDownloadIds = '';
     if (typeof hideSmartTooltip === 'function') hideSmartTooltip();
-    tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px;"><div class="empty-state-box"><img src="/assets/empty-downloads.svg?v=1" alt="" class="empty-state-img"><div class="empty-state-title">Sin transferencias visibles</div><div class="empty-state-sub">No hay descargas que coincidan con los filtros aplicados. Añade un enlace eD2k/Magnet o ajusta los filtros superiores.</div></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="padding: 20px;"><div class="empty-state-box"><img src="/assets/miguel-network.png?v=1" alt="Miguel — Sin transferencias" class="empty-state-img"><div class="empty-state-title">Sin transferencias visibles</div><div class="empty-state-sub">No hay descargas que coincidan con los filtros aplicados. Añade un enlace eD2k/Magnet o ajusta los filtros superiores.</div></div></td></tr>`;
     return;
   }
 
