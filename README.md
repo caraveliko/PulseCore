@@ -7,7 +7,7 @@
 **La reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con cifrado `PC26`, filmoteca inteligente en español e interfaz web integrada.**
 
 [![Licencia: GPL-2.0-or-later](https://img.shields.io/badge/Licencia-GPL--2.0--or--later-blue.svg)](LICENSE)
-[![Última versión](https://img.shields.io/github/v/release/caraveliko/Videodrome?label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/Videodrome/releases/latest)
+[![Última versión](https://img.shields.io/github/v/release/caraveliko/Videodrome?include_prereleases&label=%C3%9Altima%20versi%C3%B3n&color=success)](https://github.com/caraveliko/Videodrome/releases/latest)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20aarch64-lightgrey)](#descarga)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED.svg)](docs/docker.md)
 [![Rust: 1.80+](https://img.shields.io/badge/Rust-1.80%2B-orange.svg)](Cargo.toml)
