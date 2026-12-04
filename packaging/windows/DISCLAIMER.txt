@@ -1,0 +1,22 @@
+========================================================================
+VIDEODROME — EXENCIÓN DE RESPONSABILIDAD LEGAL Y TÉRMINOS DE USO
+========================================================================
+
+1. Finalidad técnica y de preservación
+Videodrome es un proyecto de software libre con fines didácticos, de
+investigación y de preservación tecnológica de protocolos P2P históricos.
+
+2. Ausencia de índices de descarga
+El proyecto no aloja, no indexa ni distribuye archivos multimedia, enlaces
+ed2k://, enlaces magnet:?, rastreadores ni listas de servidores de terceros.
+La integración con servicios públicos de metadatos (como TMDB) se limita
+exclusivamente a información descriptiva para catalogar la biblioteca local
+del usuario.
+
+3. Responsabilidad exclusiva del usuario
+Corresponde al usuario asegurarse de que su utilización del software se
+ajusta a las leyes y regulaciones vigentes en su territorio.
+
+4. Garantía
+Conforme a la licencia GPL-2.0-or-later, este software se suministra
+«TAL CUAL», sin ninguna garantía explícita ni implícita.

@@ -4125,27 +4125,46 @@
         </div>
       </div>
       <div style="display: flex; gap: 6px; align-items: center;">
-        <button class="btn btn-sm" onclick="clearAssistantChat()" title="Limpiar conversación" style="padding: 4px 7px; display: inline-flex; align-items: center;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <button class="btn btn-sm" onclick="clearAssistantChat()" title="Volver al índice" style="padding: 4px 7px; display: inline-flex; align-items: center;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         </button>
         <button class="btn btn-sm" onclick="toggleAssistantDrawer()" title="Cerrar panel" style="padding: 2px 7px; font-size: 0.9rem;">✕</button>
       </div>
     </div>
 
-    <!-- Sugerencias rápidas -->
+    <!-- Categorías de ayuda -->
+    <div class="assistant-cat-bar" id="ast-cat-bar">
+      <button type="button" class="ast-cat-btn active" data-ast-cat="filmoteca" onclick="switchAssistantCategory('filmoteca')">📺 Filmoteca</button>
+      <button type="button" class="ast-cat-btn" data-ast-cat="descargas" onclick="switchAssistantCategory('descargas')">📥 Descargas</button>
+      <button type="button" class="ast-cat-btn" data-ast-cat="red" onclick="switchAssistantCategory('red')">🌐 Red P2P</button>
+      <button type="button" class="ast-cat-btn" data-ast-cat="sistema" onclick="switchAssistantCategory('sistema')">⚙️ Sistema</button>
+    </div>
+
+    <!-- Sugerencias rápidas por categoría -->
     <div class="assistant-quick-prompts" id="ast-quick-prompts">
-      <button class="ast-chip" onclick="sendQuickPrompt('¿Cuál es el estado general del nodo y las transferencias?')">Estado general</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:filmoteca')">Filmoteca y Plex</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:player')">Reproductor y FFmpeg</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:subtitulos')">Subtítulos</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:router')">Puertos / HighID</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:links')">Cómo descargar</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:kad')">Kademlia DHT</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:espanol')">Idioma es-ES</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:solovideo')">Solo Vídeo y NAS</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:notificaciones')">Notificaciones</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:updates')">Updates y Backup</button>
-      <button class="ast-chip" onclick="sendQuickPrompt('tutorial:mcp')">IA y MCP</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:filmoteca')">Filmoteca y Plex</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:modos')">Modo Directo vs. Filmoteca</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:servarr')">Automatización y Calendario</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:player')">Reproductor y FFmpeg</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:subtitulos')">Subtítulos</button>
+      <button class="ast-chip" data-cat="filmoteca" onclick="sendQuickPrompt('tutorial:espanol')">Idioma es-ES</button>
+
+      <button class="ast-chip" data-cat="descargas" onclick="sendQuickPrompt('tutorial:links')">Cómo descargar</button>
+      <button class="ast-chip" data-cat="descargas" onclick="sendQuickPrompt('Descargas lentas o paradas')">Descargas lentas</button>
+      <button class="ast-chip" data-cat="descargas" onclick="sendQuickPrompt('Limpiar descargas completadas')">Limpiar historial</button>
+      <button class="ast-chip" data-cat="descargas" onclick="sendQuickPrompt('tutorial:buscar')">Buscador rápido (Ctrl+K)</button>
+
+      <button class="ast-chip" data-cat="red" onclick="sendQuickPrompt('¿Cuál es el estado general del nodo y las transferencias?')">Estado general</button>
+      <button class="ast-chip" data-cat="red" onclick="sendQuickPrompt('tutorial:router')">Puertos / HighID</button>
+      <button class="ast-chip" data-cat="red" onclick="sendQuickPrompt('tutorial:kad')">Kademlia DHT</button>
+      <button class="ast-chip" data-cat="red" onclick="sendQuickPrompt('tutorial:uss')">Subida y USS</button>
+
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:solovideo')">Solo Vídeo y NAS</button>
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:seguridad')">Privacidad e IPFilter</button>
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:modoui')">Modo Básico / Avanzado</button>
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:notificaciones')">Notificaciones</button>
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:updates')">Updates y Backup</button>
+      <button class="ast-chip" data-cat="sistema" onclick="sendQuickPrompt('tutorial:mcp')">IA y MCP</button>
     </div>
 
     <!-- Contenedor de mensajes -->
@@ -4154,7 +4173,7 @@
         <div class="ast-msg-avatar"><img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand" class="ast-avatar-img" style="border-radius: 50%;"></div>
         <div class="ast-msg-body">
           ¡Hola! Soy <b>Nicki Brand</b>, tu guía interactiva en <b>Videodrome</b>. Funciono 100 % en local y conozco cada rincón del programa.<br><br>
-          Puedo explicarte cómo usar la Filmoteca, el reproductor de vídeo, los subtítulos, abrir puertos, diagnosticar tus descargas o llevarte con un clic a cualquier ajuste:
+          Elige cualquier tema arriba o pulsa en un acceso directo para diagnosticar tu nodo o ir al ajuste correspondiente:
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
             <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:filmoteca')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185;">🎬 Filmoteca</button>
             <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:player')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8;">▶️ Reproductor</button>
@@ -4165,14 +4184,6 @@
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Barra de entrada de texto -->
-    <div class="assistant-input-bar">
-      <textarea id="ast-input" rows="1" placeholder="Pregunta a Nicki Brand (filmoteca, reproductor, subtítulos, puertos, nas, backup...)" onkeydown="handleAssistantKeyDown(event)"></textarea>
-      <button class="btn btn-primary btn-sm" id="ast-send-btn" onclick="sendAssistantMessage()" style="padding: 6px 12px; font-weight: 600;">
-        <span>Enviar</span>
-      </button>
     </div>
   </div>
 

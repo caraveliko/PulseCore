@@ -6,16 +6,123 @@ let assistantTurnActive = false;
 let currentAssistantMsgEl = null;
 
 /**
- * Navega directamente desde Nicki Brand a cualquier vista o pestaña de la WebUI.
+ * Navega directamente desde Nicki Brand a cualquier vista, pestaña o subpestaña de Opciones.
  */
-window.nickiGoTo = function(target) {
+window.nickiGoTo = function(target, optSubTab) {
   if (target === 'media-library' || target === 'media-queue' || target === 'media-calendar') {
     if (typeof window.navigateShell === 'function') window.navigateShell(target);
     return;
   }
   const btn = document.querySelector(`.nav-btn[data-tab="${target}"]`);
   if (btn) btn.click();
+  if (target === 'tab-settings' && optSubTab && typeof window.switchOptionsTab === 'function') {
+    window.switchOptionsTab(optSubTab);
+  }
 };
+
+const AST_CATEGORY_INTROS = {
+  filmoteca: {
+    icon: '📺',
+    title: 'Filmoteca, Reproductor y Subtítulos',
+    color: '#fb7185',
+    desc: 'Organiza tu biblioteca estilo Plex/Jellyfin con <i>hardlinks</i>, reproduce al instante en el navegador y descarga subtítulos <code>.es.srt</code> sincronizados.',
+    actions: [
+      { icon: '🎬', title: 'Filmoteca y Plex', sub: 'Cartelera 3D y hardlinks', prompt: 'tutorial:filmoteca' },
+      { icon: '🔀', title: 'Directo vs. Filmoteca', sub: 'Alternar modo de cola', prompt: 'tutorial:modos' },
+      { icon: '▶️', title: 'Reproductor', sub: 'Streaming y FFmpeg', prompt: 'tutorial:player' },
+      { icon: '💬', title: 'Subtítulos', sub: 'Huella 64-bit y ajuste', prompt: 'tutorial:subtitulos' }
+    ]
+  },
+  descargas: {
+    icon: '📥',
+    title: 'Cola de Descargas y Buscador',
+    color: '#4ade80',
+    desc: 'Añade enlaces <code>ed2k://</code>, <code>magnet:</code> o archivos <code>.torrent</code>, reanima descargas sin fuentes y localiza contenido en segundos con <code>Ctrl+K</code>.',
+    actions: [
+      { icon: '📥', title: 'Cómo descargar', sub: 'eD2K, magnet y .torrent', prompt: 'tutorial:links' },
+      { icon: '🐢', title: 'Descargas lentas', sub: 'Diagnóstico y fuentes', prompt: 'Descargas lentas o paradas' },
+      { icon: '🔍', title: 'Buscador (Ctrl+K)', sub: 'Prowlarr, eD2K y Kad', prompt: 'tutorial:buscar' },
+      { icon: '🧹', title: 'Limpiar historial', sub: 'Quitar completadas', prompt: 'Limpiar descargas completadas' }
+    ]
+  },
+  red: {
+    icon: '🌐',
+    title: 'Red P2P (eD2K, Kad y Subida)',
+    color: '#38bdf8',
+    desc: 'Comprueba la salud del nodo en vivo, abre puertos para conseguir <b>HighID</b>, mantén Kademlia DHT conectado y regula la subida con USS.',
+    actions: [
+      { icon: '📊', title: 'Estado general', sub: 'Diagnóstico en vivo', prompt: '¿Cuál es el estado general del nodo y las transferencias?' },
+      { icon: '🌐', title: 'Puertos / HighID', sub: 'Router y UPnP', prompt: 'tutorial:router' },
+      { icon: '🕸️', title: 'Kademlia DHT', sub: 'Contactos y nodes.dat', prompt: 'tutorial:kad' },
+      { icon: '📤', title: 'Subida y USS', sub: 'Latencia y créditos', prompt: 'tutorial:uss' }
+    ]
+  },
+  sistema: {
+    icon: '⚙️',
+    title: 'Sistema, Seguridad e Integraciones',
+    color: '#c084fc',
+    desc: 'Protege tus discos con el filtro <b>Solo Vídeo</b> y Guardián NAS, configura alertas push, gestiona copias <code>.zip</code> o conecta asistentes vía MCP.',
+    actions: [
+      { icon: '🛡️', title: 'Solo Vídeo y NAS', sub: 'Filtro y discos de red', prompt: 'tutorial:solovideo' },
+      { icon: '🔒', title: 'Privacidad e IPFilter', sub: 'Loopback y Kill Switch', prompt: 'tutorial:seguridad' },
+      { icon: '🔔', title: 'Notificaciones', sub: 'Telegram, Discord, ntfy', prompt: 'tutorial:notificaciones' },
+      { icon: '🤖', title: 'IA y MCP', sub: 'Integrar mule-mcp', prompt: 'tutorial:mcp' }
+    ]
+  }
+};
+
+function renderAssistantCategoryOverview(cat) {
+  const container = document.getElementById('ast-messages');
+  if (!container) return;
+  const info = AST_CATEGORY_INTROS[cat] || AST_CATEGORY_INTROS.filmoteca;
+  const tilesHtml = info.actions
+    .map(a => `
+      <button type="button" class="ast-action-tile" onclick="sendQuickPrompt('${a.prompt}')">
+        <span class="ast-action-tile-ico">${a.icon}</span>
+        <span>
+          <div class="ast-action-tile-title">${a.title}</div>
+          <div class="ast-action-tile-sub">${a.sub}</div>
+        </span>
+      </button>
+    `)
+    .join('');
+  container.innerHTML = `
+    <div class="ast-overview-card" style="--ast-accent: ${info.color};">
+      <div class="ast-overview-head">
+        <div class="ast-overview-badge">${info.icon}</div>
+        <div class="ast-overview-title" style="color: ${info.color};">${info.title}</div>
+      </div>
+      <div class="ast-overview-desc">${info.desc}</div>
+      <div class="ast-action-grid">
+        ${tilesHtml}
+      </div>
+    </div>
+  `;
+  container.scrollTop = 0;
+}
+
+/**
+ * Cambia la categoría activa en la guía local, filtra sus accesos y muestra su resumen específico.
+ */
+window.switchAssistantCategory = function(cat) {
+  document.querySelectorAll('#ast-cat-bar .ast-cat-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.astCat === cat);
+  });
+  document.querySelectorAll('#ast-quick-prompts .ast-chip').forEach(chip => {
+    chip.style.display = (!chip.dataset.cat || chip.dataset.cat === cat) ? '' : 'none';
+  });
+  renderAssistantCategoryOverview(cat);
+};
+
+function detectContextAssistantCategory() {
+  const activeNav = document.querySelector('.sidebar-nav-btn.active');
+  const shell = activeNav?.dataset?.shellNav || '';
+  const tab = activeNav?.dataset?.tab || '';
+  if (shell === 'media-queue') return 'descargas';
+  if (tab === 'tab-servers' || tab === 'tab-shares') return 'red';
+  if (tab === 'tab-settings' || tab === 'tab-logs') return 'sistema';
+  return 'filmoteca';
+}
 
 window.toggleAssistantDrawer = function() {
   const drawer = document.getElementById('assistant-drawer');
@@ -24,42 +131,21 @@ window.toggleAssistantDrawer = function() {
   if (isVisible) {
     drawer.style.display = 'none';
   } else {
+    switchAssistantCategory(detectContextAssistantCategory());
     drawer.style.display = 'flex';
-    const input = document.getElementById('ast-input');
-    if (input) setTimeout(() => input.focus(), 100);
   }
 };
 
 window.clearAssistantChat = function() {
-  const container = document.getElementById('ast-messages');
-  if (container) {
-    container.innerHTML = `
-      <div class="ast-msg assistant">
-        <div class="ast-msg-avatar"><img src="/assets/nicki-brand-avatar.svg?v=1" alt="Nicki Brand" class="ast-avatar-img" style="border-radius: 50%;"></div>
-        <div class="ast-msg-body">
-          ¡Soy <b>Nicki Brand</b>! Elige un tema rápido o pregúntame sobre cualquier función de Videodrome:
-          <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:filmoteca')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185;">🎬 Filmoteca</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:player')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8;">▶️ Reproductor</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:router')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8;">🌐 Abrir Puertos</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:links')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80;">📥 Descargar</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:subtitulos')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); color: #c084fc;">💬 Subtítulos</button>
-            <button class="btn btn-sm" onclick="sendQuickPrompt('tutorial:mcp')" style="font-size: 0.73rem; padding: 2px 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24;">🤖 MCP (IA)</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+  const activeCatBtn = document.querySelector('#ast-cat-bar .ast-cat-btn.active');
+  const currentCat = activeCatBtn?.dataset?.astCat || detectContextAssistantCategory();
+  renderAssistantCategoryOverview(currentCat);
 };
 
-function setAssistantInputEnabled(enabled) {
-  const input = document.getElementById('ast-input');
-  const btn = document.getElementById('ast-send-btn');
-  if (input) input.disabled = !enabled;
-  if (btn) {
+function setAssistantChipsEnabled(enabled) {
+  document.querySelectorAll('#ast-quick-prompts .ast-chip').forEach(btn => {
     btn.disabled = !enabled;
-    btn.textContent = enabled ? 'Enviar' : '...';
-  }
+  });
 }
 
 function appendUserMessage(text) {
@@ -91,24 +177,25 @@ function ensureAssistantMessageBubble() {
   return currentAssistantMsgEl;
 }
 
-window.sendAssistantMessage = async function() {
-  const input = document.getElementById('ast-input');
-  if (!input) return;
-  const text = input.value.trim();
+window.sendQuickPrompt = async function(promptText) {
+  const text = (promptText || '').trim();
   if (!text || assistantTurnActive) return;
 
+  const container = document.getElementById('ast-messages');
+  if (container) container.innerHTML = '';
+
   appendUserMessage(text);
-  input.value = '';
   currentAssistantMsgEl = null;
   assistantTurnActive = true;
-  setAssistantInputEnabled(false);
+  setAssistantChipsEnabled(false);
 
   // Guía local interactiva (consulta únicamente el daemon RPC local y guías integradas)
   try {
     await handleAutonomousAssistantTurn(text);
   } finally {
     assistantTurnActive = false;
-    setAssistantInputEnabled(true);
+    setAssistantChipsEnabled(true);
+    if (container) container.scrollTop = 0;
   }
 };
 
@@ -317,7 +404,53 @@ async function handleAutonomousAssistantTurn(query) {
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="nickiGoTo('media-library')" style="font-size: 0.74rem;">🎬 Ir a Filmoteca</button>
           <button class="btn btn-sm" onclick="nickiGoTo('media-calendar')" style="font-size: 0.74rem;">📅 Calendario</button>
-          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Modos en Opciones</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-servarr')" style="font-size: 0.74rem;">⚙️ Modos en Opciones</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 8b. Modo Descarga Directa vs. Modo Filmoteca
+  if (q === 'tutorial:modos') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #f43f5e; margin-bottom: 6px;">🔀 Modo Descarga Directa vs. Modo Filmoteca</div>
+        <div>
+          Puedes alternar el comportamiento de Videodrome según cómo prefieras gestionar tus vídeos:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Modo Descarga Directa:</b> interfaz centrada en la cola clásica de descargas (<code>eD2K</code>, <code>Kad</code> y <code>BitTorrent</code>). Los vídeos terminados se guardan tal cual en tu carpeta de entrada sin crear fichas ni renombrar.</li>
+          <li><b>Modo Filmoteca (Media Center):</b> añade catálogo visual 3D, seguimiento de películas y series por temporadas, organización automática con <i>hardlinks</i> para Plex/Jellyfin y subtítulos al vuelo.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings', 'opt-folders')" style="font-size: 0.74rem;">⚙️ Cambiar Modo en Opciones</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('media-queue')" style="font-size: 0.74rem;">📥 Ver Cola de Descargas</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 8c. Automatización Servarr y Calendario
+  if (q === 'tutorial:servarr') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">📅 Automatización Servarr y Calendario</div>
+        <div>
+          Videodrome integra automatización nativa sin depender de apps externas:
+        </div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Búsqueda y puntuación automática:</b> consulta tus indexadores configurados, filtra falsos positivos (tolerancia de año ±1) y prioriza calidad e idioma <code>es-ES</code>.</li>
+          <li><b>Calendario de estrenos:</b> muestra próximos episodios y lanzamientos de las obras que sigues en Filmoteca.</li>
+          <li><b>Integración Plex / Jellyfin:</b> notifica el escaneo de biblioteca automáticamente al terminar cada organización.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('media-calendar')" style="font-size: 0.74rem;">📅 Abrir Calendario</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-servarr')" style="font-size: 0.74rem;">⚙️ Ajustes Cine y Series</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-integration')" style="font-size: 0.74rem;">🔗 Integraciones Arr/Media</button>
         </div>
       `;
     }
@@ -326,10 +459,13 @@ async function handleAutonomousAssistantTurn(query) {
 
   // 9. Reproductor de vídeo integrado y FFmpeg
   if (q.includes('reproductor') || (q.includes('video') && !q.includes('solo')) || q.includes('ffmpeg') || q.includes('player') || q.includes('reproducir') || q.includes('transcod') || q === 'tutorial:player') {
+    const ffStatus = document.getElementById('player-ffmpeg-status-badge')?.textContent?.trim();
+    const ffBadgeHtml = ffStatus ? `<div style="margin-bottom: 6px; font-size: 0.76rem; color: #94a3b8;">Estado actual: <b>${escapeHtml(ffStatus)}</b></div>` : '';
     const body = ensureAssistantMessageBubble();
     if (body) {
       body.innerHTML = `
         <div style="font-weight: 700; color: #38bdf8; margin-bottom: 6px;">▶️ Reproductor de Vídeo Integrado</div>
+        ${ffBadgeHtml}
         <div>
           Puedes ver tus películas y episodios directamente desde el navegador sin salir de Videodrome:
         </div>
@@ -340,7 +476,7 @@ async function handleAutonomousAssistantTurn(query) {
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="nickiGoTo('media-library')" style="font-size: 0.74rem;">🎬 Abrir Filmoteca</button>
-          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Ajustes de FFmpeg</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-integration')" style="font-size: 0.74rem;">⚙️ Ajustes de FFmpeg</button>
         </div>
       `;
     }
@@ -362,7 +498,7 @@ async function handleAutonomousAssistantTurn(query) {
           <li><b>Desfase en vivo:</b> en el reproductor integrado puedes ajustar <code>±0.5 s</code> en tiempo real sin recargar el vídeo.</li>
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Configurar OpenSubtitles</button>
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings', 'opt-servarr')" style="font-size: 0.74rem;">⚙️ Configurar OpenSubtitles</button>
         </div>
       `;
     }
@@ -389,7 +525,7 @@ async function handleAutonomousAssistantTurn(query) {
   }
 
   // 12. Política Solo Vídeo, Guardián NAS/NFS y Almacenamiento
-  if (q.includes('solo video') || q.includes('solo vídeo') || q.includes('nas') || q.includes('nfs') || q.includes('disco') || q.includes('seguridad') || q.includes('exe') || q === 'tutorial:solovideo') {
+  if (q.includes('solo video') || q.includes('solo vídeo') || q.includes('nas') || q.includes('nfs') || q.includes('disco') || q.includes('exe') || q === 'tutorial:solovideo') {
     const body = ensureAssistantMessageBubble();
     if (body) {
       body.innerHTML = `
@@ -401,7 +537,45 @@ async function handleAutonomousAssistantTurn(query) {
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="toggleTelemetrySheet(undefined, 'storage')" style="font-size: 0.74rem;">💾 Ver Estado de Discos / NAS</button>
-          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">⚙️ Ver Carpetas</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-folders')" style="font-size: 0.74rem;">⚙️ Ver Carpetas</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 12b. Privacidad, IPFilter y Seguridad de Red
+  if (q === 'tutorial:seguridad') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #34d399; margin-bottom: 6px;">🔒 Privacidad, IPFilter y Seguridad</div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Aislamiento Loopback y Token:</b> la WebUI y las APIs escuchan en local por defecto, con control de acceso y protección anti-SSRF en todas las peticiones externas.</li>
+          <li><b>Filtrado IP (<code>ipfilter.dat</code>):</b> bloquea rangos de IPs no deseados tanto en conexiones entrantes como salientes.</li>
+          <li><b>Interruptor de corte (Kill Switch):</b> detiene de inmediato el tráfico de red si es necesario sin cerrar tus descargas locales.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings', 'opt-security')" style="font-size: 0.74rem;">🔒 Privacidad y Acceso</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-network')" style="font-size: 0.74rem;">🌐 Redes P2P</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 12c. Modo Básico vs. Modo Avanzado de la WebUI
+  if (q === 'tutorial:modoui') {
+    const body = ensureAssistantMessageBubble();
+    if (body) {
+      body.innerHTML = `
+        <div style="font-weight: 700; color: #a855f7; margin-bottom: 6px;">🎛️ Modo Básico vs. Modo Avanzado</div>
+        <ul style="margin: 6px 0 8px 16px; padding: 0;">
+          <li><b>Modo Básico:</b> muestra una interfaz limpia enfocada en <i>Filmoteca</i>, <i>Descargas</i>, <i>Calendario</i> y ajustes esenciales.</li>
+          <li><b>Modo Avanzado:</b> desbloquea las pestañas técnicas de <i>Red P2P (eD2K / Kad)</i>, <i>Archivos Compartidos</i> y el <i>Registro en vivo</i> del daemon, además de todas las secciones avanzadas en Opciones.</li>
+        </ul>
+        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings', 'opt-security')" style="font-size: 0.74rem;">🎛️ Configurar en Opciones</button>
         </div>
       `;
     }
@@ -423,6 +597,7 @@ async function handleAutonomousAssistantTurn(query) {
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-shares')" style="font-size: 0.74rem;">📤 Ir a Compartidos</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-connection')" style="font-size: 0.74rem;">⚡ Velocidad y USS</button>
         </div>
       `;
     }
@@ -443,7 +618,7 @@ async function handleAutonomousAssistantTurn(query) {
           <li><b>Horarios silenciosos:</b> configura franjas nocturnas para no recibir avisos mientras duermes.</li>
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">🔔 Configurar Canales en Opciones</button>
+          <button class="btn btn-sm btn-primary" onclick="nickiGoTo('tab-settings', 'opt-notifications')" style="font-size: 0.74rem;">🔔 Configurar Canales en Opciones</button>
         </div>
       `;
     }
@@ -462,7 +637,7 @@ async function handleAutonomousAssistantTurn(query) {
         </ul>
         <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
           <button class="btn btn-sm btn-primary" onclick="openUpdateModal()" style="font-size: 0.74rem;">🚀 Centro de Actualizaciones</button>
-          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings')" style="font-size: 0.74rem;">💾 Copias en Opciones</button>
+          <button class="btn btn-sm" onclick="nickiGoTo('tab-settings', 'opt-updates')" style="font-size: 0.74rem;">💾 Copias en Opciones</button>
         </div>
       `;
     }
@@ -535,21 +710,6 @@ async function handleAutonomousAssistantTurn(query) {
     `;
   }
 }
-
-window.sendQuickPrompt = function(promptText) {
-  const input = document.getElementById('ast-input');
-  if (input) {
-    input.value = promptText;
-    sendAssistantMessage();
-  }
-};
-
-window.handleAssistantKeyDown = function(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendAssistantMessage();
-  }
-};
 
 // Filtros de descargas (Pestañas de estado sobre la tabla)
 document.querySelectorAll('#filter-status-group .filter-btn').forEach(btn => {

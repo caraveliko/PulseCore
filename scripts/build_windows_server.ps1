@@ -5,7 +5,9 @@
 .DESCRIPTION
     Compila únicamente mule-daemon.exe y mule-cli.exe (sin dependencia de Flutter),
     firma opcionalmente los binarios con Authenticode, genera version.json, SBOM CycloneDX,
-    SHA256SUMS.txt y el archivo comprimido dist\Videodrome-Server-Windows-x64.zip.
+    SHA256SUMS.txt, el archivo comprimido dist\Videodrome-Server-Windows-x64.zip y,
+    opcionalmente con -Installer, el instalador dist\Videodrome-Setup-<versión>-x64.exe
+    mediante Inno Setup.
     No crea portable.flag por defecto para conservar tus configuraciones y base de datos
     existentes en %LOCALAPPDATA%\eMuleRust.
     La variante -Flavor qa-loopback compila con la feature lab-tools y sirve EXCLUSIVAMENTE
@@ -13,6 +15,8 @@
     Nunca debe publicarse.
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_server.ps1
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_server.ps1 -Installer
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts\build_windows_server.ps1 -Flavor qa-loopback
 #>
@@ -22,6 +26,8 @@ param(
     [string]$Flavor = "standard",
     [string]$OutputDir = "",
     [switch]$Portable = $false,
+    [switch]$Installer = $false,
+    [string]$InnoSetupCompiler = "",
     [string]$CertificateThumbprint = ""
 )
 
@@ -30,6 +36,9 @@ $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 $IsQa = $Flavor -eq "qa-loopback"
+if ($Installer -and ($IsQa -or $Portable)) {
+    throw "La opción -Installer solo es compatible con la variante 'standard' sin -Portable."
+}
 $BundleName = if ($IsQa) { "Videodrome-Qa-Loopback-Windows" } else { "Videodrome-Server-Windows" }
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = "dist\$BundleName"
@@ -201,9 +210,65 @@ Compress-Archive -Path "$DestPath\*" -DestinationPath $ZipPath -Force
 $ZipHash = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 "$ZipHash  $ZipName" | Out-File -FilePath "$ZipPath.sha256" -Encoding ascii
 
+$InstallerPath = $null
+if ($Installer) {
+    Write-Host "`n[6/6] Generando instalador Windows (Inno Setup)..." -ForegroundColor Yellow
+
+    $IsccPath = $InnoSetupCompiler
+    if ([string]::IsNullOrWhiteSpace($IsccPath)) {
+        $IsccCmd = Get-Command "iscc" -ErrorAction SilentlyContinue
+        if ($IsccCmd) {
+            $IsccPath = $IsccCmd.Source
+        } else {
+            $CandidatePaths = @(
+                "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+                "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+                "${env:LOCALAPPDATA}\Programs\Inno Setup 6\ISCC.exe"
+            )
+            $IsccPath = $CandidatePaths | Where-Object { Test-Path $_ } | Select-Object -First 1
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($IsccPath) -or !(Test-Path $IsccPath)) {
+        throw "No se encontró el compilador de Inno Setup (ISCC.exe). Instálalo o pasa -InnoSetupCompiler."
+    }
+
+    $IssScript = Join-Path $Root "packaging\windows\videodrome.iss"
+    if (!(Test-Path $IssScript)) {
+        throw "No se encontró el script de Inno Setup en $IssScript"
+    }
+
+    $DistRoot = Join-Path $Root "dist"
+    & $IsccPath "/DAppVersion=$AppVersion" "/DSourceDir=$DestPath" "/DOutputDir=$DistRoot" $IssScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Error al compilar el instalador con Inno Setup (código $LASTEXITCODE)"
+    }
+
+    $InstallerName = "Videodrome-Setup-$AppVersion-x64.exe"
+    $InstallerPath = Join-Path $DistRoot $InstallerName
+    if (!(Test-Path $InstallerPath)) {
+        throw "Inno Setup finalizó sin generar $InstallerPath"
+    }
+
+    if (![string]::IsNullOrWhiteSpace($CertificateThumbprint)) {
+        Write-Host " -> Firmando instalador con certificado $CertificateThumbprint..." -ForegroundColor Gray
+        $cert = Get-Item "Cert:\CurrentUser\My\$CertificateThumbprint"
+        $sig = Set-AuthenticodeSignature -FilePath $InstallerPath -Certificate $cert -HashAlgorithm SHA256 -TimestampServer "http://timestamp.digicert.com"
+        if ($sig.Status -ne "Valid") {
+            throw "Error al firmar ${InstallerPath}: $($sig.StatusMessage)"
+        }
+    }
+
+    $InstallerHash = (Get-FileHash -Path $InstallerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$InstallerHash  $InstallerName" | Out-File -FilePath "$InstallerPath.sha256" -Encoding ascii
+}
+
 Write-Host "`n==================================================" -ForegroundColor Green
 Write-Host "  ¡Servidor Windows compilado correctamente!" -ForegroundColor Green
 Write-Host "  Carpeta: $DestPath" -ForegroundColor Green
 Write-Host "  ZIP:     $ZipPath" -ForegroundColor Green
+if ($InstallerPath) {
+    Write-Host "  Setup:   $InstallerPath" -ForegroundColor Green
+}
 Write-Host "  WebUI:   http://127.0.0.1:4660" -ForegroundColor Green
 Write-Host "==================================================" -ForegroundColor Green
