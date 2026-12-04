@@ -436,8 +436,45 @@ impl DiskScanner {
         let now = now_ms();
         let movies_root = state.effective_movies_dir().await;
         let series_root = state.effective_series_dir().await;
+        let require_net = state.nas_require_network_mount().await;
         let movies_root_str = movies_root.to_string_lossy().to_string();
         let series_root_str = series_root.to_string_lossy().to_string();
+
+        // 0. Verificar que los puntos de montaje NFS/NAS estén montados y accesibles antes de recorrer el árbol
+        let movies_check = movies_root.clone();
+        let series_check = series_root.clone();
+        let mount_check = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+            crate::services::nfs_mount::verify_destination_mount_ready(&movies_check, require_net)?;
+            crate::services::nfs_mount::verify_destination_mount_ready(&series_check, require_net)?;
+            Ok(())
+        })
+        .await;
+
+        match mount_check {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                tracing::warn!("[DISK_SCANNER] Escaneo de filmoteca omitido por montaje NAS no listo: {e}");
+                return json!({
+                    "ok": false,
+                    "skipped": true,
+                    "error": e.to_string(),
+                    "moviesScanned": 0,
+                    "episodesScanned": 0,
+                    "updated": 0
+                });
+            }
+            Err(e) => {
+                tracing::warn!("[DISK_SCANNER] Error verificando montaje NAS antes de escanear: {e}");
+                return json!({
+                    "ok": false,
+                    "skipped": true,
+                    "error": e.to_string(),
+                    "moviesScanned": 0,
+                    "episodesScanned": 0,
+                    "updated": 0
+                });
+            }
+        }
 
         // 1. Recorrer el NAS / sistema de archivos en un hilo dedicado sin bloquear Tokio
         let (scanned_movies, scanned_series) =

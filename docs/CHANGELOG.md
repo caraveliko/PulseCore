@@ -3,6 +3,21 @@
 Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.2] - 2026-12-04
+
+- **Almacenamiento NAS / NFS y Filmoteca (`mule-daemon`)**:
+  - Escritura atómica en `nas_transfer` mediante archivo temporal oculto (`.pulsecore.tmp`), `sync_data()` y `rename` final para evitar indexaciones incompletas en Plex, Jellyfin o Kodi.
+  - Nuevo ajuste configurable `nasTransferRateMbps` (`0` = sin límite, `20` MB/s por defecto) en `settings.get`/`settings.set` conectado al organizador multimedia.
+  - Soporte para montajes `x-systemd.automount` (`autofs` en reposo tras *idle-timeout*) en `nfs_mount` y diagnóstico de opciones de montaje (`nfsVersion`, `rsizeBytes`, `wsizeBytes`, `mountWarnings`).
+  - Telemetría NAS (`system.nasInfo`) generalizada con ruta de *export* dinámica y soporte ZFS (`zpool status`), más verificación previa de montaje en `disk_scanner::scan_all`.
+- **Compatibilidad Windows (`mule-daemon`)**:
+  - Detección de unidades de red mapeadas (`Z:\...`) mediante Win32 `GetDriveTypeW` (`DRIVE_REMOTE`) para aplicar regulación NAS y bloques de red.
+  - Compatibilidad de la telemetría SSH con OpenSSH nativo de Windows (omitiendo `ControlMaster`/`ControlPath` en no-Unix).
+- **WebUI, Fluidez y Reproductor Externo (`web`, `mule-daemon`)**:
+  - Nuevo ajuste `externalPlayerMode` (`m3u`, `vlc`, `mpv`, `potplayer`, `copy`) y botones **«Abrir fuera»** / **`↗`** en Filmoteca para reproducir en VLC, mpv o MPC-HC (local o remoto) con subtítulos en `.m3u`.
+  - Optimización de composición GPU en `theme.css` y `base.css`, `View Transitions API` en cambios de vista y soporte `body.perf-mode`.
+  - Cabecera minimalista limpia con contador en vivo, barra de progreso `2px` en carátulas en descarga, vista **Compartidos** corregida (`table-layout: fixed`, franja compacta y títulos limpios), asociación `for="..."` en los 13 `<label>` y guarda ante desconexiones transitorias de WebSocket.
+
 ## [0.5.1] - 2026-12-04
 
 - **Identidad visual y *rebranding* completo a Videodrome**:

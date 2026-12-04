@@ -957,6 +957,17 @@ impl AppState {
         self.setting_bool("nas_require_nfs", false).await
     }
 
+    /// Devuelve la tasa límite configurada para transferencias hacia el NAS en MB/s (`0` = sin límite).
+    pub async fn effective_nas_transfer_rate_mbps(&self) -> u32 {
+        let dl = self.downloads.lock().await;
+        dl.get_setting("nas_transfer_rate_mbps")
+            .ok()
+            .flatten()
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .map(|v| v.min(crate::services::nas_transfer::MAX_NAS_TRANSFER_RATE_MBPS))
+            .unwrap_or(crate::services::nas_transfer::DEFAULT_NAS_TRANSFER_RATE_MBPS)
+    }
+
     async fn resolve_effective_media_dir(
         &self,
         setting_key: &str,
@@ -1281,6 +1292,11 @@ impl AppState {
     /// fallos consecutivos (valor predeterminado de eMule 0.72a = 1). Invocado una vez tras
     /// la construcción.
     pub fn spawn_server_watcher(&self) {
+        /// Intervalo del bucle de vigilancia de servidores (segundos).
+        const SERVER_WATCHER_TICK_SECS: u64 = 15;
+        /// Tiempo mínimo de espera entre intentos automáticos de recuperación si la lista queda vacía (segundos).
+        const SERVER_LIST_AUTORECOVER_COOLDOWN_SECS: u64 = 300;
+
         // Los campos de `AppState` son todos `Arc` compartidos — una copia sigue apuntando a
         // los mismos servicios/gestores de sesión que el estado RPC.
         let state = Arc::new(self.clone());
@@ -1288,38 +1304,42 @@ impl AppState {
             let mut failures: u32 = 0;
             let mut autoconnect_done = false;
             let mut serverlist_updated = false;
-            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(15));
+            let mut last_recover_attempt: Option<std::time::Instant> = None;
+            let mut ticker =
+                tokio::time::interval(std::time::Duration::from_secs(SERVER_WATCHER_TICK_SECS));
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             loop {
                 ticker.tick().await;
+                let configured_path = {
+                    let dl = state.downloads.lock().await;
+                    dl.get_setting("server_autoupdate_path")
+                        .ok()
+                        .flatten()
+                        .unwrap_or_default()
+                };
+
                 // `AutoUpdateServerList` de eMule: actualiza la lista de servidores una
-                // vez por sesión desde un archivo local `.met` configurado
-                // (ajuste `server_autoupdate_path` — sin descarga remota; el
-                // daemon deliberadamente no dispone de cliente HTTP saliente).
+                // vez por sesión (desde URL `http(s)://` o archivo local `.met`) y
+                // auto-rellena la lista si está vacía al iniciar.
                 if !serverlist_updated {
                     serverlist_updated = true;
-                    if state.setting_bool("server_autoupdate_list", false).await {
-                        let path = {
-                            let dl = state.downloads.lock().await;
-                            dl.get_setting("server_autoupdate_path")
-                                .ok()
-                                .flatten()
-                                .unwrap_or_default()
-                        };
-                        if !path.trim().is_empty() {
-                            let params = serde_json::json!({ "filePath": path.trim() });
-                            match crate::rpc::handlers::servers::handle_servers_import_met(
-                                &state,
-                                Some(params),
-                            )
-                            .await
-                            {
-                                Ok(v) => tracing::info!("[SERVERLIST] auto-update: {v}"),
-                                Err(e) => {
-                                    tracing::warn!("[SERVERLIST] auto-update failed: {e}")
-                                }
-                            }
+                    let autoupdate = state.setting_bool("server_autoupdate_list", false).await;
+                    let is_empty = {
+                        let dl = state.downloads.lock().await;
+                        dl.list_servers().map(|s| s.is_empty()).unwrap_or(false)
+                    };
+                    if autoupdate || is_empty {
+                        if is_empty && !autoupdate {
+                            tracing::info!(
+                                "[SERVERLIST] lista vacía al iniciar; intentando autorrecuperación..."
+                            );
                         }
+                        crate::rpc::handlers::servers::auto_recover_server_list(
+                            &state,
+                            &configured_path,
+                        )
+                        .await;
+                        last_recover_attempt = Some(std::time::Instant::now());
                     }
                 }
                 if state.server_session.is_active().await {
@@ -1329,6 +1349,32 @@ impl AppState {
                 // Interruptor de corte (kill switch): permanecer en silencio hasta que la red se vuelva a habilitar.
                 if state.network_policy.state() == mule_network_policy::NetworkState::Disabled {
                     continue;
+                }
+
+                // Si la lista quedó vacía en tiempo de ejecución (borrado manual o auto-eliminación
+                // de servidores caídos), intentar recuperarla respetando el enfriamiento.
+                let cooldown_ok = last_recover_attempt.is_none_or(|t| {
+                    t.elapsed() >= std::time::Duration::from_secs(SERVER_LIST_AUTORECOVER_COOLDOWN_SECS)
+                });
+                if cooldown_ok {
+                    let is_empty = {
+                        let dl = state.downloads.lock().await;
+                        dl.list_servers().map(|s| s.is_empty()).unwrap_or(false)
+                    };
+                    if is_empty {
+                        tracing::info!(
+                            "[SERVERLIST] lista de servidores vacía; intentando autorrecuperación..."
+                        );
+                        let recovered = crate::rpc::handlers::servers::auto_recover_server_list(
+                            &state,
+                            &configured_path,
+                        )
+                        .await;
+                        last_recover_attempt = Some(std::time::Instant::now());
+                        if recovered {
+                            autoconnect_done = false;
+                        }
+                    }
                 }
                 let reconnect = state.setting_bool("server_reconnect", true).await;
                 let target = if reconnect {

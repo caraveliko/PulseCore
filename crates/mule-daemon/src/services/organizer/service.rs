@@ -7,7 +7,7 @@ use tracing::{info, warn};
 use uuid::Uuid;
 
 use super::fs_ops::{
-    copy_companion_subtitles, ensure_destination_mount_ready, hardlink_or_copy,
+    copy_companion_subtitles, ensure_destination_mount_ready, hardlink_or_copy_with_rate,
     is_already_in_organized_library, purge_superseded_episode_files, purge_superseded_movie_files,
     resolve_active_root_folder,
 };
@@ -331,7 +331,8 @@ impl MediaOrganizer {
                 ensure_destination_mount_ready(&dest_file, require_net).await?;
                 copy_companion_subtitles(completed_file_path, &dest_file).await;
 
-                hardlink_or_copy(completed_file_path, &dest_file)
+                let nas_rate_mbps = state.effective_nas_transfer_rate_mbps().await;
+                hardlink_or_copy_with_rate(completed_file_path, &dest_file, nas_rate_mbps)
                     .await
                     .map_err(|e| format!("Hardlink/copy failed: {e}"))?;
 
@@ -455,7 +456,8 @@ impl MediaOrganizer {
             ensure_destination_mount_ready(&dest_file, require_net).await?;
             copy_companion_subtitles(completed_file_path, &dest_file).await;
 
-            hardlink_or_copy(completed_file_path, &dest_file)
+            let nas_rate_mbps = state.effective_nas_transfer_rate_mbps().await;
+            hardlink_or_copy_with_rate(completed_file_path, &dest_file, nas_rate_mbps)
                 .await
                 .map_err(|e| format!("Hardlink/copy failed: {e}"))?;
 
@@ -782,7 +784,8 @@ impl MediaOrganizer {
                 ensure_destination_mount_ready(&dest_file, require_net).await?;
                 copy_companion_subtitles(completed_file_path, &dest_file).await;
 
-                hardlink_or_copy(completed_file_path, &dest_file)
+                let nas_rate_mbps = state.effective_nas_transfer_rate_mbps().await;
+                hardlink_or_copy_with_rate(completed_file_path, &dest_file, nas_rate_mbps)
                     .await
                     .map_err(|e| format!("Hardlink/copy failed: {e}"))?;
 
@@ -1019,7 +1022,8 @@ impl MediaOrganizer {
             ensure_destination_mount_ready(&dest_file, require_net).await?;
             copy_companion_subtitles(completed_file_path, &dest_file).await;
 
-            hardlink_or_copy(completed_file_path, &dest_file)
+            let nas_rate_mbps = state.effective_nas_transfer_rate_mbps().await;
+            hardlink_or_copy_with_rate(completed_file_path, &dest_file, nas_rate_mbps)
                 .await
                 .map_err(|e| format!("Hardlink/copy failed: {e}"))?;
 

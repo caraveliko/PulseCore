@@ -18,9 +18,23 @@ fn is_cross_device_error(err: &std::io::Error) -> bool {
     }
 }
 
-/// Realiza un enlace duro desde el origen al destino (o copia en caso de límite entre dispositivos) y elimina el origen de incoming
-/// para que no queden archivos duplicados ni residuos en incoming.
+/// Realiza un enlace duro desde el origen al destino (o copia con tasa predeterminada) y elimina el origen de incoming.
 pub async fn hardlink_or_copy(source: &Path, target: &Path) -> std::io::Result<()> {
+    hardlink_or_copy_with_rate(
+        source,
+        target,
+        crate::services::nas_transfer::DEFAULT_NAS_TRANSFER_RATE_MBPS,
+    )
+    .await
+}
+
+/// Realiza un enlace duro desde el origen al destino (o copia optimizada con `nas_rate_mbps`) y elimina el origen de incoming
+/// para que no queden archivos duplicados ni residuos en incoming.
+pub async fn hardlink_or_copy_with_rate(
+    source: &Path,
+    target: &Path,
+    nas_rate_mbps: u32,
+) -> std::io::Result<()> {
     let src = source.to_path_buf();
     let tgt = target.to_path_buf();
     tokio::task::spawn_blocking(move || {
@@ -74,7 +88,7 @@ pub async fn hardlink_or_copy(source: &Path, target: &Path) -> std::io::Result<(
                 crate::services::nas_transfer::transfer_to_destination(
                     &src,
                     &tgt,
-                    crate::services::nas_transfer::DEFAULT_NAS_TRANSFER_RATE_MBPS,
+                    nas_rate_mbps,
                     None::<fn(&crate::services::nas_transfer::NasTransferProgress)>,
                 )?;
                 if src.exists() {

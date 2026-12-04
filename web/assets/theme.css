@@ -338,11 +338,13 @@ body {
     var(--bg-base);
 }
 
-/* Orbes de nebulosa en respiración lenta detrás del cristal */
+/* Orbes de nebulosa en respiración lenta detrás del cristal (sin filter: blur() en tiempo real para no saturar la GPU;
+   el radial-gradient ya suaviza los bordes y se compone exclusivamente por transform/opacity) */
 .ambient-orbs {
   position: absolute;
   inset: -10%;
   pointer-events: none;
+  contain: strict;
   opacity: calc(var(--ambient-opacity, 0.85) * (0.78 + var(--p2p-energy, 0) * 0.35));
   transition: opacity 0.45s ease;
 }
@@ -350,8 +352,22 @@ body {
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(82px);
   will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none !important;
+  }
+}
+
+body.perf-mode .ambient-orb {
+  animation: none !important;
+}
+
+body.perf-mode * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .ambient-orb.orb-a {

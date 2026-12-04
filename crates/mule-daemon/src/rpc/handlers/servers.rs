@@ -6,6 +6,143 @@ use serde_json::{json, Value};
 use crate::error::JsonRpcError;
 use crate::state::AppState;
 
+/// URL predeterminada de eMule Security para descargar la lista de servidores.
+pub const DEFAULT_SERVER_MET_URL: &str = "http://upd.emule-security.org/server.met";
+
+/// Nombre del archivo de copia de seguridad local de la lista de servidores.
+pub const SERVER_MET_BACKUP_FILENAME: &str = "server.met.bak";
+
+/// Convierte un `ServerMetFile` analizado en entradas `Ed2kServer`, aplica el filtro IP
+/// activo y las inserta/actualiza en la base de datos.
+async fn import_parsed_server_met(
+    state: &AppState,
+    parsed: mule_format::ServerMetFile,
+) -> Result<(usize, usize, usize, usize), JsonRpcError> {
+    let ip_filter = state.network_policy.ip_filter();
+    let filter_active = ip_filter.is_enabled();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64;
+
+    let mut allowed_count = 0;
+    let mut blocked_count = 0;
+    let mut to_upsert = Vec::with_capacity(parsed.servers.len());
+
+    for s in parsed.servers {
+        let is_blocked = filter_active && ip_filter.check_ip(std::net::IpAddr::V4(s.ip)).is_some();
+        let filter_status = if is_blocked {
+            blocked_count += 1;
+            mule_core::model::ServerFilterStatus::BlockedByFilter
+        } else {
+            allowed_count += 1;
+            mule_core::model::ServerFilterStatus::Allowed
+        };
+
+        to_upsert.push(mule_core::model::Ed2kServer {
+            address: format!("{}:{}", s.ip, s.port),
+            ip: s.ip.to_string(),
+            port: s.port,
+            name: s.name,
+            description: s.description,
+            ping: s.ping,
+            preference: s.preference,
+            failed_count: s.failed_count,
+            dyn_ip: s.dyn_ip,
+            version: s.version,
+            filter_status,
+            last_seen_unix_ms: None,
+            created_at_unix_ms: now,
+            updated_at_unix_ms: now,
+        });
+    }
+
+    let total = to_upsert.len();
+    let mut dl = state.downloads.lock().await;
+    let imported = dl
+        .upsert_servers(&to_upsert)
+        .map_err(|e| JsonRpcError::business(format!("Database error saving servers: {e}")))?;
+
+    Ok((total, imported, allowed_count, blocked_count))
+}
+
+/// Guarda en `data_dir/server.met.bak` una copia binaria de respaldo de la lista de servidores.
+async fn save_server_met_backup_bytes(state: &AppState, bytes: &[u8]) {
+    let backup_path = state.config.data_dir.join(SERVER_MET_BACKUP_FILENAME);
+    if let Err(e) = tokio::fs::write(&backup_path, bytes).await {
+        tracing::warn!(
+            "[SERVERLIST] No se pudo guardar la copia de seguridad en {}: {e}",
+            backup_path.display()
+        );
+    }
+}
+
+/// Serializa la lista actual de servidores de la BD en `data_dir/server.met.bak`
+/// antes de vaciarla, para permitir su restauración local sin conexión.
+async fn backup_current_servers_to_met(state: &AppState) {
+    let servers = {
+        let dl = state.downloads.lock().await;
+        dl.list_servers().unwrap_or_default()
+    };
+    if servers.is_empty() {
+        return;
+    }
+
+    let mut entries = Vec::with_capacity(servers.len());
+    for s in servers {
+        let Ok(ip) = s.ip.parse::<std::net::Ipv4Addr>() else {
+            continue;
+        };
+        let mut entry = mule_format::ServerEntry::new(ip, s.port, s.name.clone());
+        entry.description = s.description.clone();
+        entry.ping = s.ping;
+        entry.preference = s.preference;
+        entry.failed_count = s.failed_count;
+        entry.dyn_ip = s.dyn_ip.clone();
+        entry.version = s.version.clone();
+        if !s.name.is_empty() {
+            entry.tags.push(mule_format::met::tags::Tag::new_id(
+                mule_format::met::tags::SN_NAME,
+                mule_format::met::tags::MetTagValue::String(s.name),
+            ));
+        }
+        if !s.description.is_empty() {
+            entry.tags.push(mule_format::met::tags::Tag::new_id(
+                mule_format::met::tags::SN_DESCRIPTION,
+                mule_format::met::tags::MetTagValue::String(s.description),
+            ));
+        }
+        if s.ping > 0 {
+            entry.tags.push(mule_format::met::tags::Tag::new_id(
+                mule_format::met::tags::SN_PING,
+                mule_format::met::tags::MetTagValue::Uint64(u64::from(s.ping)),
+            ));
+        }
+        if s.preference > 0 {
+            entry.tags.push(mule_format::met::tags::Tag::new_id(
+                mule_format::met::tags::SN_PREFERENCE,
+                mule_format::met::tags::MetTagValue::Uint64(u64::from(s.preference)),
+            ));
+        }
+        entries.push(entry);
+    }
+
+    if entries.is_empty() {
+        return;
+    }
+
+    let met = mule_format::ServerMetFile {
+        version: mule_format::SERVER_MET_VERSION,
+        servers: entries,
+    };
+    let mut buf = Vec::new();
+    if let Err(e) = met.write_to(&mut buf) {
+        tracing::warn!("[SERVERLIST] No se pudo serializar server.met.bak: {e}");
+        return;
+    }
+    save_server_met_backup_bytes(state, &buf).await;
+}
+
 pub async fn handle_servers_inspect_met(
     state: &AppState,
     params: Option<Value>,
@@ -88,48 +225,8 @@ pub async fn handle_servers_import_met(
     let parsed = mule_format::ServerMetFile::open(path)
         .map_err(|e| JsonRpcError::invalid_params(&format!("Failed to parse server.met: {e}")))?;
 
-    let ip_filter = state.network_policy.ip_filter();
-    let filter_active = ip_filter.is_enabled();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as i64;
-
-    let mut allowed_count = 0;
-    let mut blocked_count = 0;
-    let mut to_upsert = Vec::with_capacity(parsed.servers.len());
-
-    for s in parsed.servers {
-        let is_blocked = filter_active && ip_filter.check_ip(std::net::IpAddr::V4(s.ip)).is_some();
-        let filter_status = if is_blocked {
-            blocked_count += 1;
-            mule_core::model::ServerFilterStatus::BlockedByFilter
-        } else {
-            allowed_count += 1;
-            mule_core::model::ServerFilterStatus::Allowed
-        };
-
-        to_upsert.push(mule_core::model::Ed2kServer {
-            address: format!("{}:{}", s.ip, s.port),
-            ip: s.ip.to_string(),
-            port: s.port,
-            name: s.name,
-            description: s.description,
-            ping: s.ping,
-            preference: s.preference,
-            failed_count: s.failed_count,
-            dyn_ip: s.dyn_ip,
-            version: s.version,
-            filter_status,
-            last_seen_unix_ms: None,
-            created_at_unix_ms: now,
-            updated_at_unix_ms: now,
-        });
-    }
-
-    let total = to_upsert.len();
-    let mut dl = state.downloads.lock().await;
-    let imported = dl.upsert_servers(&to_upsert)?;
+    let (total, imported, allowed_count, blocked_count) =
+        import_parsed_server_met(state, parsed).await?;
 
     Ok(json!({
         "success": true,
@@ -188,6 +285,8 @@ pub async fn handle_servers_delete(
 }
 
 pub async fn handle_servers_clear(state: &AppState) -> Result<Value, JsonRpcError> {
+    // Guardar copia de seguridad antes de vaciar para permitir la recuperación sin conexión.
+    backup_current_servers_to_met(state).await;
     let mut dl = state.downloads.lock().await;
     let count = dl.clear_servers()?;
     Ok(json!({
@@ -426,10 +525,12 @@ pub async fn handle_servers_update_from_url(
     state: &AppState,
     params: Option<Value>,
 ) -> Result<Value, JsonRpcError> {
-    let params = params.ok_or_else(|| JsonRpcError::invalid_params("Missing params"))?;
-    let url = params["url"]
-        .as_str()
-        .unwrap_or("http://upd.emule-security.org/server.met");
+    let url = params
+        .as_ref()
+        .and_then(|p| p["url"].as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_SERVER_MET_URL);
 
     // Anti-SSRF: esquema http/https, solo IPs públicas en perfil
     // público, solo loopback en LocalLab; redirecciones desactivadas e IPs
@@ -442,50 +543,12 @@ pub async fn handle_servers_update_from_url(
     let parsed = mule_format::ServerMetFile::read_from(&mut cursor)
         .map_err(|e| JsonRpcError::business(format!("Failed to parse server.met: {e}")))?;
 
-    let ip_filter = state.network_policy.ip_filter();
-    let filter_active = ip_filter.is_enabled();
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis() as i64;
+    let (total, imported, allowed_count, blocked_count) =
+        import_parsed_server_met(state, parsed).await?;
 
-    let mut allowed_count = 0;
-    let mut blocked_count = 0;
-    let mut to_upsert = Vec::with_capacity(parsed.servers.len());
-
-    for s in parsed.servers {
-        let is_blocked = filter_active && ip_filter.check_ip(std::net::IpAddr::V4(s.ip)).is_some();
-        let filter_status = if is_blocked {
-            blocked_count += 1;
-            mule_core::model::ServerFilterStatus::BlockedByFilter
-        } else {
-            allowed_count += 1;
-            mule_core::model::ServerFilterStatus::Allowed
-        };
-
-        to_upsert.push(mule_core::model::Ed2kServer {
-            address: format!("{}:{}", s.ip, s.port),
-            ip: s.ip.to_string(),
-            port: s.port,
-            name: s.name,
-            description: s.description,
-            ping: s.ping,
-            preference: s.preference,
-            failed_count: s.failed_count,
-            dyn_ip: s.dyn_ip,
-            version: s.version,
-            filter_status,
-            last_seen_unix_ms: None,
-            created_at_unix_ms: now,
-            updated_at_unix_ms: now,
-        });
+    if total > 0 {
+        save_server_met_backup_bytes(state, &bytes).await;
     }
-
-    let total = to_upsert.len();
-    let mut dl = state.downloads.lock().await;
-    let imported = dl
-        .upsert_servers(&to_upsert)
-        .map_err(|e| JsonRpcError::business(format!("Database error saving servers: {e}")))?;
 
     Ok(json!({
         "url": url,
@@ -494,4 +557,69 @@ pub async fn handle_servers_update_from_url(
         "allowedCount": allowed_count,
         "blockedCount": blocked_count,
     }))
+}
+
+/// Restaura o actualiza la lista de servidores desde una URL `http(s)://`, un archivo
+/// local `.met` o, como último recurso sin conexión, desde `data_dir/server.met.bak`.
+pub async fn auto_recover_server_list(state: &AppState, configured_path: &str) -> bool {
+    let trimmed = configured_path.trim();
+    let is_url = trimmed.starts_with("http://") || trimmed.starts_with("https://");
+
+    if !trimmed.is_empty() && !is_url {
+        let params = json!({ "filePath": trimmed });
+        match handle_servers_import_met(state, Some(params)).await {
+            Ok(v) => {
+                tracing::info!("[SERVERLIST] lista importada desde archivo local: {v}");
+                return true;
+            }
+            Err(e) => {
+                tracing::warn!("[SERVERLIST] error al importar desde ruta local '{trimmed}': {e}");
+            }
+        }
+    }
+
+    // Intentar descarga remota solo si la red está activa y no estamos en perfil aislado loopback.
+    let can_fetch_remote = !state.network_policy.profile().is_loopback_only()
+        && !matches!(
+            state.network_policy.state(),
+            mule_network_policy::NetworkState::Disabled
+                | mule_network_policy::NetworkState::ShuttingDown
+        );
+
+    if can_fetch_remote {
+        let target_url = if is_url {
+            trimmed
+        } else {
+            DEFAULT_SERVER_MET_URL
+        };
+        let params = json!({ "url": target_url });
+        match handle_servers_update_from_url(state, Some(params)).await {
+            Ok(v) => {
+                tracing::info!("[SERVERLIST] lista actualizada desde URL: {v}");
+                return true;
+            }
+            Err(e) => {
+                tracing::warn!("[SERVERLIST] error al descargar desde '{target_url}': {e}");
+            }
+        }
+    }
+
+    // Respaldo sin conexión: restaurar desde `data_dir/server.met.bak` si existe.
+    let backup_path = state.config.data_dir.join(SERVER_MET_BACKUP_FILENAME);
+    if backup_path.is_file() {
+        let params = json!({ "filePath": backup_path.to_string_lossy() });
+        match handle_servers_import_met(state, Some(params)).await {
+            Ok(v) => {
+                tracing::info!(
+                    "[SERVERLIST] lista restaurada desde copia de seguridad local: {v}"
+                );
+                return true;
+            }
+            Err(e) => {
+                tracing::warn!("[SERVERLIST] error al restaurar copia de seguridad local: {e}");
+            }
+        }
+    }
+
+    false
 }

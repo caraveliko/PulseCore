@@ -1081,6 +1081,7 @@ async function loadPreferences() {
     setChk('pref-subtitles-auto', s.subtitlesAutoDownload !== false);
     if (s.subtitlesLanguage) setVal('pref-subtitles-language', s.subtitlesLanguage);
     if (s.playerAccelMode) setVal('pref-player-accel-mode', s.playerAccelMode);
+    setVal('pref-external-player-mode', s.externalPlayerMode || 'm3u');
     if (s.playerMaxQuality) setVal('pref-player-max-quality', s.playerMaxQuality);
     if (s.playerDefaultAspect) setVal('pref-player-default-aspect', s.playerDefaultAspect);
     if (s.playerSubtitleSize) setVal('pref-player-subtitle-size', s.playerSubtitleSize);
@@ -1445,6 +1446,8 @@ async function savePreferences() {
     if (subLang) payload.subtitlesLanguage = subLang;
     const playerAccel = getStr('pref-player-accel-mode');
     if (playerAccel) payload.playerAccelMode = playerAccel;
+    const extPlayer = getStr('pref-external-player-mode');
+    if (extPlayer) payload.externalPlayerMode = extPlayer;
     const playerMaxQ = getStr('pref-player-max-quality');
     if (playerMaxQ) payload.playerMaxQuality = playerMaxQ;
     const playerAspect = getStr('pref-player-default-aspect');

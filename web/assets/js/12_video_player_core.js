@@ -490,6 +490,69 @@
     loadVideoStream,
     seekToSeconds,
   };
+  /**
+   * Abre una película o episodio en el reproductor externo configurado (Windows o Linux):
+   * - m3u: descarga una lista #EXTM3U universal (VLC, mpv, MPC-HC, sistema) con subtítulo opcional.
+   * - vlc / mpv / potplayer: lanza el esquema URI del reproductor sobre la URL de streaming.
+   * - copy: copia la URL directa de streaming al portapapeles.
+   */
+  async function openExternalMediaPlayer({ source, id, title, subtitle }) {
+    if (!source || !id) return;
+    const origin = window.location.origin;
+    const authQ = buildAuthQuery();
+    const streamUrl = `${origin}/api/media/stream/${encodeURIComponent(source)}/${encodeURIComponent(id)}${authQ}`;
+    const displayTitle = [title, subtitle].filter(Boolean).join(' - ') || 'Videodrome';
+    const modeEl = getEl('pref-external-player-mode');
+    const mode = (modeEl && modeEl.value) ? modeEl.value : 'm3u';
+
+    if (mode === 'copy') {
+      try {
+        await navigator.clipboard.writeText(streamUrl);
+        if (typeof showToast === 'function') showToast('📋 URL de streaming copiada al portapapeles');
+      } catch (err) {
+        console.debug('[External Player] fallo al copiar al portapapeles:', err);
+        if (typeof showToast === 'function') showToast(`URL: ${streamUrl}`);
+      }
+      return;
+    }
+
+    if (mode === 'vlc' || mode === 'mpv' || mode === 'potplayer') {
+      window.location.assign(`${mode}://${streamUrl}`);
+      return;
+    }
+
+    let subLine = '';
+    try {
+      const infoRes = await fetch(`/api/media/info/${encodeURIComponent(source)}/${encodeURIComponent(id)}${authQ}`);
+      if (infoRes.ok) {
+        const info = await infoRes.json();
+        const firstSub = Array.isArray(info.subtitles) && info.subtitles[0];
+        if (firstSub && firstSub.track) {
+          const subUrl = `${origin}/api/media/subtitles/${encodeURIComponent(source)}/${encodeURIComponent(id)}/${encodeURIComponent(firstSub.track)}${authQ}`;
+          subLine = `#EXTVLCOPT:sub-file=${subUrl}\n`;
+        }
+      }
+    } catch (err) {
+      console.debug('[External Player] no se pudieron consultar subtítulos para .m3u:', err);
+    }
+
+    const m3uContent = `#EXTM3U\n#EXTINF:-1,${displayTitle.replace(/[\r\n]+/g, ' ')}\n${subLine}${streamUrl}\n`;
+    const blob = new Blob([m3uContent], { type: 'audio/x-mpegurl;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = displayTitle.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) || 'videodrome';
+    a.href = blobUrl;
+    a.download = `${safeName}.m3u`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    if (typeof showToast === 'function') {
+      showToast('🎬 Lista .m3u generada para tu reproductor del sistema');
+    }
+  }
+
   window.openPulseVideoPlayer = openPulseVideoPlayer;
   window.closePulseVideoPlayer = closePulseVideoPlayer;
+  window.openExternalMediaPlayer = openExternalMediaPlayer;
 })();

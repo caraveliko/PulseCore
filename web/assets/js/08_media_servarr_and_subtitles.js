@@ -1176,7 +1176,7 @@ function getInitials(name) {
 function renderPersonCardHtml(person, highlightClass = '') {
   const initials = escapeHtml(getInitials(person.name));
   const avatarInner = person.photoUrl
-    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" width="64" height="64" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
+    ? `<img src="${escapeHtml(person.photoUrl)}" alt="${escapeHtml(person.name)}" width="64" height="64" loading="lazy" decoding="async" onerror="this.style.display='none'; this.parentElement.textContent='${initials}';">`
     : initials;
   const roleText = person.role ? escapeHtml(person.role) : (person.department === 'acting' ? 'Reparto' : 'Equipo');
   return `
@@ -1431,6 +1431,10 @@ async function openMediaDetail(mediaId) {
           <button class="btn btn-primary media-act-primary" data-media-action="play-movie" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-subtitle="${escapeHtml(item.year ? String(item.year) : '')}" title="Reproducir película en el reproductor integrado">
             <svg class="pc-ico pc-ico--sm" aria-hidden="true"><use href="/assets/pulse-icons.svg?v=1#pc-play"></use></svg>
             <span>Reproducir</span>
+          </button>
+          <button class="btn" data-media-action="play-external-movie" data-media-id="${safeIdData}" data-title="${safeTitleData}" data-subtitle="${escapeHtml(item.year ? String(item.year) : '')}" title="Abrir en reproductor externo del sistema (.m3u / VLC / mpv)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span>Abrir fuera</span>
           </button>
           ${trailerBtnHtml}
           <span class="media-actions-divider" aria-hidden="true"></span>
@@ -2029,7 +2033,7 @@ function renderCurrentSeriesSeason() {
       <div class="episode-card ${cardStateClass}">
         <div class="episode-thumb-wrap ${(ep.status === 'completed' && ep.filePath) ? 'is-playable' : ''}" ${(ep.status === 'completed' && ep.filePath) ? `data-media-action="play-episode" data-episode-id="${escapeHtml(ep.id)}" data-title="${escapeHtml(item.title)}" data-subtitle="${escapeHtml(epCode + (ep.title ? ' · ' + ep.title : ''))}" title="Reproducir ${epCode}"` : ''}>
           ${thumbUrl
-            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" width="160" height="90" loading="lazy" onerror="this.style.display='none'">`
+            ? `<img src="${escapeHtml(thumbUrl)}" alt="${epCode}" width="160" height="90" loading="lazy" decoding="async" onerror="this.style.display='none'">`
             : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:#475569; font-size:1.4rem;">📺</div>`
           }
           ${(ep.status === 'completed' && ep.filePath) ? `<div class="episode-thumb-play-overlay"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>` : ''}
@@ -2064,6 +2068,7 @@ function renderCurrentSeriesSeason() {
               ${ep.status === 'completed' ? `<span class="badge badge-completed" style="font-size: 0.72rem; padding: 2px 7px;">✔ En disco</span>` : `<button class="btn btn-sm btn-tone-info" data-media-action="single-autograb" data-media-id="${escapeHtml(item.id)}" data-episode-id="${escapeHtml(ep.id)}" data-title="${escapeHtml(item.title + ' ' + epCode)}" title="Auto-Grab automático para ${epCode}">⚡ Auto</button>`}
               ${(ep.status === 'completed' || ep.status === 'downloading') ? `<button class="btn btn-sm btn-tone-warn" data-media-action="replace-modal" data-close-detail="1" data-media-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title + ' ' + epCode)}" data-is-movie="0" data-episode-id="${escapeHtml(ep.id)}" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" title="Sustituir episodio: buscar siguiente versión con audio verificado">🔄</button>` : ''}
               <button class="btn btn-sm" data-media-action="episode-releases" data-media-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title)}" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" data-episode-id="${escapeHtml(ep.id)}" title="Buscar fuentes para ${epCode}">🔍 Fuentes</button>
+              ${ep.status === 'completed' && ep.filePath ? `<button class="btn btn-sm" data-media-action="play-external-episode" data-episode-id="${escapeHtml(ep.id)}" data-title="${escapeHtml(item.title)}" data-subtitle="${escapeHtml(epCode + (ep.title ? ' · ' + ep.title : ''))}" title="Abrir ${epCode} en reproductor externo (.m3u / VLC / mpv)">↗</button>` : ''}
               ${ep.status === 'completed' && ep.filePath ? `<button class="btn btn-sm" data-media-action="open-folder" data-path="${escapeHtml(ep.filePath || '')}" data-title="${escapeHtml(item.title + ' ' + epCode)}" title="Abrir carpeta de destino">📂</button>` : ''}
               ${ep.status === 'completed' ? `<button class="btn btn-sm" data-media-action="open-subtitles" data-media-id="${escapeHtml(item.id)}" data-title="${escapeHtml(item.title + ' ' + epCode)}" data-is-movie="0" data-season="${ep.seasonNumber}" data-episode="${ep.episodeNumber}" data-path="${escapeHtml(ep.filePath || '')}" title="Subtítulos">💬 Subs</button>` : ''}
             </div>
