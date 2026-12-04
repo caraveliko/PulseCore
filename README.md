@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/mascot/max-renn.png" alt="Max Renn — Mascota oficial de Videodrome" width="230"/>
+<img src="docs/assets/hero-videodrome.svg" alt="Max Renn — Mascota oficial de Videodrome" width="100%"/>
 
 <h1>
   <picture>
