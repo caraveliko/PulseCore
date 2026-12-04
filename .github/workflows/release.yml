@@ -83,12 +83,21 @@ jobs:
             Write-Host "Sin certificado de firma configurado — compilación sin firma"
           }
 
-      - name: Compilar paquete servidor estándar (release)
+      - name: Asegurar Inno Setup disponible
         shell: pwsh
         run: |
-          $buildArgs = @()
+          $iscc = Get-Command "iscc" -ErrorAction SilentlyContinue
+          $defaultPath = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!$iscc -and !(Test-Path $defaultPath)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Compilar paquete servidor estándar e instalador (release)
+        shell: pwsh
+        run: |
+          $buildArgs = @('-Installer')
           if ($env:THUMB) {
-            $buildArgs = @('-CertificateThumbprint', $env:THUMB)
+            $buildArgs += @('-CertificateThumbprint', $env:THUMB)
           }
           powershell -NoProfile -ExecutionPolicy Bypass `
             -File scripts\build_windows_server.ps1 @buildArgs
@@ -109,6 +118,9 @@ jobs:
           $zip = Get-ChildItem dist\Videodrome-Server-Windows-x64.zip | Select-Object -First 1
           if (!$zip) { throw "No se encontró el archivo ZIP de distribución en dist/" }
           $assets = @($zip.FullName, "$($zip.FullName).sha256")
+          $setup = Get-ChildItem dist\Videodrome-Setup-*-x64.exe | Select-Object -First 1
+          if (!$setup) { throw "No se encontró el instalador Setup en dist/" }
+          $assets += @($setup.FullName, "$($setup.FullName).sha256")
           $rawExe = "target\release\mule-daemon.exe"
           if (Test-Path $rawExe) { $assets += $rawExe }
           $sbom = Get-ChildItem dist\Videodrome-Server-Windows\sbom\*.json -ErrorAction SilentlyContinue
@@ -122,6 +134,8 @@ jobs:
           name: videodrome-windows-x64-${{ inputs.label }}
           path: |
             dist/Videodrome-Server-Windows-x64.zip
+            dist/Videodrome-Setup-*-x64.exe
+            dist/Videodrome-Setup-*-x64.exe.sha256
             target/release/mule-daemon.exe
 
   linux:
