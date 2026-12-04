@@ -725,6 +725,9 @@ function updateSparklines(downSpeed, upSpeed) {
 }
 
 async function refreshDownloads() {
+  if (typeof client === 'undefined' || !client.ws || client.ws.readyState !== WebSocket.OPEN) {
+    return;
+  }
   try {
     const res = await client.call('downloads.list');
     const list = res.downloads || [];
@@ -842,7 +845,11 @@ async function refreshDownloads() {
       refreshInspector(false);
     }
   } catch (e) {
-    console.error('Error refreshing downloads:', e);
+    if (e && e.message === 'WebSocket not connected') {
+      console.debug('refreshDownloads omitido: WebSocket desconectado');
+    } else {
+      console.error('Error refreshing downloads:', e);
+    }
   }
 }
 
@@ -1396,7 +1403,7 @@ function renderDownloadsTable() {
         <td class="dl-cell-name hover-tip-cell" data-tip-type="name" data-id="${id}" data-label="Archivo">
           <div class="dl-row-main-wrap">
             <div class="dl-poster-wrap">
-              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" width="36" height="54" loading="lazy" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
+              <img class="dl-row-poster" src="${posterSrc}" ${mediaIdAttr} ${seasonAttr} alt="" width="36" height="54" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/assets/poster-fallback.svg';">
               ${posterStatusIcon}
             </div>
             <div class="dl-row-copy">

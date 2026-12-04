@@ -11,7 +11,8 @@ pub mod service;
 mod tests;
 
 pub use fs_ops::{
-    hardlink_or_copy, is_already_in_organized_library, remove_companion_subtitles_sync,
+    hardlink_or_copy, hardlink_or_copy_with_rate, is_already_in_organized_library,
+    remove_companion_subtitles_sync,
 };
 pub use naming::{
     clean_movie_title, detect_quality_tag, extract_series_title_from_stem, extract_year,

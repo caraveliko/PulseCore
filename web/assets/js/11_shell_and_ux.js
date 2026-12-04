@@ -131,28 +131,29 @@
   let lastSyncedRoute = '';
 
   /**
-   * Construye el subtítulo vivo del encabezado según la ruta y el estado actual.
+   * Construye el contador y subtítulo vivo del encabezado según la ruta y el estado actual.
    */
-  function buildLiveTopbarSub(route, fallbackSub) {
+  function buildLiveTopbarMeta(route, fallbackSub) {
     if (route === 'media-library') {
       const countTxt = document.getElementById('count-media-all')?.textContent?.trim();
       if (countTxt && countTxt !== '0') {
-        return `${countTxt} películas y series en tu colección`;
+        return { count: countTxt, sub: 'Películas y series en tu colección' };
       }
     } else if (route === 'media-queue') {
       const qCount = document.getElementById('subview-queue-count')?.textContent?.trim();
       const downTxt = document.getElementById('global-down')?.textContent?.trim();
       if (qCount && qCount !== '0') {
-        return downTxt && !downTxt.startsWith('0')
-          ? `${qCount} transferencias en cola · ↓ ${downTxt}`
-          : `${qCount} transferencias en cola`;
+        const sub = downTxt && !downTxt.startsWith('0')
+          ? `En cola · ↓ ${downTxt}`
+          : 'Cola activa eD2k y BitTorrent';
+        return { count: qCount, sub };
       }
     } else if (route === 'tab-servers' || route === 'tab-kad') {
       const ed2kTxt = document.getElementById('ed2k-status')?.textContent?.replace(/\s+/g, ' ').trim();
       const kadTxt = document.getElementById('kad-status')?.textContent?.replace(/\s+/g, ' ').trim();
-      if (ed2kTxt && kadTxt) return `${ed2kTxt} · ${kadTxt}`;
+      if (ed2kTxt && kadTxt) return { count: '', sub: `${ed2kTxt} · ${kadTxt}` };
     }
-    return fallbackSub;
+    return { count: '', sub: fallbackSub };
   }
 
   /**
@@ -169,13 +170,16 @@
 
     const metaWrap = document.getElementById('topbar-view-meta');
     const titleEl = document.getElementById('topbar-view-title');
+    const countEl = document.getElementById('topbar-view-count');
     const subEl = document.getElementById('topbar-view-sub');
+    const liveMeta = buildLiveTopbarMeta(route, meta.sub);
 
     if (metaWrap && meta.accent) {
       metaWrap.style.setProperty('--section-accent', meta.accent);
     }
     if (titleEl) titleEl.textContent = meta.title;
-    if (subEl) subEl.textContent = buildLiveTopbarSub(route, meta.sub);
+    if (countEl) countEl.textContent = liveMeta.count;
+    if (subEl) subEl.textContent = liveMeta.sub;
 
     if (metaWrap && lastSyncedRoute && lastSyncedRoute !== route) {
       metaWrap.classList.remove('is-switching');
@@ -203,6 +207,7 @@
       btn.classList.toggle('active', target === route);
     });
   }
+  window.syncShellNavigationState = syncShellNavigationState;
 
   /**
    * Desplaza suavemente el contenido principal hasta arriba del todo.
@@ -259,24 +264,44 @@
       target = 'media-queue';
     }
 
+    /**
+     * Ejecuta el cambio de vista usando View Transitions API cuando el navegador lo soporta
+     * y no está activo el modo rendimiento ni la preferencia de movimiento reducido.
+     */
+    const runViewTransition = (applyChange) => {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const perfMode = document.body && document.body.classList.contains('perf-mode');
+      if (typeof document.startViewTransition === 'function' && !reduced && !perfMode) {
+        document.startViewTransition(applyChange);
+      } else {
+        applyChange();
+      }
+    };
+
     if (target === 'media-library' || target === 'media-queue' || target === 'media-calendar') {
       const sub = target.replace('media-', '');
-      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.view-panel').forEach((p) => p.classList.remove('active'));
-      const mediaPanel = document.getElementById('tab-media');
-      if (mediaPanel) mediaPanel.classList.add('active');
-      const mediaBtn = document.querySelector('.nav-btn[data-tab="tab-media"]');
-      if (mediaBtn) mediaBtn.classList.add('active');
-      if (typeof window.switchMediaSubView === 'function') {
-        window.switchMediaSubView(sub);
-      }
-      syncShellNavigationState();
+      runViewTransition(() => {
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.view-panel').forEach((p) => p.classList.remove('active'));
+        const mediaPanel = document.getElementById('tab-media');
+        if (mediaPanel) mediaPanel.classList.add('active');
+        const mediaBtn = document.querySelector('.nav-btn[data-tab="tab-media"]');
+        if (mediaBtn) mediaBtn.classList.add('active');
+        if (typeof window.switchMediaSubView === 'function') {
+          window.switchMediaSubView(sub);
+        }
+        syncShellNavigationState();
+      });
       return;
     }
 
     const navBtn = document.querySelector(`.nav-btn[data-tab="${target}"]`);
     if (navBtn) {
-      navBtn.click();
+      runViewTransition(() => {
+        navBtn.click();
+        syncShellNavigationState();
+      });
+      return;
     }
     syncShellNavigationState();
   };

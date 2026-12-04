@@ -846,20 +846,9 @@ document.getElementById('btn-connect-fastest').onclick = async () => {
   }
 };
 document.getElementById('btn-disconnect-server').onclick = window.disconnectServer;
-document.getElementById('btn-update-servers-url').onclick = async () => {
+document.getElementById('btn-update-servers-url').onclick = () => {
   const btn = document.getElementById('btn-update-servers-url');
-  btn.disabled = true;
-  btn.textContent = 'Descargando server.met...';
-  try {
-    const res = await client.call('servers.updateFromUrl', { url: 'http://upd.emule-security.org/server.met' });
-    appNotify(`Servidores importados con éxito: ${res.imported || res.totalCount || 0}`, 'success', '✅');
-    refreshServers();
-  } catch (e) {
-    appNotify('Error actualizando lista: ' + (e.message || JSON.stringify(e)), 'error', '❌');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '🔄 Actualizar server.met desde URL';
-  }
+  restoreServersFromUrl(btn, '🔄 Actualizar server.met desde URL');
 };
 document.getElementById('btn-import-amule-servers').onclick = async () => {
   const path = prompt('Ruta al archivo server.met de aMule:', '~/.aMule/server.met');

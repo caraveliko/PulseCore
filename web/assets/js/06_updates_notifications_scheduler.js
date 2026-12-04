@@ -1430,7 +1430,7 @@ client.on('connected', () => {
     clearInterval(window._masterSchedulerInterval);
   }
   window._masterSchedulerInterval = setInterval(() => {
-    if (document.hidden) return; // Pausa completa en reposo/minimizada
+    if (document.hidden || typeof client === 'undefined' || !client.ws || client.ws.readyState !== WebSocket.OPEN) return; // Pausa en reposo o sin WebSocket activo
     schedulerSeconds++;
 
     const activeTabEl = document.querySelector('.nav-btn.active');

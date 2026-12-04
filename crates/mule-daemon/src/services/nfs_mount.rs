@@ -15,6 +15,9 @@ pub const NFS_DEFAULT_PORT: u16 = 2049;
 /// Tiempo máximo de espera (ms) para comprobar la accesibilidad TCP del servidor NFS.
 pub const NFS_TCP_PROBE_TIMEOUT_MS: u64 = 1500;
 
+/// Tamaño de bloque mínimo recomendado (`rsize`/`wsize`, 64 KiB) para evitar fragmentación RPC en NFS.
+pub const NFS_MIN_RECOMMENDED_IO_BYTES: u64 = 65_536;
+
 /// Profundidad máxima de resolución de enlaces simbólicos al normalizar rutas locales.
 const MAX_SYMLINK_DEPTH: usize = 16;
 
@@ -48,6 +51,10 @@ pub struct NfsDirectoryStatus {
     pub server_host: Option<String>,
     pub unmounted_fstab_trap: bool,
     pub nfs_port_reachable: Option<bool>,
+    pub nfs_version: Option<String>,
+    pub rsize_bytes: Option<u64>,
+    pub wsize_bytes: Option<u64>,
+    pub mount_warnings: Vec<String>,
     pub resolved_movies_dir: String,
     pub resolved_series_dir: String,
 }
@@ -58,6 +65,7 @@ struct MountEntry {
     mount_point: String,
     fs_type: String,
     fs_kind: FilesystemKind,
+    options: Option<String>,
 }
 
 /// Decodifica los escapes octales habituales en `/proc/mounts` y `/etc/fstab` (p. ej. `\040` -> espacio).
@@ -143,11 +151,13 @@ fn parse_mount_lines(raw: &str, skip_comments: bool) -> Vec<MountEntry> {
         let mount_point = unescape_mount_field(parts[1]);
         let fs_type = parts[2].to_string();
         let fs_kind = classify_fs_type(&fs_type);
+        let options = parts.get(3).map(|s| (*s).to_string());
         entries.push(MountEntry {
             remote_export,
             mount_point,
             fs_type,
             fs_kind,
+            options,
         });
     }
     entries
@@ -386,6 +396,76 @@ pub fn detect_filesystem_kind_linux(path: &Path) -> FilesystemKind {
         .unwrap_or(FilesystemKind::Local)
 }
 
+/// Analiza las opciones de montaje de `/proc/mounts` para detectar versión NFS, `rsize`/`wsize` y posibles cuellos de botella.
+fn analyze_nfs_mount_options(
+    options: Option<&str>,
+    fs_type: &str,
+    fs_kind: FilesystemKind,
+) -> (Option<String>, Option<u64>, Option<u64>, Vec<String>) {
+    if fs_kind != FilesystemKind::Nfs {
+        return (None, None, None, Vec::new());
+    }
+    let mut nfs_version: Option<String> = if fs_type.eq_ignore_ascii_case("nfs4") {
+        Some("4".to_string())
+    } else {
+        None
+    };
+    let mut rsize_bytes: Option<u64> = None;
+    let mut wsize_bytes: Option<u64> = None;
+    let mut warnings = Vec::new();
+
+    if let Some(opts) = options {
+        for opt in opts.split(',') {
+            let trimmed = opt.trim();
+            if let Some(v) = trimmed
+                .strip_prefix("vers=")
+                .or_else(|| trimmed.strip_prefix("nfsvers="))
+            {
+                if !v.is_empty() {
+                    nfs_version = Some(v.to_string());
+                }
+            } else if let Some(r) = trimmed.strip_prefix("rsize=") {
+                if let Ok(bytes) = r.parse::<u64>() {
+                    rsize_bytes = Some(bytes);
+                }
+            } else if let Some(w) = trimmed.strip_prefix("wsize=") {
+                if let Ok(bytes) = w.parse::<u64>() {
+                    wsize_bytes = Some(bytes);
+                }
+            } else if trimmed == "sync" {
+                warnings.push(
+                    "Montaje NFS con opción 'sync': el rendimiento de escritura será muy bajo frente a 'async'".to_string(),
+                );
+            } else if trimmed == "soft" {
+                warnings.push(
+                    "Montaje NFS con opción 'soft': pueden producirse errores de E/S silenciosos bajo saturación de red".to_string(),
+                );
+            }
+        }
+    }
+
+    if let Some(r) = rsize_bytes {
+        if r > 0 && r < NFS_MIN_RECOMMENDED_IO_BYTES {
+            warnings.push(format!(
+                "rsize NFS bajo ({} KiB): se recomienda al menos {} KiB para vídeo",
+                r / 1024,
+                NFS_MIN_RECOMMENDED_IO_BYTES / 1024
+            ));
+        }
+    }
+    if let Some(w) = wsize_bytes {
+        if w > 0 && w < NFS_MIN_RECOMMENDED_IO_BYTES {
+            warnings.push(format!(
+                "wsize NFS bajo ({} KiB): se recomienda al menos {} KiB para vídeo",
+                w / 1024,
+                NFS_MIN_RECOMMENDED_IO_BYTES / 1024
+            ));
+        }
+    }
+
+    (nfs_version, rsize_bytes, wsize_bytes, warnings)
+}
+
 /// Inspecciona el estado de montaje de `target_path` utilizando textos explícitos de `/proc/mounts` y `/etc/fstab`.
 pub fn inspect_directory_status_with_sources(
     target_path: &Path,
@@ -415,9 +495,11 @@ pub fn inspect_directory_status_with_sources(
     let fstab_match = find_best_mount_match(&resolved_target, &fstab_entries);
 
     let active_is_network = active_match.is_some_and(|e| e.fs_kind.is_network());
+    let active_is_autofs_automount = matches!((active_match, fstab_match), (Some(act), Some(fst)) if act.fs_type.eq_ignore_ascii_case("autofs") && act.mount_point == fst.mount_point && fst.fs_kind.is_network());
     let unmounted_fstab_trap = match (active_match, fstab_match) {
         (_, None) => false,
         (None, Some(_)) => true,
+        (Some(_), Some(_)) if active_is_autofs_automount => false,
         (Some(act), Some(fst)) => {
             !act.fs_kind.is_network() || act.mount_point.len() < fst.mount_point.len()
         }
@@ -433,6 +515,17 @@ pub fn inspect_directory_status_with_sources(
                     .unwrap_or("local")
                     .to_string(),
                 false,
+                Some(fst.mount_point.clone()),
+                Some(fst.remote_export.clone()),
+                host,
+                fst.fs_kind,
+            )
+        } else if active_is_autofs_automount {
+            let fst = fstab_match.expect("fstab_match garantizado por active_is_autofs_automount");
+            let host = extract_server_host(&fst.remote_export, fst.fs_kind);
+            (
+                fst.fs_kind.as_str().to_string(),
+                true,
                 Some(fst.mount_point.clone()),
                 Some(fst.remote_export.clone()),
                 host,
@@ -484,6 +577,16 @@ pub fn inspect_directory_status_with_sources(
         )
     };
 
+    let (nfs_version, rsize_bytes, wsize_bytes, mount_warnings) = if !unmounted_fstab_trap {
+        if let Some(act) = active_match {
+            analyze_nfs_mount_options(act.options.as_deref(), &act.fs_type, act.fs_kind)
+        } else {
+            (None, None, None, Vec::new())
+        }
+    } else {
+        (None, None, None, Vec::new())
+    };
+
     NfsDirectoryStatus {
         target_path: target_path.to_string_lossy().into_owned(),
         fs_kind,
@@ -493,6 +596,10 @@ pub fn inspect_directory_status_with_sources(
         server_host,
         unmounted_fstab_trap,
         nfs_port_reachable,
+        nfs_version,
+        rsize_bytes,
+        wsize_bytes,
+        mount_warnings,
         resolved_movies_dir,
         resolved_series_dir,
     }
@@ -524,6 +631,10 @@ pub fn inspect_directory_status(target_path: &Path, _check_tcp: bool) -> NfsDire
         server_host,
         unmounted_fstab_trap: false,
         nfs_port_reachable: None,
+        nfs_version: None,
+        rsize_bytes: None,
+        wsize_bytes: None,
+        mount_warnings: Vec::new(),
         resolved_movies_dir: movies.to_string_lossy().into_owned(),
         resolved_series_dir: series.to_string_lossy().into_owned(),
     }
@@ -540,7 +651,15 @@ pub fn verify_destination_mount_ready(
     require_network_mount: bool,
 ) -> std::io::Result<()> {
     let status = inspect_directory_status(target_path, true);
-    validate_mount_status(target_path, &status, require_network_mount)
+    validate_mount_status(target_path, &status, require_network_mount)?;
+    // Si es un automontaje systemd (`autofs`) en reposo tras idle-timeout y el servidor NFS responde,
+    // tocar el punto de montaje despierta el montaje bajo demanda antes de operar.
+    if status.is_network_mount && status.nfs_version.is_none() {
+        if let Some(ref mp) = status.mount_point {
+            let _ = std::fs::metadata(mp);
+        }
+    }
+    Ok(())
 }
 
 fn validate_mount_status(
@@ -691,5 +810,38 @@ UUID=1234 / ext4 defaults 0 1
         assert!(probe_tcp_port("127.0.0.1", port, 300));
         drop(listener);
         assert!(!probe_tcp_port("127.0.0.1", port, 150));
+    }
+
+    #[test]
+    fn test_nfs_mount_options_diagnostics() {
+        let proc_mounts = "192.168.1.50:/volume1/video /mnt/nas nfs4 rw,sync,relatime,vers=4.2,rsize=32768,wsize=131072,soft 0 0\n";
+        let status = inspect_directory_status_with_sources(
+            Path::new("/mnt/nas/Movies"),
+            proc_mounts,
+            "",
+            false,
+        );
+        assert_eq!(status.nfs_version.as_deref(), Some("4.2"));
+        assert_eq!(status.rsize_bytes, Some(32_768));
+        assert_eq!(status.wsize_bytes, Some(131_072));
+        assert!(status.mount_warnings.iter().any(|w| w.contains("'sync'")));
+        assert!(status.mount_warnings.iter().any(|w| w.contains("'soft'")));
+        assert!(status.mount_warnings.iter().any(|w| w.contains("rsize NFS bajo")));
+    }
+
+    #[test]
+    fn test_autofs_idle_unmounted_nfs_is_not_fstab_trap() {
+        let proc_mounts = "systemd-1 /home/caraveliko/cineseries autofs rw,relatime,fd=70,pgrp=1,timeout=900,minproto=5,maxproto=5,direct 0 0\n";
+        let etc_fstab = "192.168.1.128:/volume1/cineseries /home/caraveliko/cineseries nfs nfsvers=3,rw,async,x-systemd.automount 0 0\n";
+        let status = inspect_directory_status_with_sources(
+            Path::new("/home/caraveliko/cineseries/Movies"),
+            proc_mounts,
+            etc_fstab,
+            false,
+        );
+        assert!(!status.unmounted_fstab_trap);
+        assert!(status.is_network_mount);
+        assert_eq!(status.fs_kind, "nfs");
+        assert_eq!(status.server_host.as_deref(), Some("192.168.1.128"));
     }
 }

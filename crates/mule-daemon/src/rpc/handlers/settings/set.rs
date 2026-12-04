@@ -556,6 +556,19 @@ pub async fn handle_settings_set(
         keys.push("nasRequireNfs");
     }
 
+    if let Some(val) = params.get("nasTransferRateMbps") {
+        let rate = val
+            .as_u64()
+            .filter(|&r| r <= crate::services::nas_transfer::MAX_NAS_TRANSFER_RATE_MBPS as u64)
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'nasTransferRateMbps'"))?;
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("nas_transfer_rate_mbps", &rate.to_string())?;
+        keys.push("nasTransferRateMbps");
+    }
+
     let require_net = state.nas_require_network_mount().await;
     let effective_dl_dir = state.effective_download_dir().await;
     let old_effective_movies = state.effective_movies_dir().await;
@@ -1067,6 +1080,19 @@ pub async fn handle_settings_set(
     // Nivel de registro en caliente — únicamente en tiempo de ejecución, nunca persistido (un
     // `trace` persistente tras reiniciar llenaría los archivos). Acepta un
     // nivel simple («debug») o una especificación EnvFilter completa.
+    if let Some(val) = params.get("externalPlayerMode") {
+        let mode = val
+            .as_str()
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| matches!(s.as_str(), "m3u" | "vlc" | "mpv" | "potplayer" | "copy"))
+            .ok_or_else(|| JsonRpcError::invalid_params("Invalid 'externalPlayerMode'"))?;
+        state
+            .downloads
+            .lock()
+            .await
+            .set_setting("external_player_mode", &mode)?;
+        keys.push("externalPlayerMode");
+    }
     if let Some(val) = params.get("logLevel") {
         let spec = val
             .as_str()

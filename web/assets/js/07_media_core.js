@@ -65,6 +65,9 @@ function updateMediaCounters() {
   setEl('count-media-downloading', downloading);
   setEl('count-media-wanted', wanted);
   setEl('count-media-unreleased', unreleased);
+  if (typeof window.syncShellNavigationState === 'function') {
+    window.syncShellNavigationState();
+  }
 }
 
 /**
@@ -369,6 +372,8 @@ function renderCalendarEvents(list, year, month) {
   const emptyMsg = document.getElementById('calendar-empty-msg');
   if (!container) return;
 
+  container.classList.remove('calendar-list-grid');
+
   const pad = (n) => String(n).padStart(2, '0');
   const todayObj = new Date();
   const todayStr = `${todayObj.getFullYear()}-${pad(todayObj.getMonth() + 1)}-${pad(todayObj.getDate())}`;
@@ -382,6 +387,7 @@ function renderCalendarEvents(list, year, month) {
   }
 
   if (calendarViewMode === 'grid') {
+    container.classList.remove('calendar-list-grid');
     if (emptyMsg) emptyMsg.style.display = 'none';
     const firstOfMonth = new Date(year, month, 1);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -449,11 +455,13 @@ function renderCalendarEvents(list, year, month) {
   }
 
   if (list.length === 0) {
+    container.classList.remove('calendar-list-grid');
     container.innerHTML = '';
     if (emptyMsg) emptyMsg.style.display = 'block';
     return;
   }
   if (emptyMsg) emptyMsg.style.display = 'none';
+  container.classList.add('calendar-list-grid');
 
   const sortedDates = Object.keys(groups).sort();
 
@@ -543,6 +551,8 @@ async function loadCalendarView() {
   const container = document.getElementById('calendar-events-container');
   const emptyMsg = document.getElementById('calendar-empty-msg');
   if (!container) return;
+
+  container.classList.remove('calendar-list-grid');
 
   container.innerHTML = `
     <div class="skeleton-stack">
@@ -738,12 +748,25 @@ function renderCardQualityLogo(item) {
 
     // 1. Estado en carátula: solo se muestran insignias cuando hay descarga o búsqueda activa
     let statusBadge = '';
+    let posterProgressBar = '';
     let backStatusLabel = '🟢 En disco';
     let backStatusClass = 'is-done';
     if (item.status === 'downloading') {
       statusBadge = `<span class="badge badge-dl media-exception-badge">⬇ Descargando</span>`;
       backStatusLabel = '⬇ Descargando';
       backStatusClass = 'is-dl';
+      let dlPct = 0;
+      if (item.downloadId && window.latestDownloadsMap instanceof Map) {
+        const dl = window.latestDownloadsMap.get(String(item.downloadId));
+        if (dl) {
+          const total = dl.totalBytes || dl.total_bytes || 0;
+          const received = dl.receivedBytes || dl.received_bytes || 0;
+          dlPct = total > 0 ? Math.min(100, (received / total) * 100) : (dl.progress ? Math.min(100, dl.progress * 100) : 0);
+        }
+      }
+      if (dlPct > 0) {
+        posterProgressBar = `<div class="media-poster-progress" aria-hidden="true"><div class="media-poster-progress-fill" style="width: ${dlPct.toFixed(1)}%;"></div></div>`;
+      }
     } else if (item.status === 'wanted') {
       statusBadge = `<span class="badge badge-wait media-exception-badge">🟡 Buscada</span>`;
       backStatusLabel = '🟡 Buscada';
@@ -775,9 +798,8 @@ function renderCardQualityLogo(item) {
           <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
           <span>Carpeta</span>
         </button>
-        <button class="btn-icon-overlay btn-danger-overlay" data-media-action="delete-media" data-media-id="${escapeHtml(item.id)}" data-stop-prop="1" title="Eliminar de biblioteca">
+        <button class="btn-icon-overlay btn-danger-overlay btn-icon-only" data-media-action="delete-media" data-media-id="${escapeHtml(item.id)}" data-stop-prop="1" title="Eliminar de biblioteca" aria-label="Eliminar de biblioteca">
           <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-          <span>Eliminar</span>
         </button>
       </div>
     `;
@@ -816,6 +838,7 @@ function renderCardQualityLogo(item) {
             <div class="media-flip-face media-flip-front">
               ${statusBadge}
               ${posterHtml}
+              ${posterProgressBar}
             </div>
             <div class="media-flip-face media-flip-back">
               <div class="media-flip-back-bg" ${bgStyle}></div>
@@ -880,6 +903,26 @@ document.addEventListener('click', (e) => {
     case 'play-episode':
       if (typeof window.openPulseVideoPlayer === 'function') {
         window.openPulseVideoPlayer({
+          source: 'episode',
+          id: d.episodeId,
+          title: d.title || '',
+          subtitle: d.subtitle || ''
+        });
+      }
+      break;
+    case 'play-external-movie':
+      if (typeof window.openExternalMediaPlayer === 'function') {
+        window.openExternalMediaPlayer({
+          source: 'movie',
+          id: d.mediaId,
+          title: d.title || '',
+          subtitle: d.subtitle || ''
+        });
+      }
+      break;
+    case 'play-external-episode':
+      if (typeof window.openExternalMediaPlayer === 'function') {
+        window.openExternalMediaPlayer({
           source: 'episode',
           id: d.episodeId,
           title: d.title || '',

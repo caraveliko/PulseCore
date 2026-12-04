@@ -217,4 +217,31 @@ async fn test_servers_rpc_workflow() {
         .await
         .unwrap();
     assert_eq!(resp.result.unwrap()["total"], 0);
+
+    // 10. Verificar copia de seguridad automática server.met.bak y recuperación sin conexión
+    let backup_path = state
+        .config
+        .data_dir
+        .join(mule_daemon::rpc::handlers::servers::SERVER_MET_BACKUP_FILENAME);
+    assert!(
+        backup_path.is_file(),
+        "servers.clear debe guardar server.met.bak antes de vaciar"
+    );
+
+    // Desactivar acceso remoto (perfil LocalLab) para probar la restauración 100 % sin conexión.
+    state
+        .network_policy
+        .set_profile(mule_network_policy::NetworkProfile::LocalLab);
+    let recovered =
+        mule_daemon::rpc::handlers::servers::auto_recover_server_list(&state, "").await;
+    assert!(
+        recovered,
+        "auto_recover_server_list debe restaurar desde server.met.bak sin conexión"
+    );
+
+    let list_req = make_req(13, "servers.list", None);
+    let resp = handle_request(&state, list_req, &mut authenticated)
+        .await
+        .unwrap();
+    assert_eq!(resp.result.unwrap()["total"], 1);
 }

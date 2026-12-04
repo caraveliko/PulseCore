@@ -266,7 +266,7 @@ pub async fn handle_disk_space(state: &AppState) -> Result<Value, JsonRpcError> 
 static NAS_TELEMETRY_CACHE: std::sync::RwLock<Option<(std::time::Instant, Value)>> =
     std::sync::RwLock::new(None);
 
-fn parse_nas_telemetry(raw: &str) -> Value {
+fn parse_nas_telemetry(raw: &str, volume_label: &str) -> Value {
     let parts: Vec<&str> = raw.split("###").collect();
     let mut load1: f64 = 0.0;
     let mut load5: f64 = 0.0;
@@ -307,22 +307,38 @@ fn parse_nas_telemetry(raw: &str) -> Value {
     let mut vol_used: u64 = 0;
     let mut vol_free: u64 = 0;
     let mut vol_pct: u32 = 0;
+    let mut vol_mount = volume_label.to_string();
     if let Some(part2) = parts.get(2) {
         for line in part2.lines() {
-            if line.contains("/volume1") {
-                let fields: Vec<&str> = line.split_whitespace().collect();
-                if fields.len() >= 5 {
-                    vol_total = fields[1].parse().unwrap_or(0);
-                    vol_used = fields[2].parse().unwrap_or(0);
-                    vol_free = fields[3].parse().unwrap_or(0);
-                    let pct_str = fields[4].trim_end_matches('%');
-                    vol_pct = pct_str.parse().unwrap_or(0);
-                }
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with("Filesystem") {
+                continue;
+            }
+            let fields: Vec<&str> = trimmed.split_whitespace().collect();
+            if fields.len() >= 6 {
+                vol_total = fields[1].parse().unwrap_or(0);
+                vol_used = fields[2].parse().unwrap_or(0);
+                vol_free = fields[3].parse().unwrap_or(0);
+                let pct_str = fields[4].trim_end_matches('%');
+                vol_pct = pct_str.parse().unwrap_or(0);
+                vol_mount = fields[5].to_string();
+                break;
             }
         }
     }
 
-    let raid_healthy = parts.get(3).is_some_and(|s| s.contains("[UU]"));
+    let raid_part = parts.get(3).copied().unwrap_or("");
+    let raid_healthy =
+        raid_part.contains("[UU]") || raid_part.contains("all pools are healthy");
+    let raid_status = if raid_part.contains("all pools are healthy") {
+        "zfs healthy"
+    } else if raid_part.contains("[UU]") {
+        "active raid [UU]"
+    } else if raid_part.trim().is_empty() {
+        "unknown"
+    } else {
+        "degraded"
+    };
 
     let parse_temp = |s: &str| -> Option<u32> {
         for token in s.split_whitespace().rev() {
@@ -372,16 +388,16 @@ fn parse_nas_telemetry(raw: &str) -> Value {
             "usedPct": swap_used_pct,
         },
         "volume": {
-            "path": "/volume1",
+            "path": vol_mount,
             "totalBytes": vol_total,
             "usedBytes": vol_used,
             "freeBytes": vol_free,
             "usedPct": vol_pct,
         },
         "raid": {
-            "name": "md2",
+            "name": "storage",
             "healthy": raid_healthy,
-            "status": if raid_healthy { "active raid1 [2/2] [UU]" } else { "degraded" },
+            "status": raid_status,
         },
         "disks": [
             {
@@ -434,39 +450,58 @@ pub async fn handle_nas_info(state: &AppState) -> Result<Value, JsonRpcError> {
                 .chars()
                 .any(|c| c.is_whitespace() || c.is_control());
         if valid_target {
-            let ctl_dir = state.config.data_dir.join(".ssh-ctl");
-            let _ = std::fs::create_dir_all(&ctl_dir);
+            let port_str = state.config.nas_ssh_port.to_string();
+            let remote_vol_path = nfs_status
+                .as_ref()
+                .and_then(|s| s.remote_export.as_deref())
+                .and_then(|exp| exp.split_once(':').map(|(_, p)| p))
+                .filter(|p| {
+                    !p.is_empty()
+                        && p.starts_with('/')
+                        && p.chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '.' | '-'))
+                })
+                .unwrap_or("/volume1");
+            let remote_cmd = format!(
+                "cat /proc/loadavg; echo '###'; free -b; echo '###'; df -B1 \"{remote_vol_path}\" 2>/dev/null || df -B1 /volume1 2>/dev/null || df -B1 /; echo '###'; cat /proc/mdstat 2>/dev/null; command -v zpool >/dev/null 2>&1 && zpool status -x 2>/dev/null || true; echo '###'; smartctl -d ata -A /dev/sda 2>/dev/null | grep '194 Temp'; echo '###'; smartctl -d ata -A /dev/sdb 2>/dev/null | grep '194 Temp'"
+            );
+            let mut ssh_args: Vec<String> = vec![
+                "-o".to_string(),
+                "BatchMode=yes".to_string(),
+                "-o".to_string(),
+                "ConnectTimeout=2".to_string(),
+                "-o".to_string(),
+                "StrictHostKeyChecking=accept-new".to_string(),
+            ];
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
+                let ctl_dir = state.config.data_dir.join(".ssh-ctl");
+                let _ = std::fs::create_dir_all(&ctl_dir);
                 let _ = std::fs::set_permissions(&ctl_dir, std::fs::Permissions::from_mode(0o700));
+                let ctl_path = ctl_dir
+                    .join("nas-%r@%h:%p")
+                    .to_string_lossy()
+                    .into_owned();
+                ssh_args.extend([
+                    "-o".to_string(),
+                    "ControlMaster=auto".to_string(),
+                    "-o".to_string(),
+                    format!("ControlPath={ctl_path}"),
+                    "-o".to_string(),
+                    "ControlPersist=10m".to_string(),
+                ]);
             }
-            let ctl_path = ctl_dir
-                .join("nas-%r@%h:%p")
-                .to_string_lossy()
-                .into_owned();
-            let port_str = state.config.nas_ssh_port.to_string();
+            ssh_args.extend([
+                "-p".to_string(),
+                port_str,
+                clean_target.to_string(),
+                remote_cmd,
+            ]);
             let ssh_res = tokio::time::timeout(
                 std::time::Duration::from_secs(5),
                 tokio::process::Command::new("ssh")
-                    .args([
-                        "-o",
-                        "BatchMode=yes",
-                        "-o",
-                        "ConnectTimeout=2",
-                        "-o",
-                        "StrictHostKeyChecking=accept-new",
-                        "-o",
-                        "ControlMaster=auto",
-                        "-o",
-                        &format!("ControlPath={ctl_path}"),
-                        "-o",
-                        "ControlPersist=10m",
-                        "-p",
-                        &port_str,
-                        clean_target,
-                        "cat /proc/loadavg; echo '###'; free -b; echo '###'; df -B1 /volume1; echo '###'; cat /proc/mdstat; echo '###'; smartctl -d ata -A /dev/sda 2>/dev/null | grep '194 Temp'; echo '###'; smartctl -d ata -A /dev/sdb 2>/dev/null | grep '194 Temp'",
-                    ])
+                    .args(&ssh_args)
                     .output(),
             )
             .await;
@@ -474,7 +509,7 @@ pub async fn handle_nas_info(state: &AppState) -> Result<Value, JsonRpcError> {
             if let Ok(Ok(output)) = ssh_res {
                 if output.status.success() {
                     let raw = String::from_utf8_lossy(&output.stdout);
-                    let val = parse_nas_telemetry(&raw);
+                    let val = parse_nas_telemetry(&raw, remote_vol_path);
                     if let Ok(mut cache) = NAS_TELEMETRY_CACHE.write() {
                         *cache = Some((std::time::Instant::now(), val.clone()));
                     }

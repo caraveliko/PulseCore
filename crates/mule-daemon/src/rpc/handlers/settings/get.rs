@@ -158,6 +158,17 @@ pub async fn handle_settings_get(state: &AppState) -> Result<Value, JsonRpcError
             "jellyfinUrl": get_str("jellyfin_url").unwrap_or_default(),
         });
         if let Some(obj) = base_settings.as_object_mut() {
+            obj.insert(
+                "externalPlayerMode".to_string(),
+                json!(get_str("external_player_mode").unwrap_or("m3u")),
+            );
+            obj.insert(
+                "nasTransferRateMbps".to_string(),
+                json!(get_u64(
+                    "nas_transfer_rate_mbps",
+                    crate::services::nas_transfer::DEFAULT_NAS_TRANSFER_RATE_MBPS as u64,
+                )),
+            );
             let jf_key = get_str("jellyfin_api_key").unwrap_or_default();
             obj.insert(
                 "jellyfinApiKey".to_string(),

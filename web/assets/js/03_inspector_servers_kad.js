@@ -778,8 +778,28 @@ async function deleteServerEntry(address, name) {
   }
 }
 
+async function restoreServersFromUrl(btn, defaultLabel) {
+  const prevText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Descargando server.met...';
+  }
+  try {
+    const res = await client.call('servers.updateFromUrl', {});
+    appNotify(`Servidores restaurados con éxito: ${res.imported || res.totalCount || 0}`, 'success', '✅');
+    await refreshServers();
+  } catch (e) {
+    appNotify('Error actualizando lista: ' + (e.message || JSON.stringify(e)), 'error', '❌');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = defaultLabel || prevText || '🔄 Actualizar server.met desde URL';
+    }
+  }
+}
+
 async function clearAllServers() {
-  if (!confirm('¿Seguro que deseas vaciar toda la lista de servidores eD2K?')) return;
+  if (!confirm('¿Seguro que deseas vaciar toda la lista de servidores eD2K? (Se guardará una copia de seguridad local para poder restaurarla)')) return;
   try {
     const res = await client.call('servers.clear', {});
     showToast(`Lista vaciada (${res.deletedCount || 0} servidores eliminados)`, 'info', '🧹');
@@ -852,12 +872,15 @@ function renderServersView() {
   }
 
   if (filtered.length === 0) {
-    const emptyMsg = cachedServers.length === 0
-      ? 'No hay servidores en la lista. Pulsa "Actualizar server.met desde URL" o "Importar server.met de aMule".'
+    const emptyHtml = cachedServers.length === 0
+      ? `<div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+           <div>No hay servidores en la lista. Pulsa el botón para restaurar la lista recomendada automáticamente.</div>
+           <button type="button" class="btn btn-primary" onclick="restoreServersFromUrl(this, '🔄 Restaurar lista de servidores automáticamente')">🔄 Restaurar lista de servidores automáticamente</button>
+         </div>`
       : 'Ningún servidor coincide con el filtro actual.';
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color: var(--text-muted);">${emptyMsg}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 25px; color: var(--text-muted);">${emptyHtml}</td></tr>`;
     if (cardsGrid) {
-      cardsGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 25px; color: var(--text-muted);">${emptyMsg}</div>`;
+      cardsGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 25px; color: var(--text-muted);">${emptyHtml}</div>`;
     }
     return;
   }
@@ -1233,6 +1256,17 @@ function renderShareTypeIcon(kind) {
   return `<span class="share-type-icon is-movie" title="Película"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M3 12h18"/></svg></span>`;
 }
 
+/**
+ * Limpia del nombre mostrado la extensión y etiquetas de resolución redundantes (ya visibles en badges).
+ */
+function formatShareDisplayName(rawName) {
+  if (!rawName) return '';
+  return rawName
+    .replace(/\.(mkv|mp4|avi|mov|wmv|flv|webm|m4v|ts|mpg|mpeg)$/i, '')
+    .replace(/\s*\[(4k|2160p|1080p|720p|480p|hdr|hevc|x265|x264)\]/gi, '')
+    .trim();
+}
+
 function renderSharesTableRows(list) {
   const tbody = document.getElementById('shares-list');
   if (!tbody) return;
@@ -1263,7 +1297,7 @@ function renderSharesTableRows(list) {
             ${renderShareTypeIcon(meta.kind)}
             <div style="min-width: 0; flex: 1;">
               <div class="share-file-title-row">
-                <span class="share-file-name">${escapeHtml(sf.fileName || '')}</span>
+                <span class="share-file-name">${escapeHtml(formatShareDisplayName(sf.fileName || ''))}</span>
               </div>
               <div class="share-file-meta-row">
                 ${renderShareBadgesHtml(meta)}

@@ -79,7 +79,7 @@
     <aside id="app-sidebar" class="app-sidebar" aria-label="Navegación principal">
       <div class="sidebar-brand-row">
         <div class="brand-section">
-          <div class="brand-mark-wrap">
+          <div class="brand-mark-wrap" role="button" tabindex="0" onclick="navigateShell('media-library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateShell('media-library');}" title="Volver a la Filmoteca" aria-label="Volver a la Filmoteca" style="cursor: pointer;">
             <img src="/assets/pulse-core-mark.png?v=3" alt="Videodrome" class="brand-mark-img">
           </div>
           <div class="brand-wordmark">
@@ -224,13 +224,15 @@
       <!-- CABECERA MINIMALISTA -->
       <header class="app-topbar">
         <div class="topbar-left">
-          <div class="topbar-mobile-brand">
+          <div class="topbar-mobile-brand" role="button" tabindex="0" onclick="navigateShell('media-library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateShell('media-library');}" title="Volver a la Filmoteca" aria-label="Volver a la Filmoteca" style="cursor: pointer;">
             <img src="/assets/pulse-core-mark.png?v=3" alt="Videodrome">
           </div>
           <div class="topbar-view-meta" id="topbar-view-meta">
-            <span class="topbar-accent-bar" aria-hidden="true"></span>
             <div class="topbar-view-copy">
-              <div id="topbar-view-title" class="topbar-view-title">Filmoteca</div>
+              <div class="topbar-title-row">
+                <div id="topbar-view-title" class="topbar-view-title">Filmoteca</div>
+                <span id="topbar-view-count" class="topbar-view-count"></span>
+              </div>
               <div id="topbar-view-sub" class="topbar-view-sub">Películas, series y cartelera personal</div>
             </div>
           </div>
@@ -1039,7 +1041,7 @@
         </div>
 
         <!-- Contenedor de Episodios del Calendario -->
-        <div id="calendar-events-container" style="display: flex; flex-direction: column; gap: 14px;">
+        <div id="calendar-events-container">
           <!-- Renderizado dinámico con JavaScript -->
         </div>
         <div id="calendar-empty-msg" style="display: none;">
@@ -1282,10 +1284,10 @@
           <thead>
             <tr>
               <th class="sortable" onclick="sortSharesBy('name')">Nombre del archivo <span class="sort-icon" id="shares-sort-name">▲</span></th>
-              <th class="sortable tabular-nums shares-col-num" style="width: 105px;" onclick="sortSharesBy('size')">Tamaño <span class="sort-icon" id="shares-sort-size"></span></th>
-              <th class="sortable shares-col-center" style="width: 96px;" onclick="sortSharesBy('priority')">Prioridad <span class="sort-icon" id="shares-sort-priority"></span></th>
-              <th class="sortable tabular-nums shares-col-num" style="width: 148px;" onclick="sortSharesBy('uploaded')">Subido total <span class="sort-icon" id="shares-sort-uploaded"></span></th>
-              <th class="sortable tabular-nums shares-col-num" style="width: 112px; white-space: nowrap;" onclick="sortSharesBy('rate')">Velocidad <span class="sort-icon" id="shares-sort-rate"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 92px;" onclick="sortSharesBy('size')">Tamaño <span class="sort-icon" id="shares-sort-size"></span></th>
+              <th class="sortable shares-col-center" style="width: 88px;" onclick="sortSharesBy('priority')">Prioridad <span class="sort-icon" id="shares-sort-priority"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 132px;" onclick="sortSharesBy('uploaded')">Subido total <span class="sort-icon" id="shares-sort-uploaded"></span></th>
+              <th class="sortable tabular-nums shares-col-num" style="width: 96px; white-space: nowrap;" onclick="sortSharesBy('rate')">Velocidad <span class="sort-icon" id="shares-sort-rate"></span></th>
             </tr>
           </thead>
           <tbody id="shares-list">
@@ -2152,6 +2154,21 @@
               </div>
               <div class="opt-row">
                 <div class="opt-row-info">
+                  <div class="opt-row-title">Reproductor externo del sistema (Windows / Linux)</div>
+                  <div class="opt-row-desc">El modo .m3u funciona sin configuración previa en cualquier sistema (VLC, mpv, MPC-HC).</div>
+                </div>
+                <div class="opt-row-ctrl">
+                  <select class="form-control opt-select" id="pref-external-player-mode">
+                    <option value="m3u">Lista .m3u (Universal — VLC, mpv, MPC-HC)</option>
+                    <option value="vlc">Protocolo directo VLC (vlc://)</option>
+                    <option value="mpv">Protocolo directo mpv (mpv://)</option>
+                    <option value="potplayer">Protocolo directo PotPlayer (potplayer://)</option>
+                    <option value="copy">Copiar URL de streaming</option>
+                  </select>
+                </div>
+              </div>
+              <div class="opt-row">
+                <div class="opt-row-info">
                   <div class="opt-row-title">Calidad máxima al transcodificar</div>
                   <div class="opt-row-desc">Limita la resolución si la red local o el dispositivo son modestos.</div>
                 </div>
@@ -2260,21 +2277,21 @@
               </p>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
                 <div class="form-group">
-                  <label>Host / IP LAN</label>
+                  <label for="arr-host-input">Host / IP LAN</label>
                   <div class="copy-box">
                     <input type="text" id="arr-host-input" readonly value="127.0.0.1">
                     <button class="btn btn-sm" onclick="copyInput('arr-host-input')">Copiar</button>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Puerto RPC</label>
+                  <label for="arr-port-input">Puerto RPC</label>
                   <div class="copy-box">
                     <input type="text" id="arr-port-input" readonly value="4660">
                     <button class="btn btn-sm" onclick="copyInput('arr-port-input')">Copiar</button>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Ruta RPC (URL Path)</label>
+                  <label for="arr-path-input">Ruta RPC (URL Path)</label>
                   <div class="copy-box">
                     <input type="text" id="arr-path-input" readonly value="/transmission/rpc">
                     <button class="btn btn-sm" onclick="copyInput('arr-path-input')">Copiar</button>
@@ -2562,7 +2579,7 @@
                   <input type="checkbox" class="opt-switch" id="notif-tg-enabled">
                 </div>
                 <div class="form-group">
-                  <label>Token del Bot (@BotFather)</label>
+                  <label for="notif-tg-token">Token del Bot (@BotFather)</label>
                   <input type="password" class="form-control" id="notif-tg-token" placeholder="123456789:AA..." autocomplete="off">
                   <div class="notif-secret-row" id="notif-tg-token-row" style="display: none;">
                     <span class="badge badge-completed" id="notif-tg-token-badge">Guardado ✓</span>
@@ -2570,7 +2587,7 @@
                   </div>
                 </div>
                 <div class="form-group" style="margin-top: 10px;">
-                  <label>Chat ID (@userinfobot)</label>
+                  <label for="notif-tg-chat-id">Chat ID (@userinfobot)</label>
                   <input type="text" class="form-control" id="notif-tg-chat-id" placeholder="Ej. 123456789 o -100...">
                 </div>
                 <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -2586,11 +2603,11 @@
                   <input type="checkbox" class="opt-switch" id="notif-ntfy-enabled">
                 </div>
                 <div class="form-group">
-                  <label>URL del tema ntfy</label>
+                  <label for="notif-ntfy-url">URL del tema ntfy</label>
                   <input type="url" class="form-control" id="notif-ntfy-url" placeholder="https://ntfy.sh/mi-canal-pulse">
                 </div>
                 <div class="form-group" style="margin-top: 10px;">
-                  <label>Token Bearer (opcional)</label>
+                  <label for="notif-ntfy-token">Token Bearer (opcional)</label>
                   <input type="password" class="form-control" id="notif-ntfy-token" placeholder="tk_..." autocomplete="off">
                   <div class="notif-secret-row" id="notif-ntfy-token-row" style="display: none;">
                     <span class="badge badge-completed" id="notif-ntfy-token-badge">Guardado ✓</span>
@@ -2610,7 +2627,7 @@
                   <input type="checkbox" class="opt-switch" id="notif-discord-enabled">
                 </div>
                 <div class="form-group">
-                  <label>URL del Webhook de Discord</label>
+                  <label for="notif-discord-url">URL del Webhook de Discord</label>
                   <input type="password" class="form-control" id="notif-discord-url" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
                   <div class="notif-secret-row" id="notif-discord-url-row" style="display: none;">
                     <span class="badge badge-completed" id="notif-discord-url-badge">Guardado ✓</span>
@@ -2630,11 +2647,11 @@
                   <input type="checkbox" class="opt-switch" id="notif-webhook-enabled">
                 </div>
                 <div class="form-group">
-                  <label>URL destino (HTTP/HTTPS)</label>
+                  <label for="notif-webhook-url">URL destino (HTTP/HTTPS)</label>
                   <input type="url" class="form-control" id="notif-webhook-url" placeholder="https://mi-servicio.ejemplo.com/hooks/pulse">
                 </div>
                 <div class="form-group" style="margin-top: 10px;">
-                  <label>Token secreto opcional (<code>X-Videodrome-Token</code>)</label>
+                  <label for="notif-webhook-secret">Token secreto opcional (<code>X-Videodrome-Token</code>)</label>
                   <input type="password" class="form-control" id="notif-webhook-secret" placeholder="Opcional" autocomplete="off">
                   <div class="notif-secret-row" id="notif-webhook-secret-row" style="display: none;">
                     <span class="badge badge-completed" id="notif-webhook-secret-badge">Guardado ✓</span>
@@ -2926,12 +2943,12 @@
     <div class="modal" style="max-width: 520px; width: 90%;">
       <h3>Añadir descargas (eD2k o Magnet)</h3>
       <div class="form-group">
-        <label>Enlaces eD2k o BitTorrent Magnet <span style="font-size: 0.78rem; color: var(--text-muted);">(uno por línea o bloque completo)</span></label>
+        <label for="ed2k-input">Enlaces eD2k o BitTorrent Magnet <span style="font-size: 0.78rem; color: var(--text-muted);">(uno por línea o bloque completo)</span></label>
         <textarea class="form-control" id="ed2k-input" rows="5" placeholder="ed2k://|file|Ubuntu.iso|4718592000|abcdef0123456789abcdef0123456789|/&#10;o&#10;magnet:?xt=urn:btih:..."></textarea>
       </div>
       <div style="display: flex; gap: 12px; flex-wrap: wrap;">
         <div class="form-group" style="flex: 1; min-width: 180px;">
-          <label>Categoría y destino</label>
+          <label for="ed2k-category">Categoría y destino</label>
           <select class="form-control" id="ed2k-category">
             <option value="auto" selected>✨ Auto (detectar por extensión)</option>
             <option value="video">🎬 Vídeo (Películas / Series)</option>
@@ -2942,7 +2959,7 @@
           </select>
         </div>
         <div class="form-group" style="flex: 1; min-width: 140px;">
-          <label>Prioridad inicial</label>
+          <label for="ed2k-priority">Prioridad inicial</label>
           <select class="form-control" id="ed2k-priority">
             <option value="auto" selected>Auto (Recomendado)</option>
             <option value="high">Alta (Prioritaria)</option>
