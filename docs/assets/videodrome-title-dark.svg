@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 96" role="img" aria-label="Videodrome">
+  <!-- Título principal de Videodrome para tema oscuro de GitHub -->
+  <defs>
+    <linearGradient id="titulo-oscuro" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d0d7de"/>
+    </linearGradient>
+  </defs>
+  <text
+    x="320"
+    y="72"
+    text-anchor="middle"
+    fill="url(#titulo-oscuro)"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+    font-size="82"
+    font-weight="800"
+    letter-spacing="-2">Videodrome</text>
+</svg>

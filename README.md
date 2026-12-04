@@ -2,7 +2,13 @@
 
 <img src="docs/assets/mascot/max-renn.png" alt="Max Renn — Mascota oficial de Videodrome" width="230"/>
 
-# Videodrome
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/videodrome-title-dark.svg"/>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/videodrome-title-light.svg"/>
+    <img alt="Videodrome" src="docs/assets/videodrome-title-light.svg" width="500"/>
+  </picture>
+</h1>
 
 **La reinvención moderna y asíncrona en Rust de las redes eMule (eD2K + Kad DHT) y Torrent, con cifrado `PC26`, filmoteca inteligente en español e interfaz web integrada.**
 
